@@ -74,7 +74,7 @@ const brand = (ctx: Ctx, palette: Palette, data: StickerData, y: number) => {
 };
 
 const resultLine = (data: StickerData) => {
-    const parts = [data.winnerIndex !== null ? `${data.teams[data.winnerIndex].name} gewinnt` : 'Unentschieden'];
+    const parts = [data.winnerIndex !== null ? `${data.teams[data.winnerIndex].name} ${data.players.filter(player => player.teamIndex === data.winnerIndex).length > 1 ? 'gewinnen' : 'gewinnt'}` : 'Unentschieden'];
     if (data.durationText) parts.push(data.durationText);
     return parts.join('  ·  ');
 };
@@ -134,7 +134,7 @@ const drawCurve = (ctx: Ctx, palette: Palette, data: StickerData, chart: HTMLIma
 
 // ─── Ein Spieler ───
 const PORTRAIT = 280;
-const TILES_PER_ROW = 3;
+const MAX_TILES_PER_ROW = 3;
 const drawPlayer = (ctx: Ctx, palette: Palette, data: StickerData, player: StickerPlayer, portrait?: CanvasImageSource & { width: number; height: number }) => {
     brand(ctx, palette, data, 70);
     const team = data.teams[player.teamIndex];
@@ -167,6 +167,8 @@ const drawPlayer = (ctx: Ctx, palette: Palette, data: StickerData, player: Stick
         ...(player.eloDelta !== null ? [{ value: `${player.eloDelta >= 0 ? '+' : '−'}${Math.abs(player.eloDelta)}`, label: 'Elo' }] : []),
     ];
     const gap = 24;
+    // Vier Kacheln als 2 x 2, damit keine allein steht
+    const TILES_PER_ROW = tiles.length === 4 ? 2 : MAX_TILES_PER_ROW;
     const tileW = (WIDTH - PAD * 2 - gap * (TILES_PER_ROW - 1)) / TILES_PER_ROW;
     y += 58;
     for (let start = 0; start < tiles.length; start += TILES_PER_ROW) {
