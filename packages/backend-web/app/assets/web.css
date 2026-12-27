@@ -86,3 +86,20 @@ body.bp-gray-page{
 		font-size: 14px;
 	}
 }
+
+/* Weisser Streifen ueber die ganze Fensterbreite, auch wenn der Inhalt schmaler ist */
+.bp-white-band{
+	background: var(--bp-surface);
+	box-shadow: 0 0 0 100vmax var(--bp-surface);
+	clip-path: inset(0 -100vmax);
+}
+/* Dazu nach oben bis unter die Kopfzeile */
+.bp-white-band--top{
+	clip-path: inset(-100vmax -100vmax 0);
+}
+/* Tabellenplatz in der Farbe seiner Zone */
+.bp-zone-qualify{ --zone-color: #1F97B0; --zone-marker: '▲'; }
+.bp-zone-promotion{ --zone-color: var(--bp-success); --zone-marker: '▲'; }
+.bp-zone-relegation{ --zone-color: var(--bp-danger); --zone-marker: '▼'; }
+.bp-value-up{ color: var(--bp-success); }
+.bp-value-down{ color: var(--bp-danger); }

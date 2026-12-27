@@ -21,7 +21,7 @@ export type StatGame = {
 };
 
 // Seite des Siegers, null bei Unentschieden
-export const getWinner = ({ sides }: StatGame): 0 | 1 | null =>
+export const getWinner = ({ sides }: { sides: Pair<{ score: number }> }): 0 | 1 | null =>
     sides[0].score === sides[1].score ? null : sides[0].score > sides[1].score ? 0 : 1;
 
 // Seite eines Spielers, null = nicht dabei

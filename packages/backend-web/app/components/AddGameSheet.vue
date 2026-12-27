@@ -4,7 +4,7 @@ import type { Competition, CompetitionDetail } from '@bipo/shared';
 type Mode = 'open' | 'league' | 'cup';
 type OpenPairing = { id: string; stage: Stage; matchup: Matchup; names: [string, string]; wins: [number, number] };
 
-const { isAddGameOpen } = useSheets();
+const { isAddGameOpen, shownCompetition } = useSheets();
 const api = useApi();
 const { run } = useAction();
 
@@ -33,7 +33,8 @@ const loadCup = async (slug: string) => {
 // Bei jedem Oeffnen neu, damit Runde und offene Paarungen stimmen
 watch(isAddGameOpen, async (isOpen) => {
     if (!isOpen) return;
-    mode.value = 'open';
+    const { id: shownId, type: shownType } = shownCompetition.value ?? {};
+    mode.value = shownType === 'league' || shownType === 'cup' ? shownType : 'open';
     pairingId.value = undefined;
     isLoaded.value = false;
     await run(async () => {
@@ -41,7 +42,8 @@ watch(isAddGameOpen, async (isOpen) => {
         const leagues = current.filter(({ type }) => type === 'league').sort((a, b) => (a.division ?? 0) - (b.division ?? 0));
         const cupSlug = current.find(({ type }) => type === 'cup')?.slug;
         [divisions.value, cup.value] = await Promise.all([Promise.all(leagues.map(({ slug }) => unwrap(api.competitions({ slug }).get()))), cupSlug ? loadCup(cupSlug) : undefined]);
-        divisionId.value ||= divisions.value[0]?.competition.id ?? '';
+        if (divisions.value.some(({ competition }) => competition.id === shownId)) divisionId.value = shownId!;
+        else divisionId.value ||= divisions.value[0]?.competition.id ?? '';
     });
     isLoaded.value = true;
 });

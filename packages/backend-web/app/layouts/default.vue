@@ -16,5 +16,6 @@ useHead({ bodyAttrs: { class: () => (route.meta.isGray ? 'bp-gray-page' : '') } 
         <TournamentSheet />
         <AddGameSheet />
         <GameSheets />
+        <InfoBubble />
     </div>
 </template>

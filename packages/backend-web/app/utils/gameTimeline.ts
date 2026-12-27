@@ -142,16 +142,15 @@ export const getSessionMeta = ({ games, records, durationMs }: GameSession, noun
 // Bis zu drei echte Geschichten eines Abends. "Meiste Siege" zaehlt bewusst nicht: wer viel spielt, gewinnt viel.
 
 export type SessionHighlight = { kind: string; entities: Entity[]; text: string };
-export type HighlightThresholds = { unbeatenWins: number; winlessLosses: number; streakWins: number };
 const MAX_HIGHLIGHTS = 3;
 // Ein Drittel der Spiele hat nur einen Becher Unterschied, ab 6 ist es selten (etwa 8 %)
 const BLOWOUT_MARGIN = 6;
 
 // "(3–0)" ohne Zeilenumbruch am Strich (Wortverbinder um den Halbgeviertstrich)
-const formatRecord = (wins: number, losses: number) => `(${wins}\u2060–\u2060${losses})`;
+export const formatRecord = (wins: number, losses: number) => `(${wins}\u2060–\u2060${losses})`;
 const joinNames = (names: string[]) => (names.length <= 2 ? names.join(' & ') : `${names.slice(0, -1).join(', ')} & ${names.at(-1)}`);
 
-const getUnbeaten = (records: SessionRecord[], minWins: number, noun: string): SessionHighlight | null => {
+export const getUnbeaten = (records: SessionRecord[], minWins: number, noun: string): SessionHighlight | null => {
     const unbeaten = records.filter(({ results, wins }) => wins >= minWins && wins === results.length);
     const entities = unbeaten.map(({ entity }) => entity);
     if (!unbeaten.length) return null;
@@ -160,7 +159,7 @@ const getUnbeaten = (records: SessionRecord[], minWins: number, noun: string): S
 };
 
 // Nackte Meile: 0 Treffer in einem Spiel, auch im Doppel. Steht immer ganz oben
-const getNakedMiles = (games: Game[]): SessionHighlight | null => {
+export const getNakedMiles = (games: Game[]): SessionHighlight | null => {
     const players = games.flatMap(({ sides }) => sides.flatMap(side => side.players.flatMap(({ player, score }) => (player && score === 0 ? [player] : []))));
     const entities = [...new Map(players.map(({ id, name, imageId }) => [id, { id, name, imageId }])).values()];
     return entities.length ? { kind: 'nakedMile', entities, text: `${entities.length === 1 ? 'Nackte Meile' : 'Nackte Meilen'} für ${joinNames(entities.map(({ name }) => name))}` } : null;
@@ -176,13 +175,13 @@ const getSummary = ({ sides }: Game) => {
 };
 
 // Verlaengerung mit den meisten Bechern. Ein normales Spiel geht bis 10
-const getThriller = (games: Game[]): SessionHighlight | null => {
+export const getThriller = (games: Game[]): SessionHighlight | null => {
     const overtimes = games.map(getSummary).filter(({ winnerScore }) => winnerScore > 10).sort((a, b) => b.winnerScore + b.loserScore - a.winnerScore - a.loserScore);
     const [thriller] = overtimes;
     return thriller ? { kind: 'thriller', entities: thriller.entities, text: `Krimi: ${thriller.text} n. V.${overtimes.length > 1 ? ` (${overtimes.length}× Verlängerung)` : ''}` } : null;
 };
 
-const getBlowout = (games: Game[]): SessionHighlight | null => {
+export const getBlowout = (games: Game[]): SessionHighlight | null => {
     const getMargin = ({ winnerScore, loserScore }: ReturnType<typeof getSummary>) => winnerScore - loserScore;
     const [blowout] = games.map(getSummary).filter(game => getMargin(game) >= BLOWOUT_MARGIN).sort((a, b) => getMargin(b) - getMargin(a));
     return blowout ? { kind: 'blowout', entities: blowout.entities, text: `${blowout.loserScore ? 'Deklassierung' : 'Zu Null'}: ${blowout.text}` } : null;
@@ -195,22 +194,20 @@ const getLongestStreak = (results: SessionResult[]) => {
     return best;
 };
 // Ohne die Ungeschlagenen, die stehen schon da
-const getStreak = (records: SessionRecord[], minWins: number): SessionHighlight | null => {
+export const getStreak = (records: SessionRecord[], minWins: number): SessionHighlight | null => {
     const [best] = records.filter(({ results, wins }) => wins < results.length)
         .map(({ entity, results }) => ({ entity, streak: getLongestStreak(results) }))
         .filter(({ streak }) => streak >= minWins).sort((a, b) => b.streak - a.streak);
     return best ? { kind: 'streak', entities: [best.entity], text: `${best.entity.name} gewinnt ${best.streak} Spiele in Folge` } : null;
 };
 
-const getWinless = (records: SessionRecord[], minLosses: number): SessionHighlight | null => {
+export const getWinless = (records: SessionRecord[], minLosses: number): SessionHighlight | null => {
     const [worst] = records.filter(({ results, losses }) => losses >= minLosses && losses === results.length).sort((a, b) => b.losses - a.losses);
     return worst ? { kind: 'winless', entities: [worst.entity], text: `${worst.entity.name} geht leer aus ${formatRecord(0, worst.losses)}` } : null;
 };
 
-export const getSessionHighlights = (
-    { games, records }: Pick<GameSession, 'games' | 'records'>,
-    noun: string,
-    { unbeatenWins, winlessLosses, streakWins }: HighlightThresholds = { unbeatenWins: 3, winlessLosses: 3, streakWins: 4 },
-) => [
-    getNakedMiles(games), getUnbeaten(records, unbeatenWins, noun), getThriller(games), getBlowout(games), getStreak(records, streakWins), getWinless(records, winlessLosses),
-].filter(highlight => highlight !== null).slice(0, MAX_HIGHLIGHTS);
+export const pickHighlights = (highlights: (SessionHighlight | null)[]) => highlights.filter(highlight => highlight !== null).slice(0, MAX_HIGHLIGHTS);
+
+export const getSessionHighlights = ({ games, records }: Pick<GameSession, 'games' | 'records'>, noun: string) => pickHighlights([
+    getNakedMiles(games), getUnbeaten(records, 3, noun), getThriller(games), getBlowout(games), getStreak(records, 4), getWinless(records, 3),
+]);

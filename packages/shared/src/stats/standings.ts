@@ -1,6 +1,9 @@
 import type { CompetitionDetail } from '../competition';
 import { FINAL_STAGE_NAME, THIRD_PLACE_STAGE_NAME } from './stageNames';
-import { getWinner, type Pair, type StatGame } from './statGame';
+import { getWinner, type Pair, type StatGame, type StatSide } from './statGame';
+
+// Mehr braucht eine Tabelle nicht, damit rechnet auch der Browser direkt mit den gelesenen Spielen
+export type TableGame = { sides: Pair<Pick<StatSide, 'teamId' | 'score'>> };
 
 export type TableRow = {
     teamId: string;
@@ -17,7 +20,7 @@ export type MatchupResult = { matchupId: string; wins: Pair<number>; winnerTeamI
 
 type Stage = CompetitionDetail['stages'][number];
 
-const getTeamRow = (teamId: string, games: StatGame[]) => {
+const getTeamRow = (teamId: string, games: TableGame[]) => {
     const row = { teamId, games: 0, wins: 0, losses: 0, hits: 0, hitsAgainst: 0 };
     for (const game of games) {
         const side = game.sides.findIndex(({ teamId: id }) => id === teamId);
@@ -33,8 +36,8 @@ const getTeamRow = (teamId: string, games: StatGame[]) => {
 };
 
 // Reihenfolge: Siege, Trefferdifferenz, in Turniergruppen der direkte Vergleich, eigene Treffer
-export const getTable = (teamIds: string[], games: StatGame[], { useDirectComparison = false, withdrawnIds = [] as string[] } = {}): TableRow[] => {
-    const isDuel = (game: StatGame, a: string, b: string) => [a, b].every(id => game.sides.some(({ teamId }) => teamId === id));
+export const getTable = (teamIds: string[], games: TableGame[], { useDirectComparison = false, withdrawnIds = [] as string[] } = {}): TableRow[] => {
+    const isDuel = (game: TableGame, a: string, b: string) => [a, b].every(id => game.sides.some(({ teamId }) => teamId === id));
     const compare = (a: ReturnType<typeof getTeamRow>, b: ReturnType<typeof getTeamRow>) => {
         const difference = b.wins - a.wins || (b.hits - b.hitsAgainst) - (a.hits - a.hitsAgainst);
         if (difference) return difference;

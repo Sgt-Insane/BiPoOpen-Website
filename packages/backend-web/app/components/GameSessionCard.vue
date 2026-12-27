@@ -4,7 +4,7 @@ const props = withDefaults(defineProps<{
     title: string;
     noun: string;                                       // "Spieler" oder "Teams"
     showChip?: boolean;
-    thresholds?: HighlightThresholds;
+    highlights?: SessionHighlight[];                    // eigene Schlagzeilen, z.B. mit Tabellenfuehrung
     extraTabs?: { value: string; label: string }[];     // z.B. Tabelle beim Liga-Spieltag
 }>(), { extraTabs: () => [] });
 const expanded = defineModel<boolean>('expanded', { required: true });
@@ -13,7 +13,7 @@ defineSlots<{ tab(props: { tab: string }): unknown }>();
 
 const activeTab = ref('overview');
 const tabs = computed(() => [{ value: 'overview', label: 'Überblick' }, { value: 'games', label: 'Spiele' }, ...props.extraTabs]);
-const highlights = computed(() => getSessionHighlights(props.session, props.noun, props.thresholds));
+const shownHighlights = computed(() => props.highlights ?? getSessionHighlights(props.session, props.noun));
 
 // Bis zu 2 Bilder je Schlagzeile, sonst das erste und "+N". Die Namen stehen im Text
 const MAX_AVATARS = 2;
@@ -29,8 +29,8 @@ const RESULTS = { W: { label: 'Sieg', class: 'gs-form-win' }, L: { label: 'Niede
             <span class="gs-head-text">
                 <span class="gs-title">{{ title }}</span>
                 <span class="gs-meta">{{ getSessionMeta(session, noun) }}</span>
-                <span v-if="highlights.length" class="gs-highlights">
-                    <span v-for="highlight in highlights" :key="highlight.kind" class="gs-highlight">
+                <span v-if="shownHighlights.length" class="gs-highlights">
+                    <span v-for="highlight in shownHighlights" :key="highlight.kind" class="gs-highlight">
                         <span class="gs-highlight-avatars">
                             <PlayerAvatar v-for="entity in getAvatars(highlight)" :key="entity.id" :name="entity.name" :imageId="entity.imageId" :isTeam="entity.isTeam" class="gs-avatar gs-avatar--small" />
                             <span v-if="highlight.entities.length > MAX_AVATARS" class="gs-avatar-more">+{{ highlight.entities.length - 1 }}</span>

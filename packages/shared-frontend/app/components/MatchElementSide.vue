@@ -18,7 +18,6 @@ const players = computed(() => props.side.players.map(({ player, score }) => ({
     player, score, elo: player ? props.elo?.find(({ playerId }) => playerId === player.id) : undefined,
 })));
 const rating = computed(() => (props.elo?.length ? Math.round(props.elo.reduce((sum, elo) => sum + elo.rating, 0) / props.elo.length) : null));
-const formatDelta = (delta: number) => (delta > 0 ? `+${delta}` : delta < 0 ? `−${-delta}` : '±0');
 </script>
 
 <template>
