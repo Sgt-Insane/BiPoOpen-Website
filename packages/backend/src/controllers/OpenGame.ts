@@ -4,6 +4,7 @@ import OpenGame from "../models/OpenGame";
 import { cardTeam, describeResult, gamePlayerNames, notify, playerProfilePath, pushEndpointOf, resultImageUrl } from "../util/notify";
 import { cleanLocation, withCleanLocation } from "../util/gameLocation";
 import { cleanGameId, isDuplicateKey, keepGameId } from "../util/gameId";
+import { cleanTurns, withCleanTurns } from "../util/ballDetails";
 
 // Dieselbe Spiel-ID nochmal (z.B. Antwort ging verloren, erneut "Speichern"): kein zweites Spiel und kein zweiter Push.
 // Der neue Stand gilt, falls dazwischen im Knecht noch ein Wurf korrigiert wurde.
@@ -29,7 +30,7 @@ const createOpenGame = async (req: Request, res: Response, next: NextFunction) =
         cupColors,
         location: cleanLocation(location),
         gameId,
-        turns: turns || [] // Falls noch keine Runden vorhanden sind
+        turns: cleanTurns(turns) || [] // Falls noch keine Runden vorhanden sind
     });
 
     try {
@@ -101,7 +102,7 @@ const updateOpenGame = (req: Request, res: Response, next: NextFunction) => {
     OpenGame.findById(openGameId)
         .then((openGame) => {
             if (openGame) {
-                openGame.set(withCleanLocation(keepGameId(req.body, openGame.gameId)));
+                openGame.set(withCleanTurns(withCleanLocation(keepGameId(req.body, openGame.gameId))));
 
                 openGame
                     .save({ validateBeforeSave: false})

@@ -1,58 +1,64 @@
 import { describe, it, expect } from 'vitest';
-import { classifyPoint, describePath, getPathProblems, getPathResult, type BallZone, type PathBall } from './knechtBallPath';
+import { addContact, contactPoint, cupAt, getPathEdge, getPathSpot, rimContact, tableContact, type BallContact } from './knechtBallPath';
 import type { RackGeometry } from './knechtEdges';
 
-// Becher wie auf dem Bildschirm: Spitze (Becher 1) unten, Radius 20 px, Abstand 44 px
-const STEP = 44;
+// Becher wie auf dem Bildschirm: Spitze (Becher 1) unten, Radius 20 px, Abstand 45,6 px
+const STEP = 45.6;
 const rows = [[6, 7, 8, 9], [3, 4, 5], [1, 2], [0]];
 const centers: { x: number; y: number }[] = [];
 rows.forEach((row, rowIndex) => row.forEach((cup, position) => {
-    centers[cup] = { x: 200 + (position - (row.length - 1) / 2) * STEP, y: 100 + rowIndex * STEP * .87 };
+    centers[cup] = { x: 200 + (position - (row.length - 1) / 2) * STEP, y: 100 + rowIndex * STEP };
 }));
-const geometry: RackGeometry = { centers, radius: 20, standing: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] };
-const all = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+const upright: RackGeometry = { centers, radius: 20, standing: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] };
+// Team am anderen Tischende (180 Grad) und Schiri quer (90 Grad)
+const rotated: RackGeometry = { ...upright, centers: centers.map(({ x, y }) => ({ x: 400 - x, y: 400 - y })) };
+const sideways: RackGeometry = { ...upright, centers: centers.map(({ x, y }) => ({ x: 400 - y, y: x })) };
 
-const ball = (zone: BallZone): PathBall => ({ x: 0, y: 0, zone });
-const cup = (index: number) => ball({ kind: 'cup', cup: index });
-const rim = (index: number, angle = 0) => ball({ kind: 'rim', cup: index, angle });
-const table = (x = 0, y = -1) => ball({ kind: 'table', spot: { x, y } });
-const airball = () => ball({ kind: 'airball' });
+const rim = (cup: number, angle = 0): BallContact => ({ kind: 'rim', cup, angle });
+const table = (x = 0, y = -1): BallContact => ({ kind: 'table', spot: { x, y } });
 
-describe('Knecht Pro: Ballweg', () => {
-    it('erkennt Becher, Kante und Tisch an der Position', () => {
-        const tip = centers[0];
-        expect(classifyPoint(tip, geometry)).toEqual({ kind: 'cup', cup: 0 });
-        expect(classifyPoint({ x: tip.x, y: tip.y + 20 }, geometry)).toEqual({ kind: 'rim', cup: 0, angle: 0 });      // vorne am Rand
-        expect(classifyPoint({ x: tip.x + 20, y: tip.y }, geometry)).toMatchObject({ kind: 'rim', cup: 0 });
-        expect(classifyPoint({ x: tip.x, y: tip.y + 60 }, geometry)).toMatchObject({ kind: 'table' });
+describe('Ball unterwegs: Halten auf Becher und Tisch', () => {
+    it('findet den Becher unter dem Finger samt Rand, abgeraeumte nicht', () => {
+        expect(cupAt(centers[0], upright)).toBe(0);
+        expect(cupAt({ x: 200, y: centers[0].y + 23 }, upright)).toBe(0);
+        expect(cupAt({ x: 200, y: centers[0].y + 23 }, upright, 1)).toBeNull();
+        expect(cupAt({ x: 200, y: centers[0].y + 40 }, upright)).toBeNull();
+        expect(cupAt(centers[0], { ...upright, standing: [1, 2] })).toBeNull();
     });
 
-    it('zaehlt den letzten Ball: erst Kante, dann im Becher = Treffer ueber die Kante', () => {
-        const result = getPathResult([rim(4, 90), cup(4)], all);
-        expect(result).toMatchObject({ outcome: 'hit', cup: 4, edge: { cup: 4, side: 'rechts', count: 1 } });
-        expect(describePath([rim(4, 90), cup(4)], result)).toBe('Kante 5 → Becher 5: Treffer (über die Kante)');
+    it('klebt an der Kante des Bechers, auch wenn der Finger weit weg ist', () => {
+        const contact = rimContact({ x: centers[4].x + 300, y: centers[4].y }, 4, upright);
+        expect(contact).toEqual({ kind: 'rim', cup: 4, angle: 90 });
+        const point = contactPoint(contact, upright);
+        expect(point.x).toBeCloseTo(centers[4].x + 20);
+        expect(point.y).toBeCloseTo(centers[4].y);
+        // Genau in der Mitte: Winkel bleibt
+        expect(rimContact(centers[4], 4, upright, 45).angle).toBe(45);
     });
 
-    it('Doppelkante und dann auf den Tisch = Nullwurf an der Doppelkante mit Landestelle', () => {
-        const result = getPathResult([rim(2), rim(5, 180), table(1.5, 3)], all);
-        expect(result).toMatchObject({ outcome: 'miss', spot: { x: 1.5, y: 3 }, edge: { cup: 2, count: 2 } });
+    it.each([['aufrecht', upright], ['gedreht', rotated], ['quer', sideways]])('zeigt den Ball dort, wo der Finger war (%s)', (_, geometry) => {
+        for (const point of [{ x: geometry.centers[0].x + 31, y: geometry.centers[0].y - 17 }, { x: 60, y: 90 }]) {
+            const shown = contactPoint(tableContact(point, geometry), geometry);
+            expect(Math.hypot(shown.x - point.x, shown.y - point.y)).toBeLessThan(1);
+        }
+        const front = contactPoint(rim(0, 0), geometry);
+        const back = geometry.centers[4];
+        // vorne = vom Dreieck weg, zum Werfer
+        expect(Math.hypot(front.x - back.x, front.y - back.y)).toBeCloseTo(2 * STEP + 20);
     });
 
-    it('erst auf den Tisch, dann in den Becher = Bouncer', () => {
-        expect(getPathResult([table(0, -1), cup(1)], all)).toEqual({ outcome: 'hit', cup: 1, bounceSpot: { x: 0, y: -1 } });
+    it('jedes Halten ist eine eigene Beruehrung, auch derselbe Becher', () => {
+        expect(addContact([rim(2)], rim(5, 180))).toEqual([rim(2), rim(5, 180)]);
+        expect(addContact([rim(2)], rim(2, 90))).toEqual([rim(2), rim(2, 90)]);
+        expect(addContact([table()], table(1, 1))).toEqual([table(), table(1, 1)]);
+        expect(addContact([table()], rim(3))).toEqual([table(), rim(3)]);
     });
 
-    it('markiert unmoegliche Folgen und traegt sie nicht ein', () => {
-        // 1 im Becher, 2 im Becher
-        expect(getPathProblems([cup(1), cup(2)], all)).toEqual([null, 'Der Ball war schon im Becher']);
-        // Kante, dann Airball
-        expect(getPathProblems([rim(1), airball()], all)).toEqual([null, 'Airball heißt: weder Becher noch Tisch berührt']);
-        expect(getPathResult([rim(1), airball()], all)).toBeNull();
-        // Becher, der schon weg ist
-        expect(getPathProblems([cup(3)], new Set([0, 1]))[0]).toMatch(/nicht getroffen/);
-    });
-
-    it('ein einzelner Airball bleibt ein Airball', () => {
-        expect(getPathResult([airball()], all)).toEqual({ outcome: 'airball' });
+    it('fasst den Weg fuer den Eintrag zusammen', () => {
+        expect(getPathEdge([rim(4, 90)])).toEqual({ cup: 4, side: 'rechts', angle: 90, contacts: [{ cup: 4, angle: 90 }], count: 1 });
+        expect(getPathEdge([rim(2), rim(5, 180)])).toMatchObject({ cup: 2, count: 2, double: true, second: { cup: 5, angle: 180 } });
+        expect(getPathEdge([table()])).toBeUndefined();
+        expect(getPathSpot([rim(1), table(.5, 2)])).toEqual({ x: .5, y: 2 });
+        expect(getPathSpot([rim(1)])).toBeUndefined();
     });
 });

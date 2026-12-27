@@ -32,6 +32,18 @@ const EventSchema = new Schema(
   { _id: false }
 );
 
+// Zugzeit eines Wurfs in Millisekunden ohne Pausen (fehlt bei Altdaten): hold = Ball in der Hand bis zum Wurf,
+// gap = Abstand zum Wurf davor, ...Estimated = nur geschaetzt. Geprueft in util/ballDetails.ts.
+const TimingSchema = new Schema(
+  {
+    hold: { type: Number, min: 0 },
+    holdEstimated: { type: Boolean },
+    gap: { type: Number, min: 0 },
+    gapEstimated: { type: Boolean }
+  },
+  { _id: false }
+);
+
 // TurnSchema
 const TurnSchema = new Schema(
   {
@@ -56,7 +68,8 @@ const TurnSchema = new Schema(
       required: true
     },
     data: { type: Schema.Types.Mixed, required: true }, // flexibel für alle Turn-Datenstrukturen
-    time: { type: Number, required: true }
+    time: { type: Number, required: true },
+    timing: { type: TimingSchema, default: undefined }
   },
   { _id: false }
 );

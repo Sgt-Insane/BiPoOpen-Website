@@ -4,6 +4,7 @@ import LeagueGame from "../models/LeagueGame";
 import { cardTeam, describeResult, gamePlayerNames, notify, pushEndpointOf, resultImageUrl } from "../util/notify";
 import { cleanLocation, withCleanLocation } from "../util/gameLocation";
 import { cleanGameId, isDuplicateKey, keepGameId } from "../util/gameId";
+import { cleanTurns, withCleanTurns } from "../util/ballDetails";
 
 // Dieselbe Spiel-ID nochmal (z.B. Antwort ging verloren, erneut "Speichern"): kein zweites Spiel und kein zweiter Push.
 // Der neue Stand gilt, falls dazwischen im Knecht noch ein Wurf korrigiert wurde.
@@ -33,7 +34,7 @@ const createLeagueGame = async (req: Request, res: Response, next: NextFunction)
         cupColors,
         location: cleanLocation(location),
         gameId,
-        turns: turns || [] // Falls noch keine Runden vorhanden sind
+        turns: cleanTurns(turns) || [] // Falls noch keine Runden vorhanden sind
     });
 
     try {
@@ -86,7 +87,7 @@ const updateLeagueGame = (req: Request, res: Response, next: NextFunction) => {
     LeagueGame.findById(leagueGameId)
         .then((leagueGame) => {
             if (leagueGame) {
-                leagueGame.set(withCleanLocation(keepGameId(req.body, leagueGame.gameId)));
+                leagueGame.set(withCleanTurns(withCleanLocation(keepGameId(req.body, leagueGame.gameId))));
 
                 leagueGame
                     .save()

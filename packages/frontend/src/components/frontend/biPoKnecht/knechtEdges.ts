@@ -23,18 +23,24 @@ export type RackGeometry = {
 };
 
 // Achsen aus Sicht des Werfers: vorne = Richtung Werfer (Spitze), rechts = von Becher 2 zu Becher 3
-const getAxes = ({ centers }: RackGeometry) => {
+export const getAxes = ({ centers }: RackGeometry) => {
     const right = normalize(sub(centers[2], centers[1]));
     const middle = { x: (centers[1].x + centers[2].x) / 2, y: (centers[1].y + centers[2].y) / 2 };
     const front = normalize(sub(centers[0], middle));
     return { right, front };
 };
 
-export const classifyMiss = (tap: Point, geometry: RackGeometry): { spot: Point; edge?: EdgeHit } => {
+// Landestelle: Becherdurchmesser ab Becher 1, x nach rechts, y nach hinten
+export const getSpot = (point: Point, geometry: RackGeometry): Point => {
     const { right, front } = getAxes(geometry);
     const diameter = geometry.radius * 2;
-    const fromTip = sub(tap, geometry.centers[0]);
-    const spot = { x: round(dot(fromTip, right) / diameter), y: round(-dot(fromTip, front) / diameter) };
+    const fromTip = sub(point, geometry.centers[0]);
+    return { x: round(dot(fromTip, right) / diameter), y: round(-dot(fromTip, front) / diameter) };
+};
+
+export const classifyMiss = (tap: Point, geometry: RackGeometry): { spot: Point; edge?: EdgeHit } => {
+    const { right, front } = getAxes(geometry);
+    const spot = getSpot(tap, geometry);
 
     let nearestCup = -1;
     let nearestDistance = Infinity;

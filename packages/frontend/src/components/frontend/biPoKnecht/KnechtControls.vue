@@ -1,7 +1,7 @@
 <template>
     <div class="KnechtControls" @click.stop>
         <!-- Re-Rack oben, gleich gross wie die anderen Knoepfe, in Gruen -->
-        <button v-if="game.canReRack.value" type="button" class="kn-control kn-control-rerack" :disabled="!!game.pick.value" @click="game.reRack()">
+        <button v-if="game.canReRack.value" type="button" class="kn-control kn-control-rerack" :disabled="!!game.pick.value || !!game.pendingBall.value" @click="game.reRack()">
             <KnechtIcon name="reRack" /> <span>Re-Rack <small>({{ reRacksLeft }} übrig)</small></span>
         </button>
 
@@ -22,7 +22,8 @@
             :class="{ 'kn-control--armed': trickshotActive || game.trickshotPending.value }"
             :aria-pressed="trickshotActive || game.trickshotPending.value"
             :disabled="!!game.pick.value || trickshotLocked"
-            @click="$emit('trickshot')"
+            @pointerdown="pressedAt = Date.now()"
+            @click="$emit('trickshot', pressedAt ?? Date.now()); pressedAt = null"
         >
             <KnechtIcon name="trickshot" />
             <span>{{ trickshotLabel }}</span>
@@ -31,23 +32,23 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import KnechtIcon from './KnechtIcon.vue';
 import type { BiPoKnechtGame } from './useBiPoKnecht';
 
 // pro: Knecht Pro. Trickshot erst, wenn der Ball auf den Tisch ging (catchReady), dann heisst Antippen "gefangen".
+// In jedem Modus: liegt der Ball noch auf dem Feld ("Wohin danach?"), heisst Antippen "gefangen".
 const props = defineProps<{ game: BiPoKnechtGame; trickshotActive?: boolean; pro?: boolean; catchReady?: boolean }>();
-defineEmits<{ trickshot: [] }>();
+// time: Finger beruehrt den Knopf (Zeitpunkt des Wurfs, nicht der Auswahl des Faengers)
+defineEmits<{ trickshot: [time: number] }>();
+const pressedAt = ref<number | null>(null);
 
-const trickshotLocked = computed(() => !!props.pro && !props.catchReady && !props.trickshotActive && !props.game.trickshotPending.value);
-const bouncerLabel = computed(() => {
-    if (!props.game.bouncerArmed.value) return 'Bouncer';
-    if (!props.pro) return 'Bouncer aktiv';
-    return props.game.bounceSpot.value ? 'Bouncer: welcher Becher?' : 'Bouncer: wo kam er auf?';
-});
+const trickshotLocked = computed(() => !!props.pro && !props.game.pendingBall.value && !props.catchReady && !props.trickshotActive && !props.game.trickshotPending.value);
+const bouncerLabel = computed(() => props.game.bouncerArmed.value ? 'Bouncer aktiv' : 'Bouncer');
 
 const trickshotLabel = computed(() => {
     if (props.trickshotActive) return 'Trickshot: Fänger wählen';
+    if (props.game.pendingBall.value) return 'Gefangen? Trickshot';
     if (props.pro && props.catchReady && !props.game.trickshotPending.value) return 'Gefangen? Trickshot';
     return props.game.trickshotPending.value ? 'Trickshot aktiv' : 'Trickshot';
 });

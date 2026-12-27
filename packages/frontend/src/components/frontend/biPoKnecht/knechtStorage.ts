@@ -2,6 +2,7 @@ import { ref } from 'vue';
 import { getDeviceStorage } from '@/util/deviceStorage';
 import type { KnechtAction } from './knechtEngine';
 import type { LiveBinding } from './knechtLive';
+import type { TurnClock } from './knechtTurnClock';
 
 // Laufendes Spiel des BiPo Knecht (ueberlebt Neuladen und gesperrten Bildschirm).
 // runningGame ist reaktiv, damit z.B. die Navigation ein laufendes Spiel anzeigen kann.
@@ -16,6 +17,7 @@ export type StoredKnechtGame = {
     savedAt: number;
     live?: LiveBinding | null;      // Live-Ticker / mehrere Handys: Schreibrecht fuer das Live-Spiel
     lobby?: string | null;          // aus der Anstoss-Lobby gestartet: deren PIN (Zurueck vor dem ersten Wurf)
+    clock?: TurnClock;              // laufende Uhren der Werfer (nur dieses Handy)
     paused?: boolean;               // pausiert verlassen: bleibt beim Fortsetzen pausiert, bis man aufs Display tippt
 };
 

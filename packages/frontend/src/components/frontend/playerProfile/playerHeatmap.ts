@@ -1,4 +1,5 @@
 import { CUP_COUNT } from '@/components/frontend/biPoKnecht/knechtEngine';
+import { createMissDistribution, getMissQuadrants, type MissDistribution } from '@/components/frontend/biPoKnecht/knechtQuadrants';
 import { buildCupHistory, getTurnCupPositions } from '@/components/shared/MatchElement/cupHistory';
 
 // Heatmap fuer das Spielerprofil: auf welche Becherposition (1-10, aus Sicht des Werfers) trifft jemand,
@@ -6,11 +7,11 @@ import { buildCupHistory, getTurnCupPositions } from '@/components/shared/MatchE
 // Aeltere Knecht-Spiele haben keine Re-Rack-Eintraege, ihr Becherverlauf passt dann nicht zusammen. Die Treffer zaehlen
 // trotzdem: dort direkt die getroffene Position (gleiche Nummerierung, der letzte Becher zaehlt an der Spitze).
 
-export type CupHeatmap = { hits: number[]; edges: number[]; games: number };
+export type CupHeatmap = { hits: number[]; edges: number[]; games: number; misses: MissDistribution };
 
 export const getPlayerCupHeatmap = (matches: Match[], playerName: string): CupHeatmap | null => {
     const nameLower = playerName.toLowerCase();
-    const heatmap: CupHeatmap = { hits: Array(CUP_COUNT).fill(0), edges: Array(CUP_COUNT).fill(0), games: 0 };
+    const heatmap: CupHeatmap = { hits: Array(CUP_COUNT).fill(0), edges: Array(CUP_COUNT).fill(0), games: 0, misses: createMissDistribution() };
 
     matches.forEach(match => {
         if (!match.turns?.length) return;
@@ -41,7 +42,18 @@ export const getPlayerCupHeatmap = (matches: Match[], playerName: string): CupHe
             if (turn.type === 'miss' && edge && turn.teamIndex === teamIndex && turn.playerIndex === playerIndex && edge.cup >= 0 && edge.cup < CUP_COUNT)
                 heatmap.edges[edge.cup]++;
         });
+        // Fehlwuerfe: Feld um die Becher, die gerade standen. Ein kaputter Verlauf laesst nur dieses Spiel aus
+        let quadrants: ReturnType<typeof getMissQuadrants> = new Map();
+        try { quadrants = getMissQuadrants(match); } catch { /* ohne Felder */ }
+        match.turns.forEach((turn, index) => {
+            if (turn.teamIndex !== teamIndex || turn.playerIndex !== playerIndex) return;
+            const quadrant = quadrants.get(index);
+            if (quadrant) { heatmap.misses.quadrants[quadrant]++; heatmap.misses.total++; }
+            const side = turn.type === 'airball' ? (turn.data as { side?: string } | null)?.side : undefined;
+            if (side === 'links' || side === 'rechts') heatmap.misses.airballs[side]++;
+        });
     });
 
-    return heatmap.hits.some(Boolean) ? heatmap : null;
+    const { total, airballs } = heatmap.misses;
+    return heatmap.hits.some(Boolean) || total || airballs.links || airballs.rechts ? heatmap : null;
 };
