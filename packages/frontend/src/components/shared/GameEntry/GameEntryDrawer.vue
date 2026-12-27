@@ -25,7 +25,7 @@
                     <span v-else class="ge-side-label">{{ sideLabels[sideIndex] }}</span>
 
                     <span v-if="winnerIndex === sideIndex" class="ge-win-badge">Sieg</span>
-                    <span class="ge-side-score" :class="{ 'ge-side-score--empty': totals[sideIndex] === null }">{{ totals[sideIndex] ?? '—' }}</span>
+                    <span class="ge-side-score" :class="{ 'ge-side-score--empty': totals[sideIndex] === null }">{{ totals[sideIndex] === null ? '—' : formatScore(totals[sideIndex]!) }}</span>
                 </div>
 
                 <div v-if="side.players.length > 1" class="ge-side-hint">Treffer je Spieler · das Team-Ergebnis ist die Summe</div>
@@ -58,13 +58,31 @@
                         </slot>
                     </template>
 
-                    <GameEntryScorePicker
-                        v-model="player.score"
-                        :max="maxScore"
-                        :chances="getScoreChances(sides, sideIndex, playerIndex, maxScore)"
-                        :disabled="!player.name.trim()"
-                        :label="`Treffer ${player.name || sideLabels[sideIndex]}`"
-                    />
+                    <div class="ge-score-row">
+                        <GameEntryScorePicker
+                            class="ge-score-picker"
+                            :modelValue="player.score"
+                            @update:modelValue="hits => player.score = withHits(player.score, hits)"
+                            :max="maxScore"
+                            :chances="getScoreChances(sides, sideIndex, playerIndex, maxScore)"
+                            :disabled="!player.name.trim()"
+                            :label="`Treffer ${player.name || sideLabels[sideIndex]}`"
+                        />
+                        <!-- Halber Treffer (Bombe zu zweit), hervorgehoben, solange der Mitspieler allein einen hat -->
+                        <button v-if="canToggleHalf(side, player.score)"
+                            type="button"
+                            class="ge-half"
+                            :class="{ 'ge-half--on': hasHalf(player.score), 'ge-half--hint': isHalfMissing(side) && player.score !== null && !hasHalf(player.score) }"
+                            :disabled="player.score === null || !player.name.trim()"
+                            :aria-pressed="hasHalf(player.score)"
+                            :aria-label="`Halber Treffer für ${player.name || sideLabels[sideIndex]}`"
+                            @click="player.score = toggleHalf(player.score!)"
+                        >+½</button>
+                    </div>
+                </div>
+
+                <div v-if="totals[sideIndex] !== null && isHalfMissing(side)" class="ge-half-missing" role="status">
+                    Team-Ergebnis {{ formatScore(totals[sideIndex]!) }}: Fehlt noch ein halber Treffer?
                 </div>
 
                 <button v-if="canAddPlayer(side)" type="button" class="ge-add-player" :aria-label="`Mitspieler für ${sideLabels[sideIndex]} hinzufügen`" @click="addPlayer(side)">
@@ -163,7 +181,10 @@ import { getPlayerForLeagueTeam } from '@/components/frontend/league/LeaguePlaye
 import GameEntryPlayerSearch from './GameEntryPlayerSearch.vue';
 import GameEntryScorePicker from './GameEntryScorePicker.vue';
 import LocationField from './LocationField.vue';
-import { createEmptySides, getScoreChances, getSideName, getSideScore, isImpossibleScore, type GameEntrySide } from './gameEntry';
+import {
+    canToggleHalf, createEmptySides, formatScore, getScoreChances, getSideName, getSideScore, hasHalf, isHalfMissing, isImpossibleScore,
+    toggleHalf, withHits, type GameEntrySide,
+} from './gameEntry';
 import { PUSH_SETTINGS_PATH, usePushNotifications } from '@/components/shared/usePushNotifications';
 
 const MAX_PLAYERS_PER_SIDE = 4;
@@ -286,6 +307,8 @@ const filledSides = computed(() => sides.value.map(side => {
 // ─── Ergebnis ───
 const totals = computed(() => filledSides.value.map(getSideScore));
 
+const resultText = computed(() => totals.value.map(total => formatScore(total ?? 0)).join(' : '));
+
 const winnerIndex = computed(() => {
     const [score1, score2] = totals.value;
     if (score1 === null || score2 === null || score1 === score2) return -1;
@@ -313,9 +336,9 @@ const saveLabel = computed(() => {
         const missing = filledSides.value.flatMap(side => side.players).find(player => player.score === null);
         return missing?.name.trim() ? `Treffer für ${missing.name.trim()} wählen` : 'Treffer wählen';
     }
-    if (isImpossible.value) return `Unmöglicher Spielstand · ${totals.value[0]} : ${totals.value[1]}`;
+    if (isImpossible.value) return `Unmöglicher Spielstand · ${resultText.value}`;
     if (isDraw.value && !props.allowDraw) return 'Kein Unentschieden möglich';
-    return `Ergebnis speichern · ${totals.value[0]} : ${totals.value[1]}`;
+    return `Ergebnis speichern · ${resultText.value}`;
 });
 
 // ─── Elo ───
@@ -367,7 +390,7 @@ const onSave = () => {
     const result: GameEntrySide[] = JSON.parse(JSON.stringify(filledSides.value));
     const [name1, name2] = result.map(getSideName);
     const playerNames = allNames.value.map(name => getPlayerForLeagueTeam(name) ?? name);
-    runAction(async () => props.save(result, await takeLocation()), `${name1} ${totals.value[0]} : ${totals.value[1]} ${name2}`, 'Spiel nicht gespeichert', () => takePushHint(playerNames));
+    runAction(async () => props.save(result, await takeLocation()), `${name1} ${resultText.value} ${name2}`, 'Spiel nicht gespeichert', () => takePushHint(playerNames));
 }
 
 // Einmalig nach dem ersten selbst eingetragenen Spiel (nur neue Spiele, wie eloPreview): Push anbieten.
@@ -546,6 +569,53 @@ const onLaunch = async () => {
     display: flex;
     flex-direction: column;
     gap: 8px;
+}
+.ge-score-row{
+    display: flex;
+    gap: 4px;
+}
+.ge-score-picker{
+    flex: 1;
+    min-width: 0;
+}
+.ge-half{
+    flex: none;
+    width: 36px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--bp-border);
+    border-radius: 8px;
+    background: var(--bp-surface);
+    color: var(--bp-text-strong);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.ge-half:disabled{
+    color: var(--bp-text-faint);
+    cursor: default;
+}
+.ge-half:focus-visible{
+    outline: 2px solid var(--main-color);
+    outline-offset: 1px;
+}
+.ge-half--hint{
+    border-color: var(--main-color);
+    background: var(--bp-primary-faint);
+}
+.ge-half--on{
+    border-color: var(--bp-inverse-bg);
+    background: var(--bp-inverse-bg);
+    color: var(--bp-inverse-text);
+}
+.ge-half-missing{
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--bp-warn-weak);
+    color: var(--bp-warn-text);
+    font-size: 13px;
 }
 .ge-player + .ge-player{
     padding-top: 10px;

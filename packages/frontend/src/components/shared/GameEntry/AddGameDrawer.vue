@@ -95,7 +95,7 @@ import { computed, ref, shallowRef, watch } from 'vue';
 import SelectButton from 'primevue/selectbutton';
 import GameEntryDrawer from './GameEntryDrawer.vue';
 import GameAwardSheet from './GameAwardSheet.vue';
-import { createEmptySides, getSideScore, sidesToNewMatch, type GameEntrySide } from './gameEntry';
+import { formatScore, createEmptySides, getSideScore, sidesToNewMatch, type GameEntrySide } from './gameEntry';
 import { useAddGame, type AddGameMode } from './useAddGame';
 import LeagueTeamSelect from '@/components/frontend/league/LeagueTeamSelect.vue';
 import CupPairingSelect from '@/components/frontend/league/cup/CupPairingSelect.vue';
@@ -279,7 +279,7 @@ const save = async (sides: GameEntrySide[], location?: GameLocation | null) => {
         // Erst den Cache leeren, damit die Seiten beim Neuladen frische Daten bekommen
         clearGameDataCache();
         notifyGameSaved();
-        if (badgesBefore) showNewAwards(badgesBefore, names, sides.map(getSideScore).join(' : '));
+        if (badgesBefore) showNewAwards(badgesBefore, names, sides.map(side => formatScore(getSideScore(side) ?? 0)).join(' : '));
     }
     return success;
 };

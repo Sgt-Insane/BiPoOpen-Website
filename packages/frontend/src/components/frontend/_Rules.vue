@@ -299,7 +299,6 @@ const sections: Section[] = [
                     'Als direkter Treffer zählen auch Bouncer, gefangene Bälle und Becher, die der Gegner selbst umstößt.',
                     'Beide Bälle im letzten Becher = direkt gewonnen, ohne Gentleman\'s Rule.',
                     'Ist der letzte Becher getroffen, endet dieser Ball – auch bei On-Fire oder beim Nachwerfen. Die übrigen Bälle der Runde dürfen nur noch auf diesen Becher geworfen werden.',
-                    'Halbe Treffer (Bombe, eigene Becher) werden am Spielende innerhalb des Teams auf ganze Treffer verteilt, die Teamsumme bleibt gleich.',
                     'Endet ein Spiel punktgleich (z. B. durch einen Deathcup im Nachwurf), bekommt der Sieger in der Statistik einen Siegpunkt.',
                 ],
             },

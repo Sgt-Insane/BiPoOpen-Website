@@ -60,7 +60,7 @@ export const normalizeTeams = (match: Match): Match => {
     return { ...match, team1: normalize(match.team1), team2: normalize(match.team2) };
 };
 
-// Fertiges Spiel fuer die Datenbank: ganzzahlige Punkte aus dem Regelwerk, Verlauf, Schiedsrichter
+// Fertiges Spiel fuer die Datenbank: Punkte aus dem Regelwerk (auch halbe), Verlauf, Schiedsrichter
 export const buildKnechtMatch = (match: Match, state: KnechtState, referee?: string): Match => {
     const points = getFinalPlayerPoints(state);
     const withScores = (team: Team, teamIndex: number): Team => ({

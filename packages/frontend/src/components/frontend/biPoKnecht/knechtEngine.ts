@@ -281,24 +281,15 @@ export const getPlayerPoints = (state: KnechtState): number[][] => {
     return points.map(team => team.map(value => Math.round(value * 1000) / 1000));
 };
 
-// Ganze Zahlen mit gleicher Summe: jeder bekommt den abgerundeten Wert, die fehlenden Punkte
-// gehen an die groessten Reste (bei Gleichstand an den mit mehr Punkten, dann den vorderen Spieler).
-const roundKeepingSum = (values: number[]): number[] => {
-    const total = Math.round(values.reduce((sum, value) => sum + value, 0));
-    const result = values.map(value => Math.floor(value + 1e-9));
-    const order = values
-        .map((value, index) => ({ index, rest: value - result[index], value }))
-        .sort((a, b) => b.rest - a.rest || b.value - a.value || a.index - b.index);
-    const missing = total - result.reduce((sum, value) => sum + value, 0);
-    for (let step = 0; step < missing; step++) result[order[step % order.length].index]++;
-    return result;
-};
-
-// Die Seite kennt nur ganze Treffer: am Spielende werden Bruchteile (Bombe, eigene Becher)
-// je Team ganzzahlig verteilt, die Teamsumme und damit der Sieger bleiben unveraendert.
+// Endstand zum Speichern: halbe Treffer (Bombe, eigene Becher) bleiben erhalten. Nur bei Dritteln (3er-Teams)
+// gleicht der Spieler mit den meisten Treffern das letzte Tausendstel aus, damit die Teamsumme genau stimmt.
 export const getFinalPlayerPoints = (state: KnechtState): number[][] => {
-    const points = getPlayerPoints(state);
-    return state.status === 'over' ? points.map(roundKeepingSum) : points;
+    const totals = getTeamPoints(state);
+    return getPlayerPoints(state).map((team, teamIndex) => {
+        const rest = Math.round((totals[teamIndex] - team.reduce((sum, value) => sum + value, 0)) * 1000) / 1000;
+        const top = team.indexOf(Math.max(...team));
+        return rest ? team.map((value, index) => index === top ? Math.round((value + rest) * 1000) / 1000 : value) : team;
+    });
 };
 
 export const getTeamPoints = (state: KnechtState): [number, number] => {

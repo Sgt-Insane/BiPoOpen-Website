@@ -26,6 +26,24 @@ export const getSideScore = (side: GameEntrySide) =>
         ? side.players.reduce((sum, player) => sum + (player.score ?? 0), 0)
         : null;
 
+// ─── Halbe Treffer ───
+// Bei einer Bombe teilen sich zwei Spieler drei Becher (je 1,5). Im 1 gegen 1 gibt es das nicht.
+export const formatScore = (score: number) => score.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+
+export const hasHalf = (score: number | null) => score !== null && score % 1 === 0.5;
+
+// Andere Zahl gewaehlt: ein eingeschalteter halber Treffer bleibt dabei
+export const withHits = (score: number | null, hits: number) => hits + (hasHalf(score) ? 0.5 : 0);
+
+export const toggleHalf = (score: number) => Math.floor(score) + (hasHalf(score) ? 0 : 0.5);
+
+// Schalter nur bei mehreren Spielern. Ein schon halber Wert (z.B. Mitspieler wieder entfernt) bleibt abschaltbar.
+export const canToggleHalf = (side: GameEntrySide, score: number | null) => side.players.length > 1 || hasHalf(score);
+
+// Halbe Treffer kommen paarweise vor: ist die Anzahl ungerade, fehlt vermutlich einer beim Mitspieler
+export const isHalfMissing = (side: GameEntrySide) =>
+    side.players.length > 1 && side.players.filter(player => hasHalf(player.score)).length % 2 === 1;
+
 // ─── Unmoegliche Spielstaende ───
 // Gespielt wird bis 10. Mehr als 10 gibt es nur in der Verlaengerung (je 3 Becher): Dann hat auch der
 // Verlierer alle 10 getroffen und liegt hoechstens 3 Becher hinter dem Sieger. Bewusst grosszuegig, damit
@@ -79,6 +97,7 @@ const binomial = (k: number, n: number, p: number) => {
 
 // Wahrscheinlichkeit je Trefferwert (Index = Treffer). Bekannte Mitspieler werden von der Seitensumme abgezogen,
 // den Rest teilen sich der Spieler und seine noch offenen Mitspieler gleichmaessig (1v1: genau der Rest).
+// Halber Rest (Mitspieler hat 4,5): abgerundet, den halben Treffer ergaenzt der +½-Schalter.
 export const getScoreChances = (sides: GameEntrySide[], sideIndex: number, playerIndex: number, maxScore: number): number[] => {
     const teammates = sides[sideIndex].players.filter((_, index) => index !== playerIndex);
     const knownSum = teammates.reduce((sum, player) => sum + (player.score ?? 0), 0);
@@ -87,7 +106,7 @@ export const getScoreChances = (sides: GameEntrySide[], sideIndex: number, playe
 
     return Array.from({ length: maxScore + 1 }, (_, score) => {
         let chance = 0;
-        totalChances.forEach((totalChance, total) => chance += totalChance * binomial(score, Math.round(total - knownSum), 1 / openCount));
+        totalChances.forEach((totalChance, total) => chance += totalChance * binomial(score, Math.floor(total - knownSum), 1 / openCount));
         return chance;
     });
 }

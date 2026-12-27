@@ -8,13 +8,13 @@
             type="button"
             role="radio"
             class="gs-cell"
-            :class="{ 'gs-selected': score === modelValue }"
+            :class="{ 'gs-selected': score === selectedScore }"
             :style="{ '--gs-weight': weights[score] }"
-            :aria-checked="score === modelValue"
-            :aria-label="`${score} ${label}`"
+            :aria-checked="score === selectedScore"
+            :aria-label="`${getCellText(score)} ${label}`"
             :disabled="disabled"
             @click="emit('update:modelValue', score)"
-        >{{ score }}</button>
+        >{{ getCellText(score) }}</button>
 
         <button v-if="hasNextPage" type="button" class="gs-cell gs-nav" :disabled="disabled" aria-label="Mehr Treffer" @click="page++">
             <i class="pi pi-plus"></i>
@@ -50,6 +50,12 @@ const emit = defineEmits<{ 'update:modelValue': [value: number] }>();
 // Vorbelegte hohe Werte (Bearbeiten) direkt auf ihrer Seite oeffnen.
 const page = ref(Math.floor((props.modelValue ?? 0) / PAGE_SIZE));
 
+// Halbe Treffer (4,5) stehen im Feld der ganzen Zahl. Gewaehlt werden hier nur ganze Zahlen.
+const selectedScore = computed(() => props.modelValue === null ? null : Math.floor(props.modelValue));
+const getCellText = (score: number) => score === selectedScore.value
+    ? props.modelValue!.toLocaleString('de-DE', { maximumFractionDigits: 1 })
+    : String(score);
+
 const pageScores = computed(() => {
     const start = page.value * PAGE_SIZE;
     const end = Math.min(start + PAGE_SIZE - 1, props.max);
@@ -69,7 +75,11 @@ const weights = computed(() => {
 const gridStyle = computed(() => {
     const sizes = [
         ...(page.value > 0 ? [MIN_SIZE] : []),
-        ...pageScores.value.map(score => MIN_SIZE + (MAX_SIZE - MIN_SIZE) * weights.value[score]),
+        // Der gewaehlte halbe Wert ("4,5") braucht mindestens normale Breite
+        ...pageScores.value.map(score => Math.max(
+            score === selectedScore.value && props.modelValue! % 1 ? 1.2 : 0,
+            MIN_SIZE + (MAX_SIZE - MIN_SIZE) * weights.value[score],
+        )),
         ...(hasNextPage.value ? [MIN_SIZE] : []),
     ];
     return { gridTemplateColumns: sizes.map(size => `minmax(0, ${size}fr)`).join(' ') };
