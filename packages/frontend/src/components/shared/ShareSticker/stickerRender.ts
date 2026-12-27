@@ -191,5 +191,25 @@ export const renderSticker = (data: StickerData, template: StickerTemplate, them
     return canvas;
 };
 
+// Ausschnitt eines Fotos, der das Story-Format fuellt (mittig, wie background-size: cover)
+export const getCoverCrop = (width: number, height: number) => {
+    const scale = Math.max(WIDTH / width, HEIGHT / height);
+    const w = WIDTH / scale;
+    const h = HEIGHT / scale;
+    return { x: (width - w) / 2, y: (height - h) / 2, w, h };
+};
+
+// Overlay fest auf das Foto gelegt
+export const withPhoto = (overlay: HTMLCanvasElement, photo: HTMLImageElement): HTMLCanvasElement => {
+    const canvas = document.createElement('canvas');
+    canvas.width = WIDTH;
+    canvas.height = HEIGHT;
+    const ctx = canvas.getContext('2d')!;
+    const { x, y, w, h } = getCoverCrop(photo.naturalWidth, photo.naturalHeight);
+    ctx.drawImage(photo, x, y, w, h, 0, 0, WIDTH, HEIGHT);
+    ctx.drawImage(overlay, 0, 0);
+    return canvas;
+};
+
 export const toPngBlob = (canvas: HTMLCanvasElement) => new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG fehlgeschlagen')), 'image/png'));

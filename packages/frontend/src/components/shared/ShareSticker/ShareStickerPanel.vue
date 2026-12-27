@@ -20,10 +20,21 @@
         <div class="ss-segmented" role="radiogroup" aria-label="Position">
             <button v-for="option in POSITIONS" :key="option.value" type="button" role="radio" :aria-checked="position === option.value" @click="position = option.value">{{ option.label }}</button>
         </div>
-        <label class="ss-photo">
-            <i class="pi pi-image"></i> {{ photoUrl ? 'Anderes Foto für die Vorschau' : 'Eigenes Foto für die Vorschau' }}
-            <input type="file" accept="image/*" @change="onPhoto" />
-        </label>
+        <div class="ss-photos">
+            <!-- capture oeffnet nur auf dem Handy die Kamera, am PC waere es derselbe Dateidialog -->
+            <label v-if="hasCamera" class="ss-photo">
+                <i class="pi pi-camera"></i> Foto aufnehmen
+                <input type="file" accept="image/*" capture="environment" @change="onPhoto" />
+            </label>
+            <label class="ss-photo">
+                <i class="pi pi-image"></i> {{ photoUrl ? 'Anderes Foto' : 'Foto wählen' }}
+                <input type="file" accept="image/*" @change="onPhoto" />
+            </label>
+        </div>
+        <div v-if="photoUrl" class="ss-segmented" role="radiogroup" aria-label="Was wird geteilt?">
+            <button type="button" role="radio" :aria-checked="includePhoto" @click="includePhoto = true">Mit Foto</button>
+            <button type="button" role="radio" :aria-checked="!includePhoto" @click="includePhoto = false">Nur Overlay</button>
+        </div>
 
         <div class="ss-actions">
             <button v-if="canShare" type="button" class="ss-button ss-button--primary" :disabled="busy" @click="share()">
@@ -36,14 +47,14 @@
                 <i class="pi pi-download"></i> Speichern
             </button>
         </div>
-        <div class="ss-hint">{{ message || 'Das Bild ist bis auf die Statistik durchsichtig: in der Insta- oder Snapchat-Story über dein Foto legen und auf volle Größe ziehen.' }}</div>
+        <div class="ss-hint">{{ message || (withPhotoOn ? 'Foto und Statistik werden zusammen als ein Bild geteilt.' : 'Das Bild ist bis auf die Statistik durchsichtig: in der Insta- oder Snapchat-Story über dein Foto legen und auf volle Größe ziehen.') }}</div>
     </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { buildStickerData } from './stickerData';
-import { loadStickerFonts, renderSticker, toPngBlob, type StickerPosition, type StickerTemplate, type StickerTheme } from './stickerRender';
+import { loadStickerFonts, renderSticker, toPngBlob, withPhoto, type StickerPosition, type StickerTemplate, type StickerTheme } from './stickerRender';
 import { renderStickerChart } from './stickerChart';
 
 const props = defineProps<{ match: Match; eloDeltas?: Record<string, number> }>();
@@ -52,13 +63,32 @@ const theme = ref<StickerTheme>('light');
 const position = ref<StickerPosition>('bottom');
 const POSITIONS: { label: string; value: StickerPosition }[] = [{ label: 'Oben', value: 'top' }, { label: 'Mitte', value: 'middle' }, { label: 'Unten', value: 'bottom' }];
 
-// Eigenes Foto nur als Vorschau-Hintergrund (bleibt auf dem Handy, wird nicht mitgespeichert)
+// Eigenes Foto: Hintergrund der Vorschau, auf Wunsch fest im geteilten Bild. Es wird nirgends hochgeladen.
+const hasCamera = window.matchMedia('(pointer: coarse)').matches;
 const photoUrl = ref('');
-const onPhoto = (event: Event) => {
-    const file = (event.target as HTMLInputElement).files?.[0];
+const includePhoto = ref(true);
+const withPhotoOn = computed(() => !!photoUrl.value && includePhoto.value);
+let photo: HTMLImageElement | null = null;
+const onPhoto = async (event: Event) => {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    // Dasselbe Foto nochmal waehlen soll wieder ein change ausloesen
+    input.value = '';
     if (!file) return;
+    message.value = '';
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.src = url;
+    try {
+        await image.decode();
+    } catch {
+        URL.revokeObjectURL(url);
+        message.value = 'Dieses Foto kann der Browser nicht anzeigen. Nimm ein JPG oder PNG.';
+        return;
+    }
     if (photoUrl.value) URL.revokeObjectURL(photoUrl.value);
-    photoUrl.value = URL.createObjectURL(file);
+    photo = image;
+    photoUrl.value = url;
 };
 onBeforeUnmount(() => { if (photoUrl.value) URL.revokeObjectURL(photoUrl.value); });
 const data = computed(() => buildStickerData(props.match, props.eloDeltas));
@@ -104,7 +134,8 @@ const canCopy = typeof navigator !== 'undefined' && !!navigator.clipboard?.write
 
 const currentFile = async () => {
     const slide = slides.value[current.value] ?? slides.value[0];
-    const blob = await toPngBlob(canvases.get(slide.key)!);
+    const overlay = canvases.get(slide.key)!;
+    const blob = await toPngBlob(withPhotoOn.value && photo ? withPhoto(overlay, photo) : overlay);
     const name = `bipo-overlay-${slide.key}.png`;
     return { blob, file: new File([blob], name, { type: 'image/png' }), name };
 };
@@ -131,7 +162,7 @@ const share = () => run(async () => {
 const copy = () => run(async () => {
     // Safari verlangt das Promise direkt im ClipboardItem (sonst geht die Nutzer-Geste verloren)
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': currentFile().then(entry => entry.blob) })]);
-    return 'Kopiert – in der Story einfügen (lange tippen → Einfügen) und auf volle Größe ziehen.';
+    return withPhotoOn.value ? 'Kopiert.' : 'Kopiert – in der Story einfügen (lange tippen → Einfügen) und auf volle Größe ziehen.';
 });
 
 const download = () => run(async () => {
@@ -179,20 +210,26 @@ const download = () => run(async () => {
     background-size: cover;
     background-position: center;
 }
+/* Nur background-image: die Kurzform background wuerde cover und center zuruecksetzen */
 .ss-preview--light{
-    background: radial-gradient(circle at 30% 20%, #5B6B8C 0%, #1E2A44 55%, #0E1424 100%);
+    background-image: radial-gradient(circle at 30% 20%, #5B6B8C 0%, #1E2A44 55%, #0E1424 100%);
 }
 .ss-preview--dark{
-    background: radial-gradient(circle at 30% 20%, #FFFFFF 0%, #F3E6CF 55%, #E2CFA9 100%);
+    background-image: radial-gradient(circle at 30% 20%, #FFFFFF 0%, #F3E6CF 55%, #E2CFA9 100%);
 }
 .ss-image{
     display: block;
     width: 100%;
     height: 100%;
 }
+.ss-photos{
+    display: flex;
+    gap: 8px;
+}
 .ss-photo{
     position: relative;
     display: flex;
+    flex: 1;
     align-items: center;
     justify-content: center;
     gap: 8px;
