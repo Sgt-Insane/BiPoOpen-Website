@@ -5,6 +5,10 @@ const PLAYER_ALIASES: Record<string, string> = {
     'luisa wienecke': 'Luisa Wieneke',
     'nina bieniek': 'Nina Bienek',
     'nina bienieek': 'Nina Bienek',
+    'fabio riedel': 'Fabio Riedl',
+    'rené manke': 'Rene Manke',
+    'freddi reckhaus': 'Frederick Reckhaus',
+    'frederik reckhaus': 'Frederick Reckhaus',
 };
 
 export const getPlayerName = (value: string) => PLAYER_ALIASES[normalize(value)] ?? value.trim().replace(/\s+/g, ' ');

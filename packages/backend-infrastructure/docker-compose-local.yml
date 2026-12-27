@@ -1,5 +1,5 @@
 # Lokaler Stack: keine eigenen Images, die gebauten Pakete aus ./apps werden direkt eingebunden.
-# Quelle: packages/backend-infrastructure/local, "pnpm build:local" kopiert sie nach infrastructure/.
+# "pnpm build:local" kopiert diese Datei und .env.local nach infrastructure/, starten mit "pnpm stack:up".
 name: bipoopen-local
 
 x-node: &node
@@ -19,7 +19,7 @@ services:
     image: nginx:stable-alpine
     restart: unless-stopped
     ports:
-      - '8080:8080'
+      - '${HTTP_PORT}:8080'
     environment:
       PROXY_PORT: 8080
       DNS_RESOLVER: 127.0.0.11
@@ -47,7 +47,7 @@ services:
     <<: *node
     command: node --enable-source-maps server.mjs
     environment:
-      DATABASE_URL: postgresql://bipo:bipo@db:5432/bipo
+      DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/bipo
       MEDIA_DIR: /media
     volumes: ['./apps/api:/app:ro', 'media:/media']
     depends_on:
@@ -60,12 +60,11 @@ services:
     working_dir: /app
     command: node setup.mjs
     environment:
-      DATABASE_URL: postgresql://bipo:bipo@db:5432/bipo
+      DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/bipo
       SEED_FILE: /seed/live.json
       MEDIA_DIR: /media
-      # Zugang zum Admin, nur fuer den lokalen Stack
-      ADMIN_NAME: admin
-      ADMIN_PASSWORD: admin
+      ADMIN_NAME: ${ADMIN_NAME}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
     volumes:
       - ./apps/db:/app:ro
       - ./seed:/seed:ro
@@ -77,18 +76,18 @@ services:
   db:
     image: postgres:18-alpine
     restart: unless-stopped
-    # Zugang nur fuer die lokale Entwicklung, von anderen Rechnern nicht erreichbar
+    # Von anderen Rechnern nicht erreichbar
     ports:
       - '127.0.0.1:5432:5432'
     environment:
-      POSTGRES_USER: bipo
-      POSTGRES_PASSWORD: bipo
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: bipo
     volumes:
       # Ab Version 18 liegen die Daten in einem Unterordner je Hauptversion
       - db:/var/lib/postgresql
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U bipo']
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_USER} -d bipo']
       interval: 2s
       timeout: 3s
       retries: 30

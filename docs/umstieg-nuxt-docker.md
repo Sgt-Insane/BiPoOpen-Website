@@ -30,8 +30,8 @@ Browser ──HTTPS──> proxy (nginx)
 | `packages/backend-knecht` | BiPo Knecht, Lobby (`/Mitspielen`), Spiel filmen (`/Aufnahme`) |
 | `packages/backend-admin` | alles, was heute unter `/Manage` liegt |
 | `packages/backend-proxy` | nginx-Konfiguration und Image |
-| `packages/backend-infrastructure` | Compose-Dateien für local, staging und deploy, Build-Skripte, Vorlage für `.env` |
-| `infrastructure/` (Root) | **nur Build-Ergebnis**, nicht in Git: alles liegt direkt in diesem Ordner, ohne Unterordner je Umgebung. Enthält Compose-Datei, Konfiguration und lokal die gebauten Pakete |
+| `packages/backend-infrastructure` | `docker-compose-local.yml`, `-staging.yml` und `-deploy.yml`, dazu je eine `.env.local`, `.env.staging` und `.env.deploy`, alles direkt im Ordner. Dazu die Build-Skripte. Die Dateien für staging und deploy enthalten Passwörter und sind nicht in Git, Vorlage: `.env.example` |
+| `infrastructure/` (Root) | **nur Build-Ergebnis**, nicht in Git: alles liegt direkt in diesem Ordner, ohne Unterordner je Umgebung. Enthält `docker-compose-local.yml`, `.env.local`, Konfiguration und lokal die gebauten Pakete |
 
 Die Knecht-Engine kommt nach `shared`, weil rund 40 Dateien außerhalb des Knechts sie nutzen (Profil, Live-Seite, Spielverlauf, Wrapped).
 
@@ -56,7 +56,7 @@ Sollte der Adapter später Probleme machen, ist ein Wechsel auf Bun klein: Adapt
 | `pnpm build:watch:frontend`, `:admin`, `:knecht` | startet die App mit Vite. nginx leitet deren Adresse auf den Dev-Server um, der Rest kommt aus dem Stack |
 | `pnpm build:watch:api` | baut die API bei jeder Änderung in den Stack und startet nur den API-Container neu |
 | `pnpm db:pull-live` | holt einen aktuellen Abzug der Live-Daten |
-| `docker compose up` in `infrastructure/` oder `pnpm stack:up` | startet alles |
+| `pnpm stack:up` | startet alles. Andere Compose-Befehle: `pnpm stack logs api`, `pnpm stack restart` … |
 | `pnpm stack:reset` | stoppt den Stack und löscht die lokale Datenbank, der nächste Start füllt sie neu |
 
 **CI (GitHub Actions):** Tests und Typprüfung → Images bauen und in die GitHub-Registry legen → Ordner `infrastructure/` für staging oder deploy erzeugen → auf den Server kopieren → `docker compose up -d`. `dev` geht auf staging, `main` auf live.
@@ -129,10 +129,10 @@ Der Admin-Login ist kein Sonderfall, sondern das erste Stück des späteren Kont
 
 ### Übertragung der alten Daten
 Umgesetzt in `packages/shared-db/src/import`. Der Import liest die öffentliche API der alten Seite, braucht also keinen Zugang zu MongoDB.
-- Namen, die sich nur in Groß-/Kleinschreibung oder Leerzeichen unterscheiden, werden zusammengelegt. Ähnliche Namen wie „Rene Manke“ und „René Manke“ nicht, außer sie stehen in der Korrekturliste in `names.ts` (bisher Luisa Wieneke und Nina Bienek).
+- Namen, die sich nur in Groß-/Kleinschreibung oder Leerzeichen unterscheiden, werden zusammengelegt. Ähnliche Namen wie „Maja“ und „Maya Langer“ nicht, außer sie stehen in der Korrekturliste in `names.ts` (bisher Luisa Wieneke, Nina Bienek, Rene Manke, Frederick Reckhaus und Fabio Riedl).
 - Der **Prüfbericht** läuft nach jedem Import mit: Anzahl Spiele, Würfe und Shots, Spiele, Siege und Treffer je Spieler, Turniersieger. Stand 27.12.2026: 1.577 Spiele, 290 Spieler, keine Abweichung.
 - Turnier 2021 ist schon heute unvollständig: 8 Spiele mit Ergebnis, K.o.-Runde ohne Teams.
-- Profilbilder und Teamlogos kommen mit (93 Bilder). Ein Profilbild passt wegen anderer Schreibweise des Namens zu keinem Spieler.
+- Profilbilder und Teamlogos kommen mit (93 Bilder).
 - Noch offen: Push-Anmeldungen (erst bei der Umstellung, braucht Zugang zu MongoDB), das Winter-Logo von Lokomotive Wiedenbrück (mit der Webseite).
 - Elo, Ranglisten, Tabellen und Profile sind Wert für Wert mit der alten Seite verglichen, ohne Abweichung.
 

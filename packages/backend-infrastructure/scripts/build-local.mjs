@@ -1,7 +1,7 @@
 // Baut alle Pakete und legt alles, was der lokale Stack braucht, nach infrastructure/
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { APPS, pnpm, root, target } from './paths.mjs';
+import { APPS, COMPOSE_FILE, ENV_FILE, pnpm, root, target } from './paths.mjs';
 
 const run = args => new Promise(resolve => pnpm(args).on('close', resolve));
 
@@ -31,6 +31,6 @@ if (existsSync(join(live, 'media'))) replaceFolder(join(live, 'media'), join(tar
 
 mkdirSync(join(target, 'proxy'), { recursive: true });
 cpSync(join(packages, 'backend-proxy/default.conf.template'), join(target, 'proxy/default.conf.template'));
-cpSync(join(packages, 'backend-infrastructure/local/docker-compose.yml'), join(target, 'docker-compose.yml'));
+for (const file of [COMPOSE_FILE, ENV_FILE]) cpSync(join(packages, 'backend-infrastructure', file), join(target, file));
 
-console.log('\nFertig. Starten mit "pnpm stack:up", danach http://localhost:8080\nLaeuft der Stack schon: "docker compose restart" in infrastructure/');
+console.log('\nFertig. Starten mit "pnpm stack:up", danach http://localhost:8080\nLaeuft der Stack schon: "pnpm stack restart"');
