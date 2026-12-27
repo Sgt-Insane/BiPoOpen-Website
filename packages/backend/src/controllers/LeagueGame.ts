@@ -3,9 +3,20 @@ import mongoose from "mongoose";
 import LeagueGame from "../models/LeagueGame";
 import { cardTeam, describeResult, gamePlayerNames, notify, pushEndpointOf, resultImageUrl } from "../util/notify";
 import { cleanLocation, withCleanLocation } from "../util/gameLocation";
+import { cleanGameId, isDuplicateKey, keepGameId } from "../util/gameId";
 
-const createLeagueGame = (req: Request, res: Response, next: NextFunction) => {
+// Dieselbe Spiel-ID nochmal (z.B. Antwort ging verloren, erneut "Speichern"): kein zweites Spiel und kein zweiter Push.
+// Der neue Stand gilt, falls dazwischen im Knecht noch ein Wurf korrigiert wurde.
+const saveAgain = async (gameId: string, game: InstanceType<typeof LeagueGame>) => {
+    const existing = await LeagueGame.findOne({ gameId });
+    if (!existing) return null;
+    const { _id, ...data } = game.toObject();
+    return existing.set(data).save();
+};
+
+const createLeagueGame = async (req: Request, res: Response, next: NextFunction) => {
     const { team1, team2, time, turns, endTime, season, league, cupId, cupRound, referee, events, cupColors, location } = req.body;
+    const gameId = cleanGameId(req.body.gameId);
 
     const leagueGame = new LeagueGame({
         _id: new mongoose.Types.ObjectId(),
@@ -21,8 +32,16 @@ const createLeagueGame = (req: Request, res: Response, next: NextFunction) => {
         events,
         cupColors,
         location: cleanLocation(location),
+        gameId,
         turns: turns || [] // Falls noch keine Runden vorhanden sind
     });
+
+    try {
+        const saved = gameId && await saveAgain(gameId, leagueGame);
+        if (saved) return res.status(201).json({ leagueGame: saved });
+    } catch (error) {
+        return res.status(500).json({ error });
+    }
 
     leagueGame
         .save()
@@ -42,7 +61,11 @@ const createLeagueGame = (req: Request, res: Response, next: NextFunction) => {
 
             res.status(201).json({ leagueGame });
         })
-        .catch((error) => res.status(500).json({ error }));
+        .catch(async (error) => {
+            // Zwei Anfragen gleichzeitig: die andere war schneller (Unique-Index)
+            const saved = gameId && isDuplicateKey(error) ? await saveAgain(gameId, leagueGame).catch(() => null) : null;
+            saved ? res.status(201).json({ leagueGame: saved }) : res.status(500).json({ error });
+        });
 };
 
 const readAll = (req: Request, res: Response, next: NextFunction) => {
@@ -63,7 +86,7 @@ const updateLeagueGame = (req: Request, res: Response, next: NextFunction) => {
     LeagueGame.findById(leagueGameId)
         .then((leagueGame) => {
             if (leagueGame) {
-                leagueGame.set(withCleanLocation(req.body));
+                leagueGame.set(withCleanLocation(keepGameId(req.body, leagueGame.gameId)));
 
                 leagueGame
                     .save()

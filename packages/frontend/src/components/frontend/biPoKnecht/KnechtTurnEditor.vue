@@ -178,18 +178,20 @@ watch(action, (current) => {
 const buildAction = (): KnechtAction | null => {
     const current = action.value;
     if (current?.type !== 'throw' && current?.type !== 'trickshot') return null;
-    if (draft.outcome === 'trickshot') return { type: 'trickshot', player: draft.player, catcher: draft.catcher, time: current.time };
+    // Zeit und Uhr des Eintrags bleiben
+    const stamp = { time: current.time, ...(current.clock && { clock: current.clock }) };
+    if (draft.outcome === 'trickshot') return { type: 'trickshot', player: draft.player, catcher: draft.catcher, ...stamp };
     if (draft.outcome !== 'hit') {
         // Landestelle und Kante eines Nullwurfs bleiben beim Korrigieren erhalten
         const keep = draft.outcome === 'miss' && current.type === 'throw' && current.outcome === 'miss' ? { spot: current.spot, edge: current.edge } : {};
-        return { type: 'throw', player: draft.player, outcome: draft.outcome, time: current.time, ...keep };
+        return { type: 'throw', player: draft.player, outcome: draft.outcome, ...stamp, ...keep };
     }
     if (draft.cup === undefined || !hittable.value.includes(draft.cup)) return null;
 
     const preview = previewHit(stateBefore.value, draft.cup, draft.bouncer, draft.player);
     const kept = (current.type === 'throw' ? current.extraCups ?? [] : []).filter(cup => preview.extraCandidates.includes(cup));
     const extraCups = [...kept, ...preview.extraCandidates.filter(cup => !kept.includes(cup))].slice(0, preview.extrasNeeded);
-    return { type: 'throw', player: draft.player, outcome: 'hit', cup: draft.cup, bouncer: draft.bouncer, extraCups, time: current.time };
+    return { type: 'throw', player: draft.player, outcome: 'hit', cup: draft.cup, bouncer: draft.bouncer, extraCups, ...stamp };
 };
 
 const names = (teamIndex: number, playerIndex: number) => getPlayerName(props.game.match, teamIndex, playerIndex);

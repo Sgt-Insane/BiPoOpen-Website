@@ -31,6 +31,7 @@ import { useGrayPage } from '@/components/shared/useGrayPage';
 import MatchElement from '@/components/shared/MatchElement/MatchElement.vue';
 import MatchTimeline from '@/components/shared/MatchElement/MatchTimeline.vue';
 import { getLiveGame, waitForLiveGame, type LiveGame } from '@/components/frontend/biPoKnecht/knechtLive';
+import { serverNow, useServerClock } from '@/components/frontend/biPoKnecht/serverClock';
 import LiveField from './LiveField.vue';
 import LiveStreamPlayer from '../stream/LiveStreamPlayer.vue';
 import { getLiveView } from './liveView';
@@ -39,11 +40,12 @@ const POLL_MS = 2000;
 
 const route = useRoute();
 useGrayPage();
+useServerClock();
 const id = String(route.params.LiveId ?? '');
 
 const game = shallowRef<LiveGame | null>(null);
 const notFound = ref(false);
-const now = ref(Date.now());
+const now = ref(serverNow());
 const view = computed(() => game.value ? getLiveView(game.value, now.value) : null);
 const finished = computed(() => game.value?.status !== 'live' || view.value?.isOver);
 
@@ -63,7 +65,7 @@ const info = computed(() => {
 });
 
 const fieldResets = ref(0);
-const fieldKey = computed(() => [game.value?.startedAt, game.value?.startTeamIndex, game.value?.match.cupColors, fieldResets.value].join('|'));
+const fieldKey = computed(() => [game.value?.match.gameId, game.value?.startedAt, game.value?.startTeamIndex, game.value?.match.cupColors, fieldResets.value].join('|'));
 
 // Neue Wuerfe per Long-Polling (sofort nach jeder Aenderung). Kennt das Backend das noch nicht, wie bisher alle POLL_MS.
 // Der Timer laeuft weiter fuer die Spielzeit und als Rueckfall.
@@ -88,7 +90,7 @@ const watchGame = async () => {
 };
 
 const load = async () => {
-    now.value = Date.now();
+    now.value = serverNow();
     // Beendet: nicht weiter abfragen
     if (game.value && game.value.status !== 'live') {
         if (timer) clearInterval(timer);

@@ -54,15 +54,17 @@ import { useToast } from 'primevue/usetoast';
 import router from '@/router.js';
 import BiPoKnecht from './BiPoKnecht.vue';
 import type { KnechtAction } from './knechtEngine';
-import { formatPoints, getResultPath, getTeamColor, getTeamName, normalizeTeams, saveKnechtGame, toRematch } from './KnechtUtilFunctions';
+import { formatPoints, getResultPath, getTeamColor, getTeamName, saveKnechtGame, toNewGame, toRematch } from './KnechtUtilFunctions';
 import { clearStoredGame, loadStoredGame, storeGame } from './knechtStorage';
 import { useKnechtLaunch } from './useKnechtLaunch';
 import { isDemoMode } from '@/util/demoGames';
 import { isCurrentBinding, isLiveEnabled, LiveJoinError, peekLiveGame, setLiveEnabled, type LiveGame, type LiveProgress } from './knechtLive';
 import { deviceName, useKnechtLiveSync } from './useKnechtLiveSync';
+import { useServerClock } from './serverClock';
 import type { LiveDeviceBinding } from './liveDevices';
 import type { KnechtLiveInfo, KnechtLiveAction } from './KnechtLivePanel.vue';
 import { isFeatureOn } from '@/util/featureFlags';
+import { newGameId } from '@/util/gameId';
 import { useProfile } from '../multiplayer/useProfile';
 import { mpApi } from '../multiplayer/multiplayerApi';
 
@@ -80,6 +82,7 @@ const toast = useToast();
 const route = useRoute();
 const { consumeLaunch, hasLaunch, onLaunch } = useKnechtLaunch();
 const { profileName, deviceId } = useProfile();
+useServerClock();
 
 const game = ref<ActiveGame | null>(null);
 let gameKey = 0;
@@ -109,13 +112,18 @@ const endHere = (path = '/') => {
 const knecht = ref<{ getProgress: () => LiveProgress; applyRemote: (progress: LiveProgress) => boolean } | null>(null);
 const joining = ref(false);
 
-// Revanche auf einem anderen Handy: neues Spiel mit denselben Handys. Nur nach einem gespielten Spiel: direkt nach dem
+// Revanche auf einem anderen Handy: neues Spiel mit denselben Handys, zu erkennen an der neuen Spiel-ID (auch wenn
+// dieses Handy den leeren Anfang verpasst hat). Ohne Spiel-ID (aeltere Version auf einem Handy) nur nach einem gespielten Spiel: direkt nach dem
 // Anwurf kann noch ein Serverstand ohne Anwurf ankommen (z.B. ein anderes Handy ist gerade beigetreten) - das ist
 // keine Revanche (sonst blitzte kurz wieder der Startbildschirm auf).
 const applyRemote = (progress: LiveProgress) => {
     const current = game.value;
-    if (current && progress.match && progress.startTeamIndex === null && !progress.actions.length && current.startTeamIndex !== null && current.actions.length > 0) {
-        game.value = { key: ++gameKey, match: progress.match, startTeamIndex: null, actions: [], refereeUsed: false };
+    const [currentId, nextId] = [current?.match.gameId, progress.match?.gameId];
+    const isRematch = currentId && nextId ? currentId !== nextId
+        : progress.startTeamIndex === null && !progress.actions.length && !!current && current.startTeamIndex !== null && current.actions.length > 0;
+    if (current && progress.match && isRematch) {
+        const match = { ...progress.match, ...(progress.startedAt && { time: progress.startedAt }) };
+        game.value = { key: ++gameKey, match, startTeamIndex: progress.startTeamIndex, actions: progress.actions, refereeUsed: false, paused: !!progress.paused };
         persist();
         toast.add({ severity: 'success', summary: 'Revanche! Das letzte Spiel ist eingetragen', life: 3500 });
         return true;
@@ -127,6 +135,7 @@ const live = useKnechtLiveSync({
     getProgress: () => knecht.value?.getProgress() ?? null,
     applyRemote,
     onBindingChange: () => persist(),
+    onGameId: (gameId) => { if (game.value) game.value.match.gameId ??= gameId; },
     onNotice: (message) => toast.add({ severity: 'info', summary: message, life: 3500 }),
     onKicked: () => {
         toast.add({ severity: 'warn', summary: 'Dieses Handy wurde von einem anderen getrennt', detail: 'Das Spiel läuft dort weiter. Hier wird nichts gespeichert.' });
@@ -299,7 +308,7 @@ const newGame = (match: Match) => {
     if ((game.value || loadStoredGame()) && !confirm('Das laufende Spiel wird verworfen. Neues Spiel starten?')) return false;
     // Mit anderen Handys laeuft das alte Spiel dort weiter, allein wird es abgebrochen
     if (live.binding.value) live.devices.value.length > 1 ? live.leave() : live.finish('aborted');
-    game.value = { key: ++gameKey, match: normalizeTeams(match), startTeamIndex: null, actions: [], refereeUsed: false };
+    game.value = { key: ++gameKey, match: toNewGame(match), startTeamIndex: null, actions: [], refereeUsed: false };
     persist();
     if (isLiveEnabled()) startLive();
     return true;
@@ -312,6 +321,11 @@ const resume = () => {
     game.value = { key: ++gameKey, match, startTeamIndex, actions, refereeUsed, lobby, paused };
     // Bindung aus einer frueheren Version (erstes/zweites Handy) passt nicht mehr: ohne sie weiter, Live startet neu
     if (isCurrentBinding(stored.live)) live.resume(stored.live);
+    // Spiel aus einer aelteren Version ohne Spiel-ID. Mit Live-Spiel kommt sie vom Server (alle Handys dieselbe).
+    else if (!match.gameId) {
+        game.value.match.gameId = newGameId();
+        persist();
+    }
     return true;
 };
 
@@ -393,6 +407,8 @@ const saveShared = async (result: Match): Promise<boolean> => {
         toast.add({ severity: 'info', summary: savingText.value ?? 'Ein anderes Handy trägt das Spiel gerade ein', life: 3000 });
         return false;
     }
+    // Aelteres Spiel: die Spiel-ID kam vielleicht erst mit dem Beanspruchen
+    if (game.value) result.gameId ??= game.value.match.gameId ??= newGameId();
     let success = false;
     try {
         success = await saveKnechtGame(result);

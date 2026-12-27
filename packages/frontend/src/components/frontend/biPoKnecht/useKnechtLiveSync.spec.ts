@@ -30,6 +30,7 @@ const setup = (validate: (actions: KnechtAction[]) => boolean = () => true) => {
     let local: LiveProgress = { startTeamIndex: 0, startedAt: 1, actions: [], match };
     const applied: LiveProgress[] = [];
     const notices: string[] = [];
+    const gameIds: string[] = [];
     const live = useKnechtLiveSync({
         getProgress: () => local,
         applyRemote: (progress) => {
@@ -40,10 +41,11 @@ const setup = (validate: (actions: KnechtAction[]) => boolean = () => true) => {
         },
         onEnded: vi.fn(),
         onBindingChange: vi.fn(),
+        onGameId: (gameId) => gameIds.push(gameId),
         onNotice: (message) => notices.push(message),
         onKicked: vi.fn(),
     });
-    return { live, applied, notices, setLocal: (actions: KnechtAction[]) => { local = { ...local, actions }; } };
+    return { live, applied, notices, gameIds, setMatch: (value: Match) => { local = { ...local, match: value }; }, setLocal: (actions: KnechtAction[]) => { local = { ...local, actions }; } };
 };
 
 describe('Mehrere Handys: gleichzeitig eingetragen', () => {
@@ -84,6 +86,72 @@ describe('Mehrere Handys: gleichzeitig eingetragen', () => {
         expect(applied.at(-1)?.actions).toEqual([throwOf(1, 5)]);
         expect(notices.filter(notice => notice.includes('prüfen'))).toHaveLength(1);
         live.leave();
+    });
+});
+
+describe('Mehrere Handys: Spiel-ID', () => {
+    const [first, second] = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222'];
+    const withId = (game: LiveGame, gameId: string): LiveGame => ({ ...game, gameId, match: { ...game.match, gameId } });
+    const start = async (options: ReturnType<typeof setup>, gameId?: string) => {
+        options.setMatch({ ...match, gameId });
+        await options.live.host({ ...match, gameId }, { startTeamIndex: 0, startedAt: 1, actions: [], match: { ...match, gameId } }, { name: 'Anna', team: 0, player: 0 });
+        await vi.runOnlyPendingTimersAsync();
+    };
+    beforeEach(() => { vi.useFakeTimers(); server.sync.mockReset(); server.get.mockReset(); server.wait.mockReset(); server.wait.mockResolvedValue('unsupported'); });
+    afterEach(() => { vi.useRealTimers(); });
+
+    it('haengt keinen alten Wurf an die Revanche eines anderen Handys', async () => {
+        const phone = setup();
+        await start(phone, first);
+        phone.setLocal([throwOf(0, 3)]);
+        server.sync.mockResolvedValueOnce({ ok: false, game: withId(gameWith([throwOf(1, 5)], 2), second) });
+        phone.live.schedulePush(0);
+        await vi.runOnlyPendingTimersAsync();
+        expect(phone.applied.at(-1)).toMatchObject({ actions: [throwOf(1, 5)], match: { gameId: second } });
+        expect(phone.notices.filter(notice => notice.includes('prüfen'))).toEqual([]);
+        phone.live.leave();
+    });
+
+    it('laesst sich die eigene Revanche nicht vom alten Spiel ueberschreiben', async () => {
+        const phone = setup();
+        await start(phone, first);
+        phone.setMatch({ ...match, gameId: second });
+        // Ein anderes Handy hat am alten Spiel noch etwas geaendert
+        server.sync
+            .mockResolvedValueOnce({ ok: false, game: withId(gameWith([throwOf(1, 5)], 2), first) })
+            .mockImplementationOnce(async (_binding, progress: LiveProgress) => ({ ok: true, game: withId(gameWith(progress.actions, 3), progress.match!.gameId!) }));
+        phone.live.schedulePush(0);
+        await vi.runOnlyPendingTimersAsync();
+        await vi.runOnlyPendingTimersAsync();
+        expect(phone.applied).toEqual([]);
+        expect(server.sync).toHaveBeenLastCalledWith(expect.objectContaining({ version: 2 }), expect.objectContaining({ actions: [], match: expect.objectContaining({ gameId: second }) }));
+        phone.live.leave();
+    });
+
+    it('uebernimmt fuer ein aelteres Spiel die ID vom Server und laedt deshalb nicht dauernd hoch', async () => {
+        const phone = setup();
+        await start(phone);
+        server.sync.mockReset();
+        phone.setLocal([throwOf(0, 3)]);
+        server.sync.mockImplementation(async (_binding, progress: LiveProgress) => ({ ok: true, game: withId(gameWith(progress.actions, 2), first) }));
+        phone.live.schedulePush(0);
+        await vi.runOnlyPendingTimersAsync();
+        phone.live.schedulePush(0);
+        await vi.runOnlyPendingTimersAsync();
+        expect(server.sync).toHaveBeenCalledTimes(1);
+        expect(phone.gameIds.at(-1)).toBe(first);
+        phone.live.leave();
+    });
+
+    it('macht gleiche Zeiten zweier Handys beim Zusammenfuehren eindeutig', async () => {
+        const phone = setup();
+        await start(phone, first);
+        phone.setLocal([{ ...throwOf(0, 3), time: 5 }]);
+        server.sync.mockResolvedValueOnce({ ok: false, game: withId(gameWith([throwOf(1, 5)], 2), first) }).mockResolvedValue({ ok: false, game: null });
+        phone.live.schedulePush(0);
+        await vi.runOnlyPendingTimersAsync();
+        expect(phone.applied.at(-1)?.actions.map(action => action.time)).toEqual([5, 6]);
+        phone.live.leave();
     });
 });
 

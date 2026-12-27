@@ -6,6 +6,8 @@ import { addDemoGame, isDemoMode } from '@/util/demoGames';
 import { formatEdge, formatHitEdge } from './knechtEdges';
 import { useAddGame } from '@/components/shared/GameEntry/useAddGame';
 import { getFinalPlayerPoints, isHitTurnType, isTrickshotAirball, isTrickshotThrow, type KnechtState } from './knechtEngine';
+import { serverNow } from './serverClock';
+import { newGameId } from '@/util/gameId';
 import { getAccuracy, getTurnStats, type KnechtPlayerStats } from './knechtStats';
 
 export type KnechtGameKind = 'open' | 'league' | 'cup';
@@ -60,6 +62,9 @@ export const normalizeTeams = (match: Match): Match => {
     return { ...match, team1: normalize(match.team1), team2: normalize(match.team2) };
 };
 
+// Neues Spiel aus einer Vorlage (Drawer, Lobby): immer mit eigener Spiel-ID
+export const toNewGame = (match: Match): Match => ({ ...normalizeTeams(match), gameId: newGameId() });
+
 // Fertiges Spiel fuer die Datenbank: ganzzahlige Punkte aus dem Regelwerk, Verlauf, Schiedsrichter
 export const buildKnechtMatch = (match: Match, state: KnechtState, referee?: string): Match => {
     const points = getFinalPlayerPoints(state);
@@ -73,7 +78,7 @@ export const buildKnechtMatch = (match: Match, state: KnechtState, referee?: str
         team1: withScores(match.team1, 0),
         team2: withScores(match.team2, 1),
         turns: state.turns,
-        endTime: lastTime ?? new Date().getTime(),
+        endTime: lastTime ?? serverNow(),
     };
     // Re-Racks, Nachwurf und Verlaengerung fuer den Spielverlauf auf der Webseite
     if (state.markers.length) result.events = state.markers.map(({ kind, teamIndex, afterTurnIndex, time }) => ({ kind, teamIndex, afterTurnIndex, time }));
@@ -93,9 +98,10 @@ export const saveKnechtGame = async (match: Match): Promise<boolean> => {
     return success;
 };
 
-// Revanche: gleiche Teams und gleicher Wettbewerb, neues Spiel
+// Revanche: gleiche Teams und gleicher Wettbewerb, neues Spiel mit neuer Spiel-ID
 export const toRematch = (match: Match): Match => ({
     _id: 'placeholder',
+    gameId: newGameId(),
     team1: { ...match.team1, players: match.team1.players.map(player => ({ ...player, score: 0 })) },
     team2: { ...match.team2, players: match.team2.players.map(player => ({ ...player, score: 0 })) },
     ...(match.season !== undefined && { season: match.season }),

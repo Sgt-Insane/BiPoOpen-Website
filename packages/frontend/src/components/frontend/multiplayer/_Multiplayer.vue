@@ -77,7 +77,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useToast } from 'primevue/usetoast';
 import { useGrayPage } from '@/components/shared/useGrayPage';
 import PageHeader from '@/components/shared/PageHeader.vue';
-import { TEAM_COLORS, normalizeTeams } from '../biPoKnecht/KnechtUtilFunctions';
+import { TEAM_COLORS, toNewGame } from '../biPoKnecht/KnechtUtilFunctions';
 import { createLiveGame, peekLiveGame } from '../biPoKnecht/knechtLive';
 import LocationField from '@/components/shared/GameEntry/LocationField.vue';
 import { clearStoredGame, loadStoredGame, storeGame } from '../biPoKnecht/knechtStorage';
@@ -344,7 +344,7 @@ const startGame = async () => {
         // Ein anderes Handy war schneller (oder jemand ist doch nicht bereit): nichts zu tun
         if (claimed !== 'applied') return;
         const base = option.kind === 'open' ? buildOpenMatch(current.players) : option.match;
-        const match = normalizeTeams({ ...base, ...(current.cupColors && { cupColors: current.cupColors }), ...(gameLocation.value && { location: gameLocation.value }) });
+        const match = toNewGame({ ...base, ...(current.cupColors && { cupColors: current.cupColors }), ...(gameLocation.value && { location: gameLocation.value }) });
         // Liga/Cup: ein Team = ein Spieler
         const player = option.kind === 'open' ? Math.max(0, myPlayerIndex.value) : 0;
         try {

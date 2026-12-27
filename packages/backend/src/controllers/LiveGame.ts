@@ -3,6 +3,7 @@ import crypto from "crypto";
 import LiveGame from "../models/LiveGame";
 import KnechtSession from "../models/KnechtSession";
 import { STREAM_ALIVE_MS } from "./LiveStream";
+import { cleanGameId, resolveGameId } from "../util/gameId";
 
 // Live-Spiele: nach dieser Zeit ohne Aenderung gilt ein Spiel als verlassen und wird abgeraeumt
 const STALE_MS = 2 * 60 * 60 * 1000;
@@ -38,8 +39,10 @@ const uniqueCode = async (lobbyCode: unknown) => {
 };
 
 // Oeffentliche Sicht: ohne Code und Schreibrechte
+const gameIdOf = (game: any) => cleanGameId(game.gameId) ?? cleanGameId(game.match?.gameId) ?? null;
 const toPublic = (game: any) => ({
     id: String(game._id),
+    gameId: gameIdOf(game),
     match: game.match,
     startTeamIndex: game.startTeamIndex,
     startedAt: game.startedAt,
@@ -53,11 +56,14 @@ const toPublic = (game: any) => ({
     pausedBy: game.paused ? game.pausedBy ?? null : null,
     pauseReady: game.paused ? game.pauseReady ?? [] : [],
     updatedAt: game.updatedAt,
-    stream: game.stream && game.stream.seenAt > Date.now() - STREAM_ALIVE_MS ? { id: game.stream.id, audio: game.stream.audio, startedAt: game.stream.startedAt } : null,
+    stream: game.stream && game.stream.seenAt > Date.now() - STREAM_ALIVE_MS ? { id: game.stream.id, audio: game.stream.audio, startedAt: game.stream.startedAt, gameId: gameIdOf(game) } : null,
 });
 
+// clock: Uhr hinter der Zeit einer Aktion ('server' = mit dem Server abgeglichen), fehlt bei aelteren Seiten
+const CLOCKS = [undefined, 'server', 'local'];
 const isValidPayload = (body: any) =>
     Array.isArray(body?.actions) && body.actions.length <= MAX_ACTIONS
+    && body.actions.every((action: any) => !!action && typeof action === 'object' && CLOCKS.includes(action.clock))
     && (body.startTeamIndex === null || body.startTeamIndex === 0 || body.startTeamIndex === 1 || body.startTeamIndex === undefined);
 
 const isFresh = () => ({ status: { $in: ['live', 'saving'] }, updatedAt: { $gt: Date.now() - STALE_MS } });
@@ -120,9 +126,11 @@ const create = async (req: Request, res: Response) => {
         const code = await uniqueCode(req.body.lobbyCode);
         const now = Date.now();
         const device: Device = { id: randomId(), token: randomToken(), name: cleanName(req.body?.device?.name), ...binding, joinedAt: now };
+        const gameId = resolveGameId(match.gameId);
         const game = await LiveGame.create({
             code,
-            match,
+            gameId,
+            match: { ...match, gameId },
             startTeamIndex: req.body.startTeamIndex ?? null,
             startedAt: req.body.startedAt ?? null,
             actions: req.body.actions,
@@ -219,6 +227,9 @@ const list = (req: Request, res: Response) => {
         .catch(error => res.status(500).json({ error }));
 };
 
+// Serverzeit fuer die gemeinsame Uhr der Handys (serverClock.ts). POST: GET-Antworten cached der Service Worker.
+const time = (req: Request, res: Response) => { res.status(200).json({ now: Date.now() }); };
+
 const read = (req: Request, res: Response) => {
     LiveGame.findById(req.params.id)
         .lean()
@@ -276,7 +287,11 @@ const sync = async (req: Request, res: Response) => {
         if (typeof req.body.pausedBy === 'string' || req.body.pausedBy === null) update.pausedBy = typeof req.body.pausedBy === 'string' ? req.body.pausedBy.slice(0, 40) : null;
         if (Array.isArray(req.body.pauseReady)) update.pauseReady = req.body.pauseReady.filter((id: unknown) => typeof id === 'string').slice(0, MAX_DEVICES).map((id: string) => id.slice(0, 64));
         if (typeof req.body.startedAt === 'number') update.startedAt = req.body.startedAt;
-        if (req.body.match?.team1?.players && req.body.match?.team2?.players) update.match = req.body.match;
+        if (req.body.match?.team1?.players && req.body.match?.team2?.players) {
+            const current = await LiveGame.findById(req.params.id).select('gameId match actions').lean();
+            const gameId = resolveGameId(req.body.match.gameId, current && { gameId: gameIdOf(current), actions: current.actions }, req.body);
+            Object.assign(update, { gameId, match: { ...req.body.match, gameId } });
+        }
         const game = await LiveGame.findOneAndUpdate(
             { _id: req.params.id, ...canWrite(token), version: baseVersion, status: 'live' },
             { $set: update, $inc: { version: 1 } },
@@ -289,14 +304,15 @@ const sync = async (req: Request, res: Response) => {
     }
 };
 
-// Eintragen: genau ein Handy beansprucht das Spiel, die anderen sehen "... traegt ein"
+// Eintragen: genau ein Handy beansprucht das Spiel, die anderen sehen "... traegt ein". Dasselbe Handy darf es nochmal
+// (z.B. waehrend des Speicherns neu geladen), doppelt gespeichert wird wegen der gameId trotzdem nicht.
 const claim = async (req: Request, res: Response) => {
     const token = req.body?.token;
     try {
-        const game = await LiveGame.findOne({ _id: req.params.id, ...canWrite(token), status: 'live' }).lean();
+        const game = await LiveGame.findOne({ _id: req.params.id, ...canWrite(token), status: { $in: ['live', 'saving'] } }).lean();
         const me = ((game?.devices ?? []) as Device[]).find(device => device.token === token);
         const claimed = me && await LiveGame.findOneAndUpdate(
-            { _id: req.params.id, status: 'live' },
+            { _id: req.params.id, $or: [{ status: 'live' }, { status: 'saving', savingBy: me.id }] },
             { $set: { status: 'saving', savingBy: me.id, updatedAt: Date.now() }, $inc: { version: 1 } },
             { new: true },
         ).lean();
@@ -344,4 +360,4 @@ const finish = async (req: Request, res: Response) => {
     }
 };
 
-export default { create, peek, join, bind, kick, leave, list, read, wait, sync, claim, release, finish };
+export default { create, peek, join, bind, kick, leave, list, time, read, wait, sync, claim, release, finish };

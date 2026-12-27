@@ -1,5 +1,6 @@
 import { getTeamPoints, replay, type KnechtState } from '@/components/frontend/biPoKnecht/knechtEngine';
 import { buildKnechtMatch, formatPoints, getPlayerName, getTeamName, getTurnLabel } from '@/components/frontend/biPoKnecht/KnechtUtilFunctions';
+import { serverNow } from '@/components/frontend/biPoKnecht/serverClock';
 import type { LiveGame } from '@/components/frontend/biPoKnecht/knechtLive';
 
 // Anzeige eines Live-Spiels: Spielstand aus den Aktionen nachspielen (wie im Knecht) und fuer
@@ -16,7 +17,7 @@ export type LiveView = {
     paused: boolean;            // pausiert (oder alle Handys weg)
 };
 
-export const getLiveView = (live: LiveGame, now = Date.now()): LiveView => {
+export const getLiveView = (live: LiveGame, now = serverNow()): LiveView => {
     const base: Match = { ...live.match, time: live.startedAt ?? live.match.time };
     const { state } = replay({ playerCounts: [base.team1.players.length, base.team2.players.length], startTeamIndex: live.startTeamIndex ?? 0 }, live.actions);
     const match = buildKnechtMatch(base, state);

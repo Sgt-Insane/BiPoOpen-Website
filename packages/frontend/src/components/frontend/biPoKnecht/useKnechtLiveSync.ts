@@ -33,6 +33,8 @@ type Options = {
     // Ein anderes Handy hat das Spiel eingetragen oder abgebrochen
     onEnded: (status: 'done' | 'aborted', game: LiveGame) => void;
     onBindingChange: (binding: LiveBinding | null) => void;
+    // Spiel-ID vom Server: fuer ein laufendes Spiel aus einer aelteren Version, das noch keine hat
+    onGameId?: (gameId: string) => void;
     onNotice: (message: string) => void;
     // Dieses Handy wurde von einem anderen getrennt
     onKicked: () => void;
@@ -41,9 +43,25 @@ type Options = {
 const readyOf = (progress: LiveProgress) => progress.paused ? [...(progress.pauseReady ?? [])].sort() : [];
 const keyOf = (progress: LiveProgress) => JSON.stringify([progress.startTeamIndex, progress.startedAt, progress.actions, progress.match?.cupColors ?? null, !!progress.paused, progress.paused ? progress.pausedBy ?? null : null, readyOf(progress)]);
 const progressOf = (game: LiveGame): LiveProgress => ({ startTeamIndex: game.startTeamIndex, startedAt: game.startedAt, actions: game.actions, match: game.match, paused: !!game.paused, pausedBy: game.pausedBy ?? null, pauseReady: game.pauseReady ?? [] });
+// Schon beim Server? Fehlt hier nur die Spiel-ID (aeltere Version), gilt die vom Server
+const isSame = (local: LiveProgress, server: LiveProgress) => keyOf(local) === keyOf(server)
+    && (!local.match?.gameId || local.match.gameId === server.match?.gameId);
+// Beide kennen ihre Spiel-ID und es sind verschiedene Spiele (Revanche)
+const isOtherGame = (a?: LiveProgress | null, b?: LiveProgress | null) => !!a?.match?.gameId && !!b?.match?.gameId && a.match.gameId !== b.match.gameId;
 const isPrefix = (prefix: unknown[], list: unknown[]) =>
     prefix.length <= list.length && prefix.every((entry, index) => JSON.stringify(entry) === JSON.stringify(list[index]));
 const sameColors = (a?: Match, b?: Match) => JSON.stringify(a?.cupColors ?? null) === JSON.stringify(b?.cupColors ?? null);
+
+// Zwei Handys in derselben Millisekunde: die Zeit ist der Schluessel einer Aktion und muss eindeutig bleiben
+const withUniqueTimes = (server: LiveProgress['actions'], added: LiveProgress['actions']) => {
+    const times = new Set(server.map(action => action.time));
+    return [...server, ...added.map((action) => {
+        let time = action.time;
+        while (times.has(time)) time++;
+        times.add(time);
+        return time === action.time ? action : { ...action, time };
+    })];
+};
 
 export const deviceName = (device: LiveDevice | undefined | null) => device?.name || 'Ein Handy';
 
@@ -80,6 +98,7 @@ export const useKnechtLiveSync = (options: Options) => {
 
     const adopt = (game: LiveGame) => {
         synced = progressOf(game);
+        if (game.match.gameId) options.onGameId?.(game.match.gameId);
         announce(devices.value, game.devices);
         devices.value = game.devices;
         savingBy.value = game.status === 'saving' ? game.savingBy : null;
@@ -94,22 +113,25 @@ export const useKnechtLiveSync = (options: Options) => {
         const base = synced;
         adopt(server);
         const remote = progressOf(server);
-        if (local && base && local.startTeamIndex === server.startTeamIndex && isPrefix(base.actions, local.actions) && isPrefix(base.actions, server.actions)) {
+        // Hier laeuft schon die Revanche, der Server steht noch auf dem Spiel davor: neues Spiel nochmal hochladen
+        if (isOtherGame(local, base) && !isOtherGame(base, remote)) return schedulePush(0);
+        const sameGame = !isOtherGame(local, remote);
+        if (sameGame && local && base && local.startTeamIndex === server.startTeamIndex && isPrefix(base.actions, local.actions) && isPrefix(base.actions, server.actions)) {
             const merged: LiveProgress = {
                 ...remote,
-                actions: [...server.actions, ...local.actions.slice(base.actions.length)],
+                actions: withUniqueTimes(server.actions, local.actions.slice(base.actions.length)),
                 ...(!!local.paused !== !!base.paused ? { paused: !!local.paused, pausedBy: local.pausedBy ?? null } : { paused: !!server.paused, pausedBy: server.pausedBy ?? null }),
                 // Bereit nach der Pause: beide Listen zusammen (zwei Handys druecken gleichzeitig)
                 pauseReady: [...new Set([...(server.pauseReady ?? []), ...(local.paused && server.paused ? local.pauseReady ?? [] : [])])],
                 match: !sameColors(local.match, base.match) && server.match ? { ...server.match, cupColors: local.match?.cupColors } : server.match,
             };
             if (options.applyRemote(merged)) {
-                if (keyOf(merged) !== keyOf(remote)) schedulePush(0);
+                if (!isSame(merged, remote)) schedulePush(0);
                 return;
             }
         }
         options.applyRemote(remote);
-        if (local && JSON.stringify(local.actions) !== JSON.stringify(server.actions))
+        if (sameGame && local && JSON.stringify(local.actions) !== JSON.stringify(server.actions))
             options.onNotice('Ein anderes Handy hat gerade eingetragen – bitte prüfen, ob dein Eintrag noch fehlt');
     };
 
@@ -124,7 +146,7 @@ export const useKnechtLiveSync = (options: Options) => {
         if (!binding.value || resyncPending) return;
         if (pushing) { pushAgain = true; return; }
         const progress = options.getProgress();
-        if (!progress || (synced && keyOf(progress) === keyOf(synced))) return;
+        if (!progress || (synced && isSame(progress, synced))) return;
         pushing = true;
         try {
             const result = await syncLiveGame(binding.value, progress);
@@ -167,6 +189,12 @@ export const useKnechtLiveSync = (options: Options) => {
         if (!handleServer(game)) return;
         if (resyncPending) {
             resyncPending = false;
+            // Dieses Handy wurde beim Eintragen neu geladen: Spiel wieder freigeben (doppelt gespeichert wird es wegen der Spiel-ID nicht)
+            if (game.status === 'saving' && game.savingBy === binding.value.deviceId) {
+                synced = progressOf(game);
+                restart();
+                return;
+            }
             if (game.version === binding.value.version) {
                 // Server steht noch auf unserem letzten Stand: eigene Aenderungen seit dem Neuladen nachreichen
                 devices.value = game.devices;
@@ -181,7 +209,7 @@ export const useKnechtLiveSync = (options: Options) => {
         }
         if (game.version > binding.value.version) {
             const local = options.getProgress();
-            const hasLocalChanges = !!local && !!synced && keyOf(local) !== keyOf(synced);
+            const hasLocalChanges = !!local && !!synced && !isSame(local, synced);
             if (hasLocalChanges) resolveConflict(game);
             else {
                 adopt(game);

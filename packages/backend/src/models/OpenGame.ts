@@ -71,9 +71,13 @@ const MatchSchema = new Schema(
     events: { type: [EventSchema], default: undefined },
     cupColors: { type: [String], default: undefined }, // BiPo Knecht: Becherfarbe je Team, falls getauscht
     location: { type: GameLocationSchema, default: undefined }, // wo gespielt wurde, fehlt bei Altdaten
+    gameId: { type: String }, // eindeutige Spiel-ID (util/gameId.ts), gleich im Live-Spiel und in der Videoaufnahme, fehlt bei Altdaten
     turns: { type: [TurnSchema], default: [] }
   },
   { versionKey: false }
 );
+
+// Ein Spiel nur einmal speichern. Nur Spiele mit ID kommen in den Index, Altdaten ohne ID stoeren nicht.
+MatchSchema.index({ gameId: 1 }, { unique: true, partialFilterExpression: { gameId: { $type: 'string' } } });
 
 export default mongoose.model<IOpenGameModel>('OpenGame', MatchSchema, 'openGames');

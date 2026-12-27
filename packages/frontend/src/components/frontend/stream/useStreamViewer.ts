@@ -37,7 +37,7 @@ export const useStreamViewer = () => {
         timer = setTimeout(() => close('failed'), ms);
     };
 
-    const start = async (gameId: string) => {
+    const start = async (liveId: string) => {
         close('connecting');
         const current = run;
         if (typeof RTCPeerConnection === 'undefined') { state.value = 'failed'; return; }
@@ -60,9 +60,9 @@ export const useStreamViewer = () => {
             preferH264(opened.addTransceiver('video', { direction: 'recvonly' }));
             opened.addTransceiver('audio', { direction: 'recvonly' });
             await opened.setLocalDescription(await opened.createOffer());
-            const viewerId = await joinStream(gameId, await getCompleteDescription(opened));
+            const viewerId = await joinStream(liveId, await getCompleteDescription(opened));
             let answer: string | null = null;
-            while (!answer && current === run) answer = await waitForAnswer(gameId, viewerId);
+            while (!answer && current === run) answer = await waitForAnswer(liveId, viewerId);
             if (current !== run) return;
             await opened.setRemoteDescription({ type: 'answer', sdp: answer! });
         } catch (error) {

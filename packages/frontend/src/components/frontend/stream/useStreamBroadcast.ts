@@ -87,7 +87,7 @@ export const useStreamBroadcast = (onError: (message: string) => void) => {
     };
 
     // false = nicht gestartet (Grund wurde gemeldet)
-    const start = async (gameId: string, source: MediaStream) => {
+    const start = async (liveId: string, source: MediaStream) => {
         if (state.value !== 'off') return false;
         const current = ++run;
         state.value = 'starting';
@@ -99,7 +99,7 @@ export const useStreamBroadcast = (onError: (message: string) => void) => {
             if (current !== run) { opened?.getTracks().forEach(track => track.stop()); return false; }
             microphone = opened;
             hasAudio.value = !!microphone;
-            const started = await startStream(gameId, hasAudio.value);
+            const started = await startStream(liveId, hasAudio.value);
             if (current !== run) { stopStream(started); return false; }
             key = started;
             state.value = 'live';

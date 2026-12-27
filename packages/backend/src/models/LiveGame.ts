@@ -35,6 +35,8 @@ const LiveStreamSchema = new Schema(
 const LiveGameSchema = new Schema(
     {
         code: { type: String, required: true, index: true },    // Beitrittscode fuer weitere Handys
+        // Eindeutige Spiel-ID (util/gameId.ts), steht auch in match. Eine Revanche laeuft im selben Live-Spiel mit neuer gameId.
+        gameId: { type: String, default: null },
         match: { type: Schema.Types.Mixed, required: true },     // Teams, Spielart, Becherfarben
         startTeamIndex: { type: Number, default: null },
         startedAt: { type: Number, default: null },

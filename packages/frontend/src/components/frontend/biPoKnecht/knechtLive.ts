@@ -8,7 +8,8 @@ import type { LiveDevice, LiveDeviceBinding } from './liveDevices';
 // Demo-Modus (lokaler Dev-Server): Zwischenspeicher im Vite-Server (/__live), nie die echte Datenbank.
 
 export type LiveGame = {
-    id: string;
+    id: string;                 // Live-Spiel: bleibt bei einer Revanche gleich
+    gameId?: string | null;     // dieses eine Spiel (wie match.gameId), fehlt beim aelteren Backend
     match: Match;
     startTeamIndex: number | null;
     startedAt: number | null;
@@ -22,8 +23,11 @@ export type LiveGame = {
     pausedBy?: string | null;   // wer pausiert hat
     pauseReady?: string[];      // mehrere Handys: wer nach der Pause bereit ist (Handy-ids)
     updatedAt: number;
-    stream?: { id: string; audio: boolean; startedAt: number } | null;     // Livestream vom Kamera-Handy
+    stream?: { id: string; audio: boolean; startedAt: number; gameId?: string | null } | null;     // Livestream vom Kamera-Handy
 };
+
+// Spiel-ID des Spiels, das gerade laeuft (ein aelteres Backend gibt sie nur im match zurueck)
+export const getGameId = (game: LiveGame) => game.gameId ?? game.match.gameId ?? null;
 
 // Schreibrecht eines Handys fuer ein Live-Spiel (wird mit dem laufenden Spiel im Browser gespeichert)
 export type LiveBinding = LiveDeviceBinding & {

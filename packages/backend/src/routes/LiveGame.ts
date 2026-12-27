@@ -5,6 +5,7 @@ import stream from "../controllers/LiveStream";
 const router = express.Router();
 
 router.get("/list", controller.list);
+router.post("/time", controller.time);
 router.post("/create", controller.create);
 router.post("/peek", controller.peek);
 router.post("/join", controller.join);

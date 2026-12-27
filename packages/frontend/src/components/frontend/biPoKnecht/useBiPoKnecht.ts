@@ -6,6 +6,7 @@ import {
 import { useBiPoSound } from './biPoSound';
 import { findFormation, type KnechtFormation } from './knechtFormations';
 import { animationLevel } from './knechtAnimations';
+import { nextActionTime, resetActionTimes } from './serverClock';
 
 // Verbindet das Regelwerk (knechtEngine) mit der Oberflaeche: Auswahl des Werfers, Bouncer,
 // Auswahl der Zusatzbecher, Rueckgaengig, Bearbeiten im Verlauf, Banner und Sound.
@@ -202,7 +203,7 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
     // zurueckgenommener Wurf, der ueber den Abgleich wiederkommt, oder die eigenen Wuerfe nach dem Zusammenfuehren
     // mit einem anderen Handy spielen ihre Animationen und Toene nicht noch einmal ab.
     const celebrated = new Set<string>();
-    const actionKey = (action: KnechtAction, index: number) => `${index}:${JSON.stringify({ ...action, time: undefined })}`;
+    const actionKey = (action: KnechtAction, index: number) => `${index}:${JSON.stringify({ ...action, time: undefined, clock: undefined })}`;
     // true, wenn die Aktion an dieser Stelle zum ersten Mal vorkommt (und merkt sie sich)
     const isFresh = (action: KnechtAction, index: number) => {
         const key = actionKey(action, index);
@@ -312,6 +313,9 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
     };
 
     const now = () => new Date().getTime();
+    // Zeit einer neuen Aktion: Serverzeit, eindeutig im Spiel (auch gegenueber Wuerfen der anderen Handys)
+    const stamp = () => nextActionTime(time => actions.value.some(action => action.time === time));
+    if (!initialActions.length) resetActionTimes();
 
     const bouncerArmed = ref(false);
     // Knecht Pro: Bouncer in zwei Tipps - erst wo der Ball auf dem Tisch aufkam, dann der Becher
@@ -335,7 +339,7 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
     const throwHit = (cup: number, bouncer: boolean, extraCups: number[] = [], edge?: EdgeHit) => {
         const spot = bouncer ? bounceSpot.value : null;
         return dispatch({
-            type: 'throw', player: selectedPlayer.value, outcome: 'hit', cup, bouncer, extraCups, time: now(),
+            type: 'throw', player: selectedPlayer.value, outcome: 'hit', cup, bouncer, extraCups, ...stamp(),
             ...(spot && { spot: { ...spot } }), ...(edge && { edge: JSON.parse(JSON.stringify(edge)) as EdgeHit }),
         });
     };
@@ -369,14 +373,14 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
     // detail: Landestelle und Kante eines Nullwurfs (siehe knechtEdges)
     const throwMiss = (outcome: 'miss' | 'airball', detail: { spot?: { x: number; y: number }; edge?: EdgeHit } = {}) => {
         if (pick.value) return false;
-        return dispatch({ type: 'throw', player: selectedPlayer.value, outcome, time: now(), ...(outcome === 'miss' ? detail : {}) });
+        return dispatch({ type: 'throw', player: selectedPlayer.value, outcome, ...stamp(), ...(outcome === 'miss' ? detail : {}) });
     };
 
-    const trickshot = (catcher: number, quiet = false) => dispatch({ type: 'trickshot', player: selectedPlayer.value, catcher, time: now() }, quiet);
+    const trickshot = (catcher: number, quiet = false) => dispatch({ type: 'trickshot', player: selectedPlayer.value, catcher, ...stamp() }, quiet);
     // Gefangen, aber noch nicht geworfen: der Trickshot-Knopf bleibt aktiv und nimmt ihn beim erneuten Tippen zurueck
     const trickshotPending = computed(() => actions.value.at(-1)?.type === 'trickshot');
-    const reRack = () => dispatch({ type: 'reRack', time: now() });
-    const startTurn = () => dispatch({ type: 'turnStart', time: now() });
+    const reRack = () => dispatch({ type: 'reRack', ...stamp() });
+    const startTurn = () => dispatch({ type: 'turnStart', ...stamp() });
     // Knecht Pro: neuer Zug (Runde) hat begonnen, aber noch kein "Zug starten" gedrueckt
     const waitingForTurnStart = computed(() => {
         const current = state.value;
@@ -385,11 +389,11 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
         const last = actions.value[actions.value.length - 1];
         return last?.type !== 'turnStart';
     });
-    const deathcup = () => dispatch({ type: 'deathcup', player: selectedPlayer.value, time: now() });
-    const ownCup = (team: number, player: number, cups: number[]) => dispatch({ type: 'ownCup', team, player, cups, time: now() });
+    const deathcup = () => dispatch({ type: 'deathcup', player: selectedPlayer.value, ...stamp() });
+    const ownCup = (team: number, player: number, cups: number[]) => dispatch({ type: 'ownCup', team, player, cups, ...stamp() });
     // Verwarnung (gelb, ohne Becher) oder Strafbier (rot, ein eigener Becher), mit Grund
     const elbow = (team: number, player: number, cups: number[], card?: 'yellow' | 'red', reason?: string) =>
-        dispatch({ type: 'elbow', team, player, cups, time: now(), ...(card && { card }), ...(reason && { reason }) });
+        dispatch({ type: 'elbow', team, player, cups, ...stamp(), ...(card && { card }), ...(reason && { reason }) });
 
     const canUndo = computed(() => !!pick.value || actions.value.length > 0);
 
@@ -425,6 +429,7 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
     };
 
     const start = (teamIndex: number) => {
+        resetActionTimes();
         startTeamIndex.value = teamIndex;
         actions.value = [];
         celebrated.clear();

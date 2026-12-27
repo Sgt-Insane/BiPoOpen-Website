@@ -14,6 +14,7 @@ const gameWith = (actions: KnechtAction[], extra: Partial<LiveGame> = {}): LiveG
 const info: RecordingInfo = {
     startedAt: 100_000, startEventAt: 100_500, endedAt: 200_000, video: { file: 'v.mp4', mimeType: 'video/mp4', width: 1920, height: 1080, frameRate: 60 },
     camera: { label: 'Rückkamera', zoom: 1, exposureTime: null, iso: null, focusLocked: false }, leftTeam: 0, interruptions: [],
+    clock: { offsetMs: null, errorMs: null, synced: false },
 };
 
 describe('Aufnahme: Wuerfe im Video finden', () => {
@@ -61,6 +62,57 @@ describe('Aufnahme: Wuerfe im Video finden', () => {
         const [game] = log.build(info).games;
         expect(game.clockOffsetMs).toBeNull();
         expect(game.actions.map(action => action.videoSeconds)).toEqual([10, 20]);
+    });
+
+    // Kamera-Handy: seine Uhr geht 5 s nach (Serverzeit = Uhrzeit + 5000)
+    const synced = { offsetMs: 5000, errorMs: 20, synced: true };
+    const onServer = (action: KnechtAction): KnechtAction => ({ ...action, clock: 'server' });
+
+    it('findet mit abgeglichenen Uhren auch bei mehreren Handys die genaue Videozeit', () => {
+        const log = createRecordingLog();
+        const devices = [device('x'), device('y')];
+        const actions = [onServer(miss(104_000)), onServer(miss(115_000)), onServer(miss(125_250))];
+        // Erster Wurf war vor der Aufnahme. Die anderen kommen verschieden spaet an.
+        log.observe(gameWith(actions.slice(0, 1), { devices }), 100_000);
+        log.observe(gameWith(actions.slice(0, 2), { devices }), 112_000);
+        log.observe(gameWith(actions, { devices }), 121_000);
+        const data = log.build({ ...info, clock: synced });
+        expect(data).toMatchObject({ format: 2, clock: synced });
+        expect(data.games[0].actions.map(action => [action.timeSource, action.videoSeconds])).toEqual([['server', null], ['server', 10], ['server', 20.25]]);
+    });
+
+    it('schaetzt ohne Abgleich des Kamera-Handys eine gemeinsame Uhr fuer alle abgeglichenen Handys', () => {
+        const log = createRecordingLog();
+        const devices = [device('x'), device('y')];
+        const actions = [onServer(miss(115_000)), onServer(miss(125_000))];
+        log.observe(gameWith([], { devices }), 100_000);
+        log.observe(gameWith(actions.slice(0, 1), { devices }), 110_100);
+        log.observe(gameWith(actions, { devices }), 123_000);
+        const [game] = log.build(info).games;
+        expect(game.actions.map(action => [action.timeSource, action.videoSeconds])).toEqual([['estimated', 10.1], ['estimated', 20.1]]);
+    });
+
+    it('nimmt nur fuer das Handy ohne Abgleich die Ankunftszeit', () => {
+        const log = createRecordingLog();
+        const devices = [device('x'), device('y')];
+        log.observe(gameWith([], { devices }), 100_000);
+        log.observe(gameWith([onServer(miss(115_000))], { devices }), 111_000);
+        log.observe(gameWith([onServer(miss(115_000)), { ...miss(999_000), clock: 'local' }], { devices }), 120_000);
+        const [game] = log.build({ ...info, clock: synced }).games;
+        expect(game.actions.map(action => [action.timeSource, action.videoSeconds])).toEqual([['server', 10], ['arrival', 20]]);
+    });
+
+    it('trennt Spiele nach der Spiel-ID, auch wenn der leere Anfang der Revanche fehlt', () => {
+        const log = createRecordingLog();
+        const [first, second] = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222'];
+        log.observe(gameWith([], { gameId: first }), 100_000);
+        log.observe(gameWith([miss(110_000)], { gameId: first }), 110_000);
+        // Anwurf wiederholt: dasselbe Spiel
+        log.observe(gameWith([miss(110_000), miss(111_000)], { gameId: first, startedAt: 5 }), 111_000);
+        // Aelteres Backend: die ID steht nur im match
+        log.observe(gameWith([miss(130_000)], { match: { ...match, gameId: second }, startedAt: 9 }), 130_000);
+        const { games } = log.build(info);
+        expect(games.map(game => [game.gameId, game.liveId, game.actions.length])).toEqual([[first, 'g', 2], [second, 'g', 1]]);
     });
 
     it('behaelt bei einer Revanche das fertige Spiel, aber kein zurueckgesetztes', () => {

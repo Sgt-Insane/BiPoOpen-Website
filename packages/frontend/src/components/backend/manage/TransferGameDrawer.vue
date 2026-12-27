@@ -399,6 +399,10 @@ const buildMatch = (): Match => {
         match.cupColors = source.cupColors;
     }
 
+    // Spiel-ID (Video) mitnehmen. Nicht zwischen Liga und Pokal: beide liegen in derselben Sammlung, dort darf eine ID
+    // nur einmal vorkommen - das neue Spiel waere dann das alte, und danach wuerde es geloescht.
+    if (source.gameId && (target.value === 'open') !== (props.entry!.type === 'open')) match.gameId = source.gameId;
+
     if (target.value === 'league') {
         match.season = seasonSlug.value;
         match.league = selectedLeague.value;

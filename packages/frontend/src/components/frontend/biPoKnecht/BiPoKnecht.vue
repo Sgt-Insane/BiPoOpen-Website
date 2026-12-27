@@ -330,6 +330,7 @@ import KnechtLivePanel, { type KnechtLiveAction, type KnechtLiveInfo } from './K
 import { canDeviceEnter, getTeamDevice, getTrackerDevice, type LiveDeviceBinding } from './liveDevices';
 import { deviceName } from './useKnechtLiveSync';
 import type { LiveProgress } from './knechtLive';
+import { nextActionTime } from './serverClock';
 import KnechtCelebration from './KnechtCelebration.vue';
 import KnechtOwnCup from './KnechtOwnCup.vue';
 import KnechtElbow from './KnechtElbow.vue';
@@ -846,8 +847,8 @@ const confirmAbort = () => {
 };
 
 const startGame = (teamIndex: number) => {
-    game.match.time = new Date().getTime();
     game.start(teamIndex);
+    game.match.time = nextActionTime().time;
     enterFullscreen();
     requestWakeLock();
 };

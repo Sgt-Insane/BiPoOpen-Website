@@ -28,7 +28,9 @@ export type KnechtConfig = {
 
 export type ThrowOutcome = 'hit' | 'miss' | 'airball';
 
-export type KnechtAction =
+// time: Serverzeit (serverClock.ts), zugleich Schluessel der Aktion. clock: local = Uhr des Handys, kein Abgleich moeglich;
+// fehlt bei aelteren Spielen (ebenfalls Uhr des Handys)
+export type KnechtAction = { clock?: 'server' | 'local' } & (
     | { type: 'throw'; player: number; outcome: ThrowOutcome; cup?: number; bouncer?: boolean; extraCups?: number[]; time: number; spot?: { x: number; y: number }; edge?: EdgeHit }
     | { type: 'trickshot'; player: number; catcher: number; time: number }   // player hat verfehlt, catcher wirft den Trickshot
     | { type: 'reRack'; time: number }
@@ -36,7 +38,7 @@ export type KnechtAction =
     // Ellenbogen ueber der Tischkante (Schiedsrichter): 1. Call je Person gelb, ab dem 2. rot mit Strafbecher
     | { type: 'elbow'; team: number; player: number; cups: number[]; time: number; card?: 'yellow' | 'red'; reason?: string }           // Knecht Pro: Werfer haben die Baelle, die Zeit fuer den Zug laeuft
     | { type: 'deathcup'; player: number; time: number }
-    | { type: 'ownCup'; team: number; player: number; cups: number[]; time: number };
+    | { type: 'ownCup'; team: number; player: number; cups: number[]; time: number });
 
 export type Rack = { hit: number[]; pending: number[] };
 

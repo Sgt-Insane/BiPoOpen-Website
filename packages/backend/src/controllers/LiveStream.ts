@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import crypto from "crypto";
 import LiveGame from "../models/LiveGame";
 import LiveViewer from "../models/LiveViewer";
+import { cleanGameId } from "../util/gameId";
 
 // Livestream zu einem Live-Spiel: bringt das Kamera-Handy und die Zuschauer zusammen (WebRTC-Signalisierung).
 // Das Video selbst laeuft nie ueber den Server.
@@ -42,7 +43,7 @@ const start = async (req: Request, res: Response) => {
             { $set: { stream }, $inc: { version: 1 } },
         ).lean();
         if (!game) return res.status(404).json({ message: 'not found' });
-        res.status(201).json({ streamId: stream.id, token: stream.token });
+        res.status(201).json({ streamId: stream.id, token: stream.token, gameId: cleanGameId(game.gameId) ?? cleanGameId((game.match as any)?.gameId) ?? null });
     } catch (error) {
         res.status(500).json({ error });
     }

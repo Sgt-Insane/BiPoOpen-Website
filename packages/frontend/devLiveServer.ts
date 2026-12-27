@@ -1,15 +1,16 @@
 import type { Plugin } from 'vite';
 import crypto from 'crypto';
 import { isBindingTaken, withJoinedDevice } from './src/components/frontend/biPoKnecht/liveDevices';
+import { isGameId } from './src/util/gameId';
 
 // Nur fuer den lokalen Entwicklungsserver (Demo-Modus): Live-Spiele im Arbeitsspeicher statt in der echten Datenbank.
 // Gleiche Endpunkte wie das Backend (/live/...), erreichbar unter /__live/... - alle Handys im WLAN oder ueber
 // den Tunnel teilen sich so dasselbe Live-Spiel. Nach einem Neustart des Dev-Servers ist alles weg.
 
 type Device = { id: string; token: string; name: string | null; team: number | null; player: number | null; joinedAt: number };
-type Match = { team1?: { players?: unknown[] }; team2?: { players?: unknown[] } };
+type Match = { gameId?: string; team1?: { players?: unknown[] }; team2?: { players?: unknown[] } };
 type LiveGame = {
-    id: string; code: string; match: Match; startTeamIndex: number | null; startedAt: number | null;
+    id: string; gameId: string; code: string; match: Match; startTeamIndex: number | null; startedAt: number | null;
     actions: unknown[]; version: number; status: 'live' | 'saving' | 'done' | 'aborted'; createdAt: number; updatedAt: number;
     devices: Device[]; savingBy: string | null; endedBy: string | null; paused?: boolean; pausedBy?: string | null; pauseReady?: string[];
     stream?: { id: string; token: string; audio: boolean; startedAt: number; seenAt: number } | null;
@@ -47,9 +48,17 @@ const uniqueCode = (lobbyCode?: unknown) => {
     return code;
 };
 // Wie das Backend: ohne Code und Schreibrechte
+const isValidActions = (actions: any) => Array.isArray(actions)
+    && actions.every(action => !!action && typeof action === 'object' && [undefined, 'server', 'local'].includes(action.clock));
+// Wie util/gameId.ts im Backend: die ID vom Handy, sonst die bisherige, bei einer Revanche ohne ID eine neue
+const resolveGameId = (raw: unknown, current?: LiveGame, next?: { actions?: unknown[]; startTeamIndex?: number | null }) => {
+    if (isGameId(raw)) return raw.toLowerCase();
+    const isRematch = !!current?.actions.length && !next?.actions?.length && next?.startTeamIndex === null;
+    return current && !isRematch ? current.gameId : crypto.randomUUID();
+};
 const toPublic = ({ code: _code, devices, stream, ...game }: LiveGame) => ({
     ...game,
-    stream: stream && stream.seenAt > Date.now() - STREAM_ALIVE_MS ? { id: stream.id, audio: stream.audio, startedAt: stream.startedAt } : null,
+    stream: stream && stream.seenAt > Date.now() - STREAM_ALIVE_MS ? { id: stream.id, audio: stream.audio, startedAt: stream.startedAt, gameId: game.gameId } : null,
     devices: devices.map(({ token: _token, ...device }) => device),
 });
 const deviceOf = (game: LiveGame, token: unknown) => typeof token === 'string' && token ? game.devices.find(device => device.token === token) : undefined;
@@ -90,13 +99,17 @@ export const devLiveServer = (): Plugin => ({
             if (req.method === 'GET' && parts[0] === 'list')
                 return send(200, { games: [...games.values()].filter(isInTicker).sort((a, b) => b.updatedAt - a.updatedAt).map(toPublic) });
 
+            // Serverzeit fuer die gemeinsame Uhr (serverClock.ts)
+            if (req.method === 'POST' && parts[0] === 'time') return send(200, { now: Date.now() });
+
             if (req.method === 'POST' && parts[0] === 'create') {
-                if (!body?.match || !Array.isArray(body.actions)) return send(400, { message: 'invalid game' });
+                if (!body?.match || !isValidActions(body.actions)) return send(400, { message: 'invalid game' });
                 const now = Date.now();
                 const device: Device = { id: randomId(), token: randomToken(), name: cleanName(body.device?.name), ...(readBinding(body.device, body.match) ?? { team: null, player: null }), joinedAt: now };
+                const gameId = resolveGameId(body.match.gameId);
                 const game: LiveGame = {
                     id: crypto.randomBytes(12).toString('hex'), code: uniqueCode(body.lobbyCode),
-                    match: body.match, startTeamIndex: body.startTeamIndex ?? null, startedAt: body.startedAt ?? null,
+                    gameId, match: { ...body.match, gameId }, startTeamIndex: body.startTeamIndex ?? null, startedAt: body.startedAt ?? null,
                     actions: body.actions, version: 0, status: 'live', createdAt: now, updatedAt: now,
                     devices: [device], savingBy: null, endedBy: null,
                 };
@@ -147,7 +160,7 @@ export const devLiveServer = (): Plugin => ({
                     if (game.status !== 'live' && game.status !== 'saving') return send(404, { message: 'not found' });
                     game.stream = { id: randomId(), token: randomToken(), audio: !!body.audio, startedAt: Date.now(), seenAt: Date.now() };
                     game.version++;
-                    return send(201, { streamId: game.stream.id, token: game.stream.token });
+                    return send(201, { streamId: game.stream.id, token: game.stream.token, gameId: game.gameId });
                 }
                 if (parts[2] === 'join') {
                     if (!stream || stream.seenAt < Date.now() - STREAM_ALIVE_MS) return send(404, { message: 'ended' });
@@ -186,14 +199,17 @@ export const devLiveServer = (): Plugin => ({
 
             if (req.method === 'POST' && parts[1] === 'sync') {
                 if (body.baseVersion !== game.version || game.status !== 'live') return send(409, { game: toPublic(game) });
-                if (!Array.isArray(body.actions)) return send(400, { message: 'invalid payload' });
+                if (!isValidActions(body.actions)) return send(400, { message: 'invalid payload' });
+                if (body.match?.team1?.players && body.match?.team2?.players) {
+                    game.gameId = resolveGameId(body.match.gameId, game, body);
+                    game.match = { ...body.match, gameId: game.gameId };
+                }
                 game.actions = body.actions;
                 if (body.startTeamIndex !== undefined) game.startTeamIndex = body.startTeamIndex;
                 if (typeof body.paused === 'boolean') game.paused = body.paused;
                 if (typeof body.pausedBy === 'string' || body.pausedBy === null) game.pausedBy = body.pausedBy;
                 if (Array.isArray(body.pauseReady)) game.pauseReady = body.pauseReady.filter((id: unknown) => typeof id === 'string').slice(0, MAX_DEVICES);
                 if (typeof body.startedAt === 'number') game.startedAt = body.startedAt;
-                if (body.match?.team1?.players && body.match?.team2?.players) game.match = body.match;
                 touch(game);
                 return send(200, { game: toPublic(game) });
             }
@@ -218,7 +234,7 @@ export const devLiveServer = (): Plugin => ({
             }
 
             if (req.method === 'POST' && parts[1] === 'claim') {
-                if (game.status !== 'live') return send(409, { game: toPublic(game) });
+                if (game.status !== 'live' && !(game.status === 'saving' && game.savingBy === me.id)) return send(409, { game: toPublic(game) });
                 Object.assign(game, { status: 'saving', savingBy: me.id });
                 touch(game);
                 return send(200, { game: toPublic(game) });

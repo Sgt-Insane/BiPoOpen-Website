@@ -3,9 +3,20 @@ import mongoose from "mongoose";
 import OpenGame from "../models/OpenGame";
 import { cardTeam, describeResult, gamePlayerNames, notify, playerProfilePath, pushEndpointOf, resultImageUrl } from "../util/notify";
 import { cleanLocation, withCleanLocation } from "../util/gameLocation";
+import { cleanGameId, isDuplicateKey, keepGameId } from "../util/gameId";
 
-const createOpenGame = (req: Request, res: Response, next: NextFunction) => {
+// Dieselbe Spiel-ID nochmal (z.B. Antwort ging verloren, erneut "Speichern"): kein zweites Spiel und kein zweiter Push.
+// Der neue Stand gilt, falls dazwischen im Knecht noch ein Wurf korrigiert wurde.
+const saveAgain = async (gameId: string, game: InstanceType<typeof OpenGame>) => {
+    const existing = await OpenGame.findOne({ gameId });
+    if (!existing) return null;
+    const { _id, ...data } = game.toObject();
+    return existing.set(data).save();
+};
+
+const createOpenGame = async (req: Request, res: Response, next: NextFunction) => {
     const { team1, team2, time, turns, endTime, referee, events, cupColors, location } = req.body;
+    const gameId = cleanGameId(req.body.gameId);
 
     const openGame = new OpenGame({
         _id: new mongoose.Types.ObjectId(),
@@ -17,8 +28,16 @@ const createOpenGame = (req: Request, res: Response, next: NextFunction) => {
         events,
         cupColors,
         location: cleanLocation(location),
+        gameId,
         turns: turns || [] // Falls noch keine Runden vorhanden sind
     });
+
+    try {
+        const saved = gameId && await saveAgain(gameId, openGame);
+        if (saved) return res.status(201).json({ openGame: saved });
+    } catch (error) {
+        return res.status(500).json({ error });
+    }
 
     openGame
         .save()
@@ -40,7 +59,11 @@ const createOpenGame = (req: Request, res: Response, next: NextFunction) => {
 
             res.status(201).json({ openGame });
         })
-        .catch((error) => res.status(500).json({ error }));
+        .catch(async (error) => {
+            // Zwei Anfragen gleichzeitig: die andere war schneller (Unique-Index)
+            const saved = gameId && isDuplicateKey(error) ? await saveAgain(gameId, openGame).catch(() => null) : null;
+            saved ? res.status(201).json({ openGame: saved }) : res.status(500).json({ error });
+        });
 };
 
 const readOpenGame = (req: Request, res: Response, next: NextFunction) => {
@@ -78,7 +101,7 @@ const updateOpenGame = (req: Request, res: Response, next: NextFunction) => {
     OpenGame.findById(openGameId)
         .then((openGame) => {
             if (openGame) {
-                openGame.set(withCleanLocation(req.body));
+                openGame.set(withCleanLocation(keepGameId(req.body, openGame.gameId)));
 
                 openGame
                     .save({ validateBeforeSave: false})

@@ -21,7 +21,10 @@ export const getDemoGames = (kind: DemoKind): Match[] =>
 
 export const addDemoGame = (kind: DemoKind, match: Match) => {
     const store = loadStore();
-    store[kind].push({ ...match, _id: `demo-${Date.now()}` });
+    // Wie das Backend: dieselbe Spiel-ID wird nicht doppelt gespeichert
+    const index = match.gameId ? store[kind].findIndex(game => game.gameId === match.gameId) : -1;
+    if (index >= 0) store[kind][index] = { ...match, _id: store[kind][index]._id };
+    else store[kind].push({ ...match, _id: `demo-${Date.now()}` });
     localStorage.setItem(DEMO_KEY, JSON.stringify(store));
 };
 

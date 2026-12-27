@@ -43,7 +43,7 @@
                     <p v-if="freeMinutes !== null && freeMinutes < 30 && !isBusy" class="rc-warning">Der Speicher reicht nur für etwa {{ freeMinutes }} Minuten.</p>
                     <p v-if="camera.inMemory.value && isBusy" class="rc-warning">Dieser Browser speichert das Video erst am Ende. Seite nicht schließen, und nur kurz aufnehmen.</p>
                     <p v-if="isBusy && camera.interruptions.value.length" class="rc-warning">Die Aufnahme wurde {{ camera.interruptions.value.length }}× unterbrochen. Lass die App im Vordergrund.</p>
-                    <p v-if="recorded.game.value && recorded.game.value.devices.length > 1" class="rc-warning">Mehrere Handys tragen ein. Für genaue Zeiten besser nur eines nutzen.</p>
+                    <p v-if="isTimingInexact" class="rc-warning">Mehrere Handys tragen ein, aber nicht alle Uhren sind mit dem Server abgeglichen. Die Wurfzeiten im Video sind dann nur ungefähr.</p>
 
                     <div class="rc-fields">
                         <label v-if="camera.cameras.value.length > 1" class="rc-field">
@@ -134,6 +134,7 @@ import { useGrayPage } from '@/components/shared/useGrayPage';
 import { isFeatureOn } from '@/util/featureFlags';
 import { getTeamName } from '../biPoKnecht/KnechtUtilFunctions';
 import { releaseWakeLock, requestWakeLock } from '../biPoKnecht/knechtScreen';
+import { getServerClock, useServerClock } from '../biPoKnecht/serverClock';
 import LiveGameCard from '../live/LiveGameCard.vue';
 import { useLiveGames } from '../live/useLiveGames';
 import { MAX_VIEWERS, useStreamBroadcast } from '../stream/useStreamBroadcast';
@@ -157,6 +158,10 @@ const videoRef = ref<HTMLVideoElement | null>(null);
 const now = ref(Date.now());
 
 let log = createRecordingLog();
+// Gemeinsame Uhr mit den Handys am Tisch. Es gilt der Abgleich beim Start: stellt sich die Uhr des Handys waehrend der
+// Aufnahme um, passt er weiter zur Startzeit des Videos.
+if (enabled) useServerClock();
+let clockAtStart = getServerClock();
 const recorded = useRecordedGame((game, seenAt) => {
     log.observe(game, seenAt);
     camera.saveData();
@@ -166,6 +171,7 @@ const camera = useCameraRecorder({
     buildData: endedAt => JSON.stringify(log.build({
         startedAt: camera.startedAt.value!,
         startEventAt: camera.startEventAt.value,
+        clock: clockAtStart.synced ? clockAtStart : getServerClock(),
         endedAt,
         video: { file: camera.file.value, mimeType: camera.mimeType.value, ...(camera.settings.value ?? { width: 0, height: 0, frameRate: 0 }) },
         camera: { label: camera.cameras.value.find(entry => entry.id === camera.cameraId.value)?.label ?? '', ...camera.controlValues.value },
@@ -188,6 +194,12 @@ const numberOf = (event: Event) => Number((event.target as HTMLInputElement | HT
 const formatNumber = (value: number) => value.toLocaleString('de-DE', { maximumFractionDigits: 1 });
 
 const isBusy = computed(() => camera.state.value !== 'idle');
+// Mehrere Handys: genau nur, wenn dieses Handy und alle eintragenden abgeglichen sind (now: regelmaessig neu pruefen)
+const isTimingInexact = computed(() => {
+    const game = recorded.game.value;
+    if (!game || game.devices.length < 2 || !now.value) return false;
+    return !getServerClock().synced || game.actions.some(action => action.clock !== 'server');
+});
 const isGameOver = computed(() => recorded.game.value?.status === 'done' || recorded.game.value?.status === 'aborted');
 const canStart = computed(() => !!camera.stream.value && !!recorded.game.value && !isGameOver.value);
 
@@ -244,6 +256,7 @@ const pad = (value: number) => String(value).padStart(2, '0');
 const start = () => {
     // Neue Aufnahme, neues Protokoll: was schon eingetragen ist, war nicht im Video
     log = createRecordingLog();
+    clockAtStart = getServerClock();
     if (recorded.game.value) log.observe(recorded.game.value, Date.now());
     const date = new Date();
     camera.start(`bipo-${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`);

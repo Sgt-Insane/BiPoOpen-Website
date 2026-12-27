@@ -11,7 +11,8 @@ export const RTC_CONFIG: RTCConfiguration = { iceServers: [{ urls: ['stun:stun.c
 const WAIT_MS = 7000;
 const TIMEOUT = { timeout: WAIT_MS + 10000 };
 
-export type StreamKey = { gameId: string; token: string };
+// liveId: Live-Spiel. Welches Spiel gerade gestreamt wird, steht als stream.gameId im Live-Spiel.
+export type StreamKey = { liveId: string; token: string };
 // ended: kein Stream oder laufendes Spiel (mehr), full: zu viele Zuschauer
 export class StreamError extends Error {
     constructor(public reason: 'ended' | 'full' | 'network') { super(reason); }
@@ -27,19 +28,19 @@ const post = async (path: string, body: unknown, config?: { timeout: number }) =
 };
 
 // ─── Kamera-Handy ───
-export const startStream = async (gameId: string, audio: boolean): Promise<StreamKey> =>
-    ({ gameId, token: (await post(`${gameId}/stream/start`, { audio })).token });
-export const stopStream = (key: StreamKey) => post(`${key.gameId}/stream/stop`, { token: key.token }).catch(() => {});
+export const startStream = async (liveId: string, audio: boolean): Promise<StreamKey> =>
+    ({ liveId, token: (await post(`${liveId}/stream/start`, { audio })).token });
+export const stopStream = (key: StreamKey) => post(`${key.liveId}/stream/stop`, { token: key.token }).catch(() => {});
 export const pollViewers = async (key: StreamKey): Promise<{ id: string; offer: string }[]> =>
-    (await post(`${key.gameId}/stream/poll`, { token: key.token, wait: WAIT_MS }, TIMEOUT)).viewers;
+    (await post(`${key.liveId}/stream/poll`, { token: key.token, wait: WAIT_MS }, TIMEOUT)).viewers;
 export const answerViewer = (key: StreamKey, viewerId: string, answer: string | null) =>
-    post(`${key.gameId}/stream/answer`, { token: key.token, viewerId, answer });
+    post(`${key.liveId}/stream/answer`, { token: key.token, viewerId, answer });
 
 // ─── Zuschauer ───
-export const joinStream = async (gameId: string, offer: string): Promise<string> =>
-    (await post(`${gameId}/stream/join`, { offer })).viewerId;
-export const waitForAnswer = async (gameId: string, viewerId: string): Promise<string | null> =>
-    (await post(`${gameId}/stream/answered`, { viewerId, wait: WAIT_MS }, TIMEOUT)).answer;
+export const joinStream = async (liveId: string, offer: string): Promise<string> =>
+    (await post(`${liveId}/stream/join`, { offer })).viewerId;
+export const waitForAnswer = async (liveId: string, viewerId: string): Promise<string | null> =>
+    (await post(`${liveId}/stream/answered`, { viewerId, wait: WAIT_MS }, TIMEOUT)).answer;
 
 // Alle Verbindungswege sammeln und dann in einem Stueck verschicken (statt einzeln nachzureichen)
 const GATHER_MS = 2500;

@@ -56,6 +56,8 @@ declare global {
         cupColors?: string[];
         // Wo gespielt wurde. Fehlt bei Altdaten, null = beim Bearbeiten entfernt
         location?: GameLocation | null;
+        // BiPo Knecht: eindeutige Spiel-ID, gleich im Live-Spiel, im Livestream und in der Videoaufnahme (util/gameId.ts)
+        gameId?: string;
     };
 
     type GameLocation = {
