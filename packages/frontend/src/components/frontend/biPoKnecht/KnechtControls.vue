@@ -5,7 +5,7 @@
             <KnechtIcon name="reRack" /> <span>Re-Rack <small>({{ reRacksLeft }} übrig)</small></span>
         </button>
 
-        <!-- Nach einem Nullwurf: "Ball zurueck?". Der Platz bleibt immer frei, damit die Becher nicht verrutschen (leer = Tisch) -->
+        <!-- Nach einem Nullwurf: "Ball zurueck?". Liegt in der Zeile des Hinweises, die Becher verrutschen nicht -->
         <div v-if="catchSlot" class="kn-catch-slot">
             <KnechtCatch v-if="catchTeam !== null" :game="game" :team="catchTeam" @catch="$emit('catch', $event)" />
         </div>
@@ -42,6 +42,8 @@ const reRacksLeft = computed(() => props.game.state.value.reRacksLeft[props.game
     /* So hoch wie ein Knopf, die Gesichter ragen 2 px in den Abstand: die Becher brauchen auf niedrigen Handys jeden Pixel */
     height: 40px;
 }
+/* Leer: Re-Rack steht allein in der Zeile */
+.kn-catch-slot:empty{ display: none; }
 /* Darf breiter sein als die Knoepfe (4 Spieler), bleibt aber im Tisch */
 .kn-catch-slot > *{
     flex: none;

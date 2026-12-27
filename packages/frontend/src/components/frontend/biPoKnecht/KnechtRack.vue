@@ -474,7 +474,7 @@ onBeforeUnmount(() => {
     display: flex;
     align-items: center;
     justify-content: center;
-    flex: 0 0 18%;
+    flex: 0 0 14%;
     margin: 6px;
     border: 1.5px dashed rgba(31, 35, 40, .18);
     border-radius: 14px;
@@ -512,8 +512,9 @@ onBeforeUnmount(() => {
 
 /* ─── Becher (Draufsicht: farbiger Rand, heller Boden) ─── */
 .kn-pyramid{
-    /* Hochkant bleibt neben Airball-Zone (18 %) und Hinweis samt Knoepfen (150 px) der Rest fuer das Dreieck (3,7 Becher hoch) */
-    --kn-cup: min(18cqw, max(9cqh, (82cqh - 170px) / 3.7));
+    /* Hochkant bleibt neben Airball-Zone (14 %) und der Zeile fuer Hinweis oder Knopf (80 px mit Abstaenden) der Rest fuer das
+       Dreieck (3,7 Becher hoch). 19 % der Breite lassen seitlich Tisch frei. */
+    --kn-cup: min(19cqw, max(9cqh, (86cqh - 80px) / 3.7));
     display: flex;
     flex-direction: column-reverse;
     align-items: center;
@@ -701,6 +702,19 @@ onBeforeUnmount(() => {
     min-height: 0;
     padding: 8px 10px 10px;
 }
+/* Hochkant teilen sich Hinweis, "Ball zurueck?" und Re-Rack eine Zeile: mehr Platz fuer die Becher, und nichts verrutscht */
+.kn-rack--target.kn-rack--up .kn-front,
+.kn-rack--target.kn-rack--down .kn-front{
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    flex-basis: 56px;
+    padding: 4px 10px 8px;
+}
+.kn-rack--target.kn-rack--up .kn-front > *,
+.kn-rack--target.kn-rack--down .kn-front > *{ grid-area: 1 / 1; }
+.kn-rack--up .kn-front:has(.kn-control-rerack, .kn-catch-slot > *) .kn-zone-label-miss,
+.kn-rack--down .kn-front:has(.kn-control-rerack, .kn-catch-slot > *) .kn-zone-label-miss{ visibility: hidden; }
 /* Schiri: hier steht nur der Hinweis (Nullwurf / Bouncer-Schritte), die Knoepfe liegen beim werfenden Team */
 .kn-rack--left .kn-front,
 .kn-rack--right .kn-front{
