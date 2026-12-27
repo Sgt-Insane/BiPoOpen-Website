@@ -81,8 +81,7 @@ const getCompetitionSides = async (tx: Tx, input: GameUpdate, stageId: string, g
     });
 };
 
-const getLocationId = async (tx: Tx, location: LocationInput | null | undefined) => {
-    if (!location) return null;
+const findLocationId = async (tx: Tx, location: LocationInput) => {
     if (!location.approx) {
         const place = findPlace(location, await tx.location.findMany({ where: { isFixed: true } }));
         if (place) return place.id;
@@ -92,6 +91,14 @@ const getLocationId = async (tx: Tx, location: LocationInput | null | undefined)
     const sameName = await tx.location.findMany({ where: { name, approx, isFixed: false, ...approx ? { address } : {} } });
     const existing = sameName.find(other => approx || getDistance(location, other) <= SAME_PLACE_METERS);
     return (existing ?? await tx.location.create({ data: location })).id;
+};
+
+// Am Ort des Turniers bleibt das Feld leer: Zieht das Turnier um, ziehen seine Spiele mit
+const getLocationId = async (tx: Tx, { location, stageId }: GameUpdate) => {
+    if (!location) return null;
+    const id = await findLocationId(tx, location);
+    const stage = stageId ? await tx.stage.findUnique({ where: { id: stageId }, select: { competition: { select: { locationId: true } } } }) : null;
+    return stage?.competition.locationId === id ? null : id;
 };
 
 const checkEvents = (events: Pick<GameEvent, 'side' | 'position'>[], sides: SideRow[]) => {
@@ -114,7 +121,7 @@ const prepare = async (tx: Tx, input: GameUpdate, gameId: string, viewer: Viewer
             matchupId: input.matchupId ?? null,
             playedAt: input.playedAt,
             endedAt: input.endedAt ?? null,
-            locationId: await getLocationId(tx, input.location),
+            locationId: await getLocationId(tx, input),
             refereeId: referee?.id ?? null,
             refereeName: referee ? null : input.referee || null,
             cupColors: input.cupColors,

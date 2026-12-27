@@ -58,6 +58,7 @@ const competitionFields = z.object({
     division: z.number().nullable(),
     date: z.date().nullable(),
     isRanked: z.boolean(),
+    locationId: z.uuid().nullable(),        // Turnier: Spiele ohne eigenen Ort finden hier statt
 });
 
 export const competitionSchema = z.discriminatedUnion('type', [
@@ -91,6 +92,7 @@ export const teamInputSchema = z.object({
 const createFields = z.object({
     name: nameSchema,
     date: z.iso.date().nullish(),
+    locationId: z.uuid().nullish(),
     isRanked: z.boolean().optional(),
     teamIds: z.array(z.uuid()).max(200).optional(),     // Teams uebernehmen, z.B. aus der letzten Saison
 });
@@ -105,6 +107,7 @@ export const competitionCreateSchema = z.discriminatedUnion('type', [
 export const competitionUpdateSchema = z.object({
     name: nameSchema.optional(),
     date: z.iso.date().nullish(),
+    locationId: z.uuid().nullish(),
     isRanked: z.boolean().optional(),
     settings: z.union([tournamentSettingsSchema, leagueSettingsSchema]).optional(),
 });

@@ -12,6 +12,9 @@ const TYPES: { value: CompetitionType; label: string }[] = [{ value: 'tournament
 const type = ref<CompetitionType>('tournament');
 const name = ref('');
 const date = ref('');
+const locationId = ref('');
+const { data: allPlaces } = usePlaces();
+const places = computed(() => allPlaces.value.filter(({ isFixed }) => isFixed));
 const division = ref(1);
 const isRanked = ref(true);
 const hasFinalFour = ref(true);
@@ -50,7 +53,7 @@ const save = async () => {
         const teamIds = [...new Set(details.flatMap(({ teams }) => teams.filter(team => !team.withdrawn).map(({ id }) => id)))];
         const fields = { name: name.value, isRanked: isRanked.value, teamIds };
         const input: CompetitionCreate = type.value === 'tournament'
-            ? { ...fields, type: 'tournament', date: date.value || null, settings: { groupCount: 4, advancingTeamsPerGroup: 2, trackPlayerShots: true, hasScores: true } }
+            ? { ...fields, type: 'tournament', date: date.value || null, locationId: locationId.value || null, settings: { groupCount: 4, advancingTeamsPerGroup: 2, trackPlayerShots: true, hasScores: true } }
             : type.value === 'league'
                 ? { ...fields, type: 'league', season: season.value, division: division.value, settings: { finalFourSeeds: hasFinalFour.value ? 4 : 0, highlightTopSlots: 4, promotionSlots: 0, relegationSlots: 0 } }
                 : { ...fields, type: 'cup', season: season.value };
@@ -77,6 +80,9 @@ const save = async () => {
             </div>
             <label class="bp-field"><span class="bp-label">Name</span><input v-model="name" class="bp-input" required maxlength="80" placeholder="z. B. Weck BiPo Open 2027"></label>
             <label v-if="type === 'tournament'" class="bp-field"><span class="bp-label">Datum</span><input v-model="date" type="date" class="bp-input"></label>
+            <label v-if="type === 'tournament'" class="bp-field"><span class="bp-label">Ort</span>
+                <select v-model="locationId" class="bp-input"><option value="">Kein Ort</option><option v-for="place in places" :key="place.id" :value="place.id">{{ place.name }}</option></select>
+            </label>
             <label v-if="type === 'league'" class="check"><input v-model="hasFinalFour" type="checkbox"> Final Four am Ende der Saison</label>
             <label class="check"><input v-model="isRanked" type="checkbox"> Zählt für Elo, Profile und Rekorde</label>
             <div class="bp-field">

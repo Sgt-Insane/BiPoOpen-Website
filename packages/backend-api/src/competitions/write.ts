@@ -9,6 +9,10 @@ import { lockCompetition, withProgress } from './progress';
 
 type Tx = Prisma.TransactionClient;
 
+const checkLocation = async (tx: Tx, id: string | null | undefined) => {
+    if (id && !await tx.location.findUnique({ where: { id } })) throw new ApiError(400, 'Diesen Ort gibt es nicht');
+};
+
 const requireCompetition = async (tx: Tx, id: string) => {
     if (!await tx.competition.findUnique({ where: { id }, select: { id: true } })) throw new ApiError(404, 'Diesen Wettbewerb gibt es nicht');
     return lockCompetition(tx, id);
@@ -41,10 +45,12 @@ export const createCompetition = (db: Db, input: CompetitionCreate) => db.$trans
     const teamIds = [...new Set(input.teamIds)];
     if (await tx.team.count({ where: { id: { in: teamIds } } }) !== teamIds.length) throw new ApiError(400, 'Ein Team gibt es nicht');
 
+    await checkLocation(tx, input.locationId);
     const { id } = await tx.competition.create({
         data: {
             type: input.type, name: input.name, slug, season, division, isRanked: input.isRanked ?? true,
             date: input.date ? new Date(input.date) : null,
+            locationId: input.locationId,
             settings: input.type === 'cup' ? {} : input.settings,
             teams: { create: teamIds.map(teamId => ({ teamId })) },
         },
@@ -73,9 +79,10 @@ export const updateCompetition = (db: Db, id: string, input: CompetitionUpdate) 
             throw new ApiError(409, 'Gruppen und K.o.-Runde stehen schon fest');
         settings = parsed.data;
     }
+    await checkLocation(tx, input.locationId);
     await tx.competition.update({
         where: { id },
-        data: { name: input.name, isRanked: input.isRanked, settings, date: input.date === undefined ? undefined : input.date && new Date(input.date) },
+        data: { name: input.name, isRanked: input.isRanked, locationId: input.locationId, settings, date: input.date === undefined ? undefined : input.date && new Date(input.date) },
     });
     return competition.slug;
 });

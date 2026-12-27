@@ -105,9 +105,11 @@ model Competition {
   date     DateTime?       @db.Date // Turniertag, gilt fuer Spiele ohne eigene Uhrzeit
   isRanked Boolean         @default(true) @map("is_ranked") // zaehlt fuer Profile, Elo und Rekorde
   settings Json // Schema je Art in packages/shared/src/competition.ts
+  locationId String? @map("location_id") @db.Uuid // Turnier: Spiele ohne eigenen Ort finden hier statt
 
-  teams  CompetitionTeam[]
-  stages Stage[]
+  location Location?         @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  teams    CompetitionTeam[]
+  stages   Stage[]
 
   @@unique([type, season, division])
   @@map("competitions")
@@ -305,7 +307,8 @@ model Location {
   isFixed Boolean @default(false) @map("is_fixed") // bekannter Ort: Spiele im Umkreis bekommen seinen Namen
   radius  Int? // Umkreis in Metern, nur bei festen Orten
 
-  games Game[]
+  games        Game[]
+  competitions Competition[]
 
   @@map("locations")
 }

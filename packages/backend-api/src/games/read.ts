@@ -5,7 +5,7 @@ import { playerSelect } from '../players/service';
 import type { Stats, StatsData } from '../stats/store';
 
 const gameInclude = {
-    stage: { include: { competition: { include: { teams: { where: { logoId: { not: null } } } } } } },
+    stage: { include: { competition: { include: { location: true, teams: { where: { logoId: { not: null } } } } } } },
     location: true,
     referee: true,
     sides: { orderBy: { side: 'asc' }, include: { team: true, players: { orderBy: { position: 'asc' }, include: { player: { select: playerSelect } } } } },
@@ -17,6 +17,7 @@ type GameRow = Prisma.GameGetPayload<{ include: typeof gameInclude }>;
 
 const toGame = (row: GameRow, gameElo: StatsData['gameElo']): Game => {
     const competition = row.stage?.competition;
+    const location = row.location ?? competition?.location ?? null;
     const [side1, side2] = row.sides.map(({ team, score, players }) => ({
         team: team && {
             id: team.id, name: team.name, shortName: team.shortName,
@@ -35,10 +36,7 @@ const toGame = (row: GameRow, gameElo: StatsData['gameElo']): Game => {
         matchupId: row.matchupId,
         playedAt: row.playedAt,
         endedAt: row.endedAt,
-        location: row.location && {
-            id: row.location.id, name: row.location.name, address: row.location.address,
-            lat: row.location.lat, lng: row.location.lng, approx: row.location.approx,
-        },
+        location: location && { id: location.id, name: location.name, address: location.address, lat: location.lat, lng: location.lng, approx: location.approx },
         referee: row.referee?.name ?? row.refereeName,
         cupColors: row.cupColors,
         sides: [side1, side2],
@@ -56,7 +54,7 @@ export const listGames = async (db: Db, stats: Stats, { limit = 50, offset = 0, 
     if (query.onlyRanked) conditions.push(Prisma.sql`c.is_ranked IS DISTINCT FROM false`);
     if (query.competitionId) conditions.push(Prisma.sql`c.id = ${query.competitionId}::uuid`);
     if (query.playerId) conditions.push(Prisma.sql`EXISTS (SELECT 1 FROM game_players p WHERE p.game_id = g.id AND p.player_id = ${query.playerId}::uuid)`);
-    if (query.locationId) conditions.push(Prisma.sql`g.location_id = ${query.locationId}::uuid`);
+    if (query.locationId) conditions.push(Prisma.sql`COALESCE(g.location_id, c.location_id) = ${query.locationId}::uuid`);
     if (query.search) {
         const pattern = `%${query.search.replace(/[\\%_]/g, '\\$&')}%`;
         conditions.push(Prisma.sql`(EXISTS (SELECT 1 FROM game_players gp JOIN players p ON p.id = gp.player_id WHERE gp.game_id = g.id AND p.name ILIKE ${pattern})

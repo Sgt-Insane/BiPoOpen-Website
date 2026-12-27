@@ -196,6 +196,7 @@ export const transform = (data: LegacyData): Rows => {
             slug: toSlug(tournament.name),
             date: date ? new Date(date) : null,
             isRanked: !!date,
+            locationId: BIPO_OPEN.test(tournament.name) ? stableId('location', BIPO_OPEN_PLACE) : null,
             settings: tournamentSettingsSchema.parse({
                 groupCount: Number(tournament.settings.fixedGroupAmmount),
                 advancingTeamsPerGroup: Number(tournament.settings.advancingTeamsPerGroup),
@@ -204,7 +205,6 @@ export const transform = (data: LegacyData): Rows => {
             }),
         });
 
-        const locationId = BIPO_OPEN.test(tournament.name) ? stableId('location', BIPO_OPEN_PLACE) : null;
         const teams = new Map(tournament.teams.map(team => [team._id, { id: getTeam(team.name, team.players), players: team.players }]));
         for (const { id } of teams.values()) rows.competitionTeams.push({ competitionId, teamId: id });
 
@@ -214,7 +214,7 @@ export const transform = (data: LegacyData): Rows => {
             const { result } = match;
             if (!result) return;
             const gameId = stableId('game', match._id);
-            rows.games.push({ id: gameId, stageId, matchupId, playedAt: toDate(match.time), locationId, cupColors: [] });
+            rows.games.push({ id: gameId, stageId, matchupId, playedAt: toDate(match.time), cupColors: [] });
             const scores = [
                 { total: result.team1Score, players: [result.team1Player1Score, result.team1Player2Score] },
                 { total: result.team2Score, players: [result.team2Player1Score, result.team2Player2Score] },

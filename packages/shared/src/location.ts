@@ -31,6 +31,20 @@ export const locationSchema = z.object({
 
 export type LocationInput = z.infer<typeof locationInputSchema>;
 
+// ─── Verwalten ───
+
+// isFixed: bekannter Ort. Spiele im Umkreis bekommen seinen Namen, auch die schon eingetragenen
+export const placeInputSchema = z.object({
+    name: z.string().trim().min(1).max(80),
+    address: z.string().trim().max(160).nullish(),
+    lat: z.number().min(-90).max(90),
+    lng: z.number().min(-180).max(180),
+    isFixed: z.boolean(),
+    radius: z.number().int().min(10).max(1000).nullish(),
+});
+export type PlaceInput = z.infer<typeof placeInputSchema>;
+export const placeMergeSchema = z.object({ intoPlaceId: z.uuid() });
+
 // Genaue Orte mit gleichem Namen, die naeher beieinander liegen, sind derselbe Ort: GPS schwankt im Haus um einige Meter
 export const SAME_PLACE_METERS = 40;
 

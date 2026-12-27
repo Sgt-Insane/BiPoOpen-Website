@@ -297,3 +297,53 @@ describe('Shots', () => {
         expect((await guest.shots({ id: gameId }).patch({ isDrunk: true })).status).toBe(404);
     });
 });
+
+describe('Orte verwalten', () => {
+    const place = { name: 'Neue Bude', address: 'Weg 1', lat: 40, lng: 5, isFixed: true, radius: 80 };
+    const playAt = (name: string, lat: number, playedAt = new Date()) => ok(guest.games.post({
+        playedAt, cupColors: [], location: { name, address: null, lat, lng: 5, approx: false },
+        sides: [{ score: 10, players: [{ name: 'Platz Eins', score: 10 }] }, { score: 4, players: [{ name: 'Platz Zwei', score: 4 }] }],
+    }));
+    const getPlace = async (name: string) => (await ok(guest.places.get())).find(entry => entry.name === name);
+
+    it('nimmt Spiele im Umkreis auf, auch schon eingetragene', async () => {
+        expect((await guest.manage.places.post(place)).status).toBe(401);
+        await playAt('Weg 1', 40.0003);
+        await playAt('Fern', 41);
+        const { id } = await ok(admin.manage.places.post(place));
+        await playAt('Weg 3', 40.0004);
+        expect(await getPlace('Neue Bude')).toMatchObject({ id, games: 2, isFixed: true, radius: 80 });
+        expect(await getPlace('Weg 1')).toBeUndefined();
+        await expect(ok(admin.manage.places.post({ ...place, name: 'neue bude', lat: 10 }))).rejects.toThrow('409');
+    });
+    it('benennt um, fuehrt zusammen und loescht nur unbenutzte Orte', async () => {
+        const [bude, far] = [(await getPlace('Neue Bude'))!, (await getPlace('Fern'))!];
+        await ok(admin.manage.places({ id: bude.id }).put({ ...place, name: 'Alte Bude' }));
+        await expect(ok(admin.manage.places({ id: bude.id }).delete())).rejects.toThrow('409');
+        await ok(admin.manage.places({ id: far.id }).merge.post({ intoPlaceId: bude.id }));
+        expect(await getPlace('Alte Bude')).toMatchObject({ games: 3 });
+        expect(await getPlace('Fern')).toBeUndefined();
+        const { id } = await ok(admin.manage.places.post({ ...place, name: 'Leer', lat: 20 }));
+        await ok(admin.manage.places({ id }).delete());
+        expect(await getPlace('Leer')).toBeUndefined();
+    });
+    it('gibt Turnierspielen den Ort des Turniers', async () => {
+        const { id } = (await getPlace('Alte Bude'))!;
+        let detail = await createTournament('Orts Open', ['O', 'P', 'Q', 'R']);
+        const manage = admin.manage.competitions({ id: detail.competition.id });
+        await expect(ok(manage.patch({ locationId: crypto.randomUUID() }))).rejects.toThrow('400');
+        await ok(manage.patch({ locationId: id }));
+        detail = await ok(manage.groups.put({ groups: [['O', 'P'], ['Q', 'R']].map(names => names.map(name => getTeam(detail, name).id)), advancingTeamsPerGroup: 2 }));
+        const game = await play(detail, 'Gruppe A', 'O', 'P');
+        expect(game.location).toMatchObject({ id, name: 'Alte Bude' });
+        expect((await getPlace('Alte Bude'))!.games).toBe(4);
+        expect((await ok(guest.games.get({ query: { locationId: id } }))).total).toBe(4);
+        // Beim Bearbeiten bleibt der Ort am Turnier haengen
+        const { name, address, lat, lng } = game.location!;
+        await ok(admin.games({ id: game.id }).put({
+            stageId: game.stage!.id, matchupId: game.matchupId, playedAt: game.playedAt, cupColors: [], location: { name, address, lat, lng, approx: false },
+            sides: game.sides.map(({ team, players }, index) => ({ teamId: team!.id, score: index ? 6 : 10, players: players.map(() => ({ name: '', score: null })) })) as GameCreate['sides'],
+        }));
+        expect((await db.game.findUniqueOrThrow({ where: { id: game.id } })).locationId).toBeNull();
+    });
+});

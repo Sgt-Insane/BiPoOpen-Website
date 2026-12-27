@@ -9,6 +9,7 @@ export const permissionSchema = z.enum([
     'player.image',         // Profilbilder aendern
     'player.manage',        // Spieler umbenennen und zusammenfuehren
     'competition.manage',   // Turniere, Ligen und Pokale verwalten, Turnierergebnisse eintragen
+    'place.manage',         // Orte anlegen, umbenennen und zusammenfuehren
 ]);
 export type Permission = z.infer<typeof permissionSchema>;
 
