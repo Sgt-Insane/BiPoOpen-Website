@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PUSH_SETTINGS_PATH } from '@bipo/shared';
+import { LOBBY_PATH, PROFILE_PATH, PUSH_SETTINGS_PATH } from '@bipo/shared';
 import logoDark from '../assets/logo-dark.svg';
 
 const route = useRoute();
@@ -8,6 +8,8 @@ const { isDark, toggleColorScheme } = useColorScheme();
 const { canInstall, install } = usePwaInstall();
 const { isWinter } = useWinter();
 const { status: pushStatus } = usePush();
+const { name: profileName, player } = useProfile();
+const { storedCode } = useLobby();
 </script>
 
 <template>
@@ -31,6 +33,10 @@ const { status: pushStatus } = usePush();
             <button type="button" class="bp-round-btn" :aria-label="isDark ? 'Helles Design' : 'Dunkles Design'" @click="toggleColorScheme"><i class="pi" :class="isDark ? 'pi-sun' : 'pi-moon'" /></button>
             <NuxtLink :to="PUSH_SETTINGS_PATH" class="bp-round-btn" aria-label="Benachrichtigungen"><BellIcon :isFilled="pushStatus === 'active'" /></NuxtLink>
             <button type="button" class="bp-round-btn" aria-label="Spieler suchen" @click="isSearchOpen = true"><i class="pi pi-search" /></button>
+            <NuxtLink :to="storedCode ? `${LOBBY_PATH}/${storedCode}` : PROFILE_PATH" class="bp-round-btn profile" :aria-label="storedCode ? 'Zurück in die Lobby' : profileName ? `Profil von ${profileName}` : 'Profil'">
+                <PlayerAvatar v-if="profileName" :name="profileName" :imageId="player?.imageId" /><i v-else class="pi pi-user" />
+                <span v-if="storedCode" class="dot" />
+            </NuxtLink>
         </div>
         <LazyWinterLights v-if="isWinter" />
     </header>
@@ -137,6 +143,23 @@ const { status: pushStatus } = usePush();
     flex-shrink: 0;
     align-items: center;
     gap: 8px;
+}
+.profile{
+    --avatar-size: 100%;
+    position: relative;
+}
+.profile .PlayerAvatar{
+    font-size: 13px;
+}
+.dot{
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 11px;
+    height: 11px;
+    border: 2px solid var(--bp-surface);
+    border-radius: 50%;
+    background: var(--main-color);
 }
 
 /* App-Button nur als Symbol, wo der Platz fuer die Beschriftung fehlt */

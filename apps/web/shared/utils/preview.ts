@@ -23,6 +23,9 @@ export const PREVIEW_ICONS = {
     trophy: [{ d: 'M7 3h10v6.5a5 5 0 0 1-10 0z', soft: true }, { d: 'M7 5H3.5c0 3.5 1.3 5.2 4 5.5M17 5h3.5c0 3.5-1.3 5.2-4 5.5M12 14.5V18M7.5 21h9M9 21c0-1.8 1-3 3-3s3 1.2 3 3' }],
     // Becher mit Ball
     cup: [{ d: 'M5 9.5h14l-1.7 10.7a1.5 1.5 0 0 1-1.5 1.3H8.2a1.5 1.5 0 0 1-1.5-1.3z', soft: true }, { d: 'M3.8 9.5h16.4M6 14h12' }, { cx: 13, cy: 4.7, r: 2.6, fill: true }],
+    // Zwei Handys stossen an
+    phones: [{ d: 'M11.2 8.6l-5-2.3a1 1 0 0 0-1.3.5l-4 8.8a1 1 0 0 0 .5 1.3l5 2.3a1 1 0 0 0 1.3-.5l4-8.8a1 1 0 0 0-.5-1.3z', soft: true }, { d: 'M12.8 8.6l5-2.3a1 1 0 0 1 1.3.5l4 8.8a1 1 0 0 1-.5 1.3l-5 2.3a1 1 0 0 1-1.3-.5l-4-8.8a1 1 0 0 1 .5-1.3z', soft: true }, { d: 'M12 2v2.6M8.8 2.8l.9 2M15.2 2.8l-.9 2' }],
+    profile: [{ cx: 12, cy: 8, r: 4.5, soft: true }, { d: 'M3.5 21c.6-4.3 4-7 8.5-7s7.9 2.7 8.5 7z', soft: true }],
     calendar: [{ d: 'M3.5 5h17v15.5h-17z', soft: true }, { d: 'M3.5 10h17M8 2.5V6.5M16 2.5V6.5M8.5 15.2l2.5 2.3 4.5-4.5' }],
 } satisfies Record<string, Shape[]>;
 export type PreviewIcon = keyof typeof PREVIEW_ICONS;

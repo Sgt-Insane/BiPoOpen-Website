@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Competition, CompetitionDetail } from '@bipo/shared';
+import { LOBBY_PATH, type Competition, type CompetitionDetail } from '@bipo/shared';
 
 type Mode = 'open' | 'league' | 'cup';
 type OpenPairing = { id: string; stage: Stage; matchup: Matchup; names: [string, string]; wins: [number, number] };
@@ -7,6 +7,7 @@ type OpenPairing = { id: string; stage: Stage; matchup: Matchup; names: [string,
 const { isAddGameOpen, shownCompetition } = useSheets();
 const api = useApi();
 const { run } = useAction();
+const { storedCode } = useLobby();
 
 const mode = ref<Mode>('open');
 const divisionId = ref('');
@@ -68,12 +69,23 @@ const entry = computed((): GameEntry => {
 });
 // Ist eine gewaehlt, macht die Liste Platz fuer das Ergebnis
 const shownPairings = computed(() => cup.value?.pairings.filter(({ id }) => !pairingId.value || id === pairingId.value) ?? []);
+
+// Beim Antippen gleich nach dem Bewegungssensor fragen, auf dem iPhone geht das nur so
+const goToLobby = (path: string) => {
+    void requestBumpPermission();
+    isAddGameOpen.value = false;
+    return navigateTo(path);
+};
 const isWaiting = computed(() => (mode.value === 'league' && !entry.value.detail) || (mode.value === 'cup' && !entry.value.matchup));
 </script>
 
 <template>
     <GameEntrySheet v-model:visible="isAddGameOpen" :entry="entry" :isWaiting="isWaiting" @saved="refreshNuxtData()">
         <template #top>
+            <div class="phones">
+                <button v-if="storedCode" type="button" class="bp-btn bp-btn--wide" @click="goToLobby(`${LOBBY_PATH}/${storedCode}`)"><i class="pi pi-arrow-right" />Zurück in die Lobby {{ storedCode }}</button>
+                <button type="button" class="bp-btn bp-btn--wide" @click="goToLobby(`${LOBBY_PATH}?neu`)"><i class="pi pi-mobile" />Live mit mehreren Handys spielen</button>
+            </div>
             <SegmentTabs v-model="mode" :options="MODES" label="Spielart" />
             <p v-if="mode !== 'open' && !isLoaded" class="bp-empty">Wird geladen …</p>
             <SegmentTabs v-else-if="mode === 'league' && divisions.length > 1" v-model="divisionId" :options="divisionTabs" label="Liga" />
@@ -93,6 +105,11 @@ const isWaiting = computed(() => (mode.value === 'league' && !entry.value.detail
 </template>
 
 <style scoped>
+.phones{
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
 .pairings{
     display: flex;
     flex-direction: column;

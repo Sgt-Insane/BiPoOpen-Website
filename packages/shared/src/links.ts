@@ -16,3 +16,9 @@ export const getStagePath = ({ type, slug, season, division }: Pick<Competition,
     return `${getTournamentPath(slug)}/${group ? `Gruppenphase?gruppe=${group}` : 'K.o.Phase'}`;
 };
 export const getLivePath = (id: string) => `/Live/${id}`;
+
+export const LOBBY_PATH = '/Mitspielen';
+export const PROFILE_PATH = '/Profil';
+// Einem laufenden Spiel beitreten. Ohne Seite fragt der Knecht, wofuer das Handy eintraegt
+export const getKnechtJoinPath = ({ code, side, position }: { code: string; side?: number | null; position?: number | null }) =>
+    `/Knecht/?${new URLSearchParams({ join: code, ...side != null && { side: String(side) }, ...position != null && { position: String(position) } })}`;
