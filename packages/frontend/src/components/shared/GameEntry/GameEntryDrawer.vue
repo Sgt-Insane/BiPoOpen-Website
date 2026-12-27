@@ -163,6 +163,7 @@ import { ELO_START, getEloDeltas } from '@/components/frontend/worldRanking/eloR
 import { getPlayerForLeagueTeam } from '@/components/frontend/league/LeaguePlayersData';
 import { formatHits } from '@/util/formatHits';
 import GameEntryPlayerSearch from './GameEntryPlayerSearch.vue';
+import { rememberPlayers } from '@/components/shared/recentPlayers';
 import GameEntryScorePicker from './GameEntryScorePicker.vue';
 import LocationField from './LocationField.vue';
 import { createEmptySides, getScoreChances, getSideName, getSideScore, isHalfOpen, isImpossibleScore, type GameEntrySide } from './gameEntry';
@@ -379,8 +380,18 @@ const onSave = () => {
     const result: GameEntrySide[] = JSON.parse(JSON.stringify(filledSides.value));
     const [name1, name2] = result.map(getSideName);
     const playerNames = allNames.value.map(name => getPlayerForLeagueTeam(name) ?? name);
-    runAction(async () => props.save(result, await takeLocation()), `${name1} ${totalsLabel.value} ${name2}`, 'Spiel nicht gespeichert', () => takePushHint(playerNames));
+    const saveGame = async () => {
+        const success = await props.save(result, await takeLocation());
+        if (success !== false) rememberNames();
+        return success;
+    };
+    runAction(saveGame, `${name1} ${totalsLabel.value} ${name2}`, 'Spiel nicht gespeichert', () => takePushHint(playerNames));
 }
+
+// Fuer die Vorschlaege beim naechsten Spiel (nur neue Spiele, nicht beim Bearbeiten alter). Liga/Pokal: Spieler hinter dem Team
+const rememberNames = () => {
+    if (props.eloPreview) rememberPlayers(allNames.value.map(name => getPlayerForLeagueTeam(name) ?? name));
+};
 
 // Einmalig nach dem ersten selbst eingetragenen Spiel (nur neue Spiele, wie eloPreview): Push anbieten.
 // Die Seite folgt nach dem Aktivieren den Spielern dieses Spiels.
@@ -423,6 +434,7 @@ const onLaunch = async () => {
     loading.value = true;
     const place = await takeLocation().finally(() => { loading.value = false; });
     visible.value = false;
+    rememberNames();
     props.launch(result, place);
 }
 </script>

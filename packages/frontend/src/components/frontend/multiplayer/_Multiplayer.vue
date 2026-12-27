@@ -91,6 +91,7 @@ import { pendingBumpPermission, useBump } from './useBump';
 import { useMultiplayerSession } from './useMultiplayerSession';
 import { buildOpenMatch, getGameOptions, type MpGameKind, type MpGameOption } from './multiplayerGameOptions';
 import { mpApi } from './multiplayerApi';
+import { rememberPlayers } from '@/components/shared/recentPlayers';
 import { MAX_PLAYERS_PER_TEAM, MpError, allReady, getTeamPlayers, isGameCode, unready, type MpSession } from './multiplayerTypes';
 
 useGrayPage();
@@ -359,6 +360,7 @@ const startGame = async () => {
             toast.add({ severity: 'error', summary: 'Start hat nicht geklappt – bitte nochmal', life: 3500 });
             return;
         }
+        rememberPlayers(current.players.map(entry => entry.name));
         enteringGame.value = true;
         clear();
         router.push('/Knecht');

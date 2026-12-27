@@ -163,7 +163,7 @@
                 <div class="kn-menu-list">
                     <!-- Verwarnung gibt nur der Schiri -->
                     <button v-if="mode === 'referee'" type="button" class="kn-menu-button kn-special-button" @click="sheet = 'warning'">
-                        <KnechtIcon name="penalty" />
+                        <KnechtIcon name="warning" />
                         <span>Verwarnung <small>z. B. Ellenbogen-Call · kostet keinen Becher</small></span>
                     </button>
                     <button type="button" class="kn-menu-button kn-special-button" @click="sheet = 'penaltyCup'">
@@ -225,7 +225,7 @@
                     <div class="kn-menu-label">{{ mode === 'player' ? 'Spieler' : 'Schiri' }}-Modus · nur dieses Handy</div>
                     <div class="kn-menu-sublabel">Animationen</div>
                     <SelectButton :modelValue="animationLevel" :options="ANIMATION_OPTIONS" optionLabel="label" optionValue="value" :allowEmpty="false" fluid @update:modelValue="setAnimationLevel" />
-                    <div class="kn-menu-hint">{{ animationLevel === 'all' ? 'Bei jeder Aktion' : animationLevel === 'special' ? 'Nur Bombe, Bouncer, Trickshot, Balls Back, Heaten Up, On Fire & Formationen' : 'Keine großen Animationen' }}</div>
+                    <div class="kn-menu-hint">{{ animationLevel === 'all' ? 'Bei jeder Aktion' : animationLevel === 'special' ? 'Alle außer Treffer, Nullwurf, Airball & Ausgleich' : 'Keine großen Animationen' }}</div>
                     <button v-if="proAvailable" type="button" role="switch" class="kn-menu-toggle" :aria-checked="proEnabled" @click="toggleProMode">
                         <KnechtIcon name="miss" />
                         <span class="kn-menu-toggle-text">Knecht Pro <small>Tipp knapp neben einen Becher: Nahansicht der Kante</small></span>
@@ -283,8 +283,8 @@
             :style="{ left: `${game.ballMark.value.x}px`, top: `${game.ballMark.value.y}px`, '--kn-ball-size': `${game.ballMark.value.size}px` }"
         ></span>
 
-        <!-- Spielende -->
-        <KnechtGameOver v-if="game.isOver.value" :game="game" :refereeUsed="refereeUsed" :undoAllowed="lastEntryIsMine" :saveHandler="saveHandler" :lockedText="savingText" :catchTeam="catchTeam" @catch="catchBall" @saved="(result, rematch) => $emit('saved', result, rematch)" />
+        <!-- Spielende (nach dem Deathcup erst dessen Animation, sonst laege der Bildschirm sofort darueber) -->
+        <KnechtGameOver v-if="game.isOver.value && !deathcupPlaying" :game="game" :refereeUsed="refereeUsed" :undoAllowed="lastEntryIsMine" :saveHandler="saveHandler" :lockedText="savingText" :catchTeam="catchTeam" @catch="catchBall" @saved="(result, rematch) => $emit('saved', result, rematch)" />
     </div>
 </template>
 
@@ -302,7 +302,7 @@ import KnechtSheet from './KnechtSheet.vue';
 import KnechtScoreboard from './KnechtScoreboard.vue';
 import KnechtTimeline from './KnechtTimeline.vue';
 import KnechtTurnEditor from './KnechtTurnEditor.vue';
-import { getCupOwners } from './knechtCupOwners';
+import { getCupOwners, getDrinkText } from './knechtCupOwners';
 import KnechtLivePanel, { type KnechtLiveAction, type KnechtLiveInfo } from './KnechtLivePanel.vue';
 import { canDeviceEnter, getTeamDevice, getTrackerDevice, type LiveDeviceBinding } from './liveDevices';
 import { deviceName } from './useKnechtLiveSync';
@@ -469,7 +469,7 @@ const isPortrait = ref(orientationQuery.matches);
 const onOrientationChange = (event: MediaQueryListEvent) => { isPortrait.value = event.matches; };
 // Zwei Handys gehen nur im Spielermodus (jedes Handy liegt an einem Tischende)
 const mode = computed<KnechtMode>(() => twoPhone.value ? 'player' : modeSetting.value === 'auto' ? (isPortrait.value ? 'player' : 'referee') : modeSetting.value);
-// Animationen sind je Modus eingestellt (Spieler: alle, Schiri: nur besondere)
+// Animationen sind je Modus eingestellt (Standard: nur besondere)
 watch(mode, value => { animationMode.value = value; }, { immediate: true });
 // Schiri im Hochformat: Feld oben/unten, nichts gedreht (frueher wurde das Querformat-Feld um 90 Grad gedreht)
 const uprightField = computed(() => mode.value === 'referee' && isPortrait.value);
@@ -560,6 +560,8 @@ watch(() => twoPhone.value && isMyThrow.value && game.isStarted.value && state.v
     if (!before && myPlayer.value !== null) navigator.vibrate?.(80);
     myTurnTimer = setTimeout(() => { showMyTurn.value = false; }, 2500);
 });
+const deathcupPlaying = computed(() => game.celebration.value?.kind === 'deathcup');
+
 // ─── Mehrere Handys: Werfer auf den getroffenen Bechern, Trinker fuer das getroffene Team ───
 // Alle Modi: Werfer auf dem Becherplatz, darunter wer trinkt. Den Hinweis "... trinkt" gibt es nur mit mehreren
 // Handys (auf einem gemeinsamen Handy wuerde er die Becher verdecken, auf die gerade geworfen wird).
@@ -574,9 +576,7 @@ watch(() => cupOwners.value.removals, (removals) => {
     if (!fresh.length || !game.isStarted.value) return;
     const team = getTeam(game.match, phoneSide.value!);
     const me = myPlayer.value !== null && fresh.some(removal => removal.drinker === myPlayer.value);
-    const names = [...new Set(fresh.map(removal => removal.drinker === myPlayer.value ? 'Du' : team.players[removal.drinker]?.name ?? ''))];
-    const cups = fresh.length === 1 ? 'den Becher' : `${fresh.length} Becher`;
-    drinkNotice.value = { id: Date.now(), me, text: `🍺 ${names.join(' & ')} ${names.length === 1 && names[0] === 'Du' ? 'trinkst' : names.length > 1 ? 'trinken' : 'trinkt'} ${cups}` };
+    drinkNotice.value = { id: Date.now(), me, text: `🍺 ${getDrinkText(fresh.map(removal => team.players[removal.drinker]?.name ?? ''))}` };
     if (me) navigator.vibrate?.([120, 60, 120]);
     if (drinkTimer) clearTimeout(drinkTimer);
     drinkTimer = setTimeout(() => { drinkNotice.value = null; }, 4500);

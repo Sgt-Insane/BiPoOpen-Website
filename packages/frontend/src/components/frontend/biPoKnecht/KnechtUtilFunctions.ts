@@ -153,7 +153,7 @@ export const getTurnLabel = (turn: Turn, match?: Match, previous?: Turn) => {
         isOffTable(turn) && 'vom Tisch',
     ].filter(Boolean).join(' · ');
     if (isTrickshotAirball(turn, previous)) return 'Airball beim Trickshot (zählt nicht)';
-    if (turn.type === 'penalty') return `${data.card === 'red' ? 'Strafbier (Strafbecher)' : 'Verwarnung'} · ${(data.reason as string | undefined) ?? 'Ellenbogen-Call'}`;
+    if (turn.type === 'penalty') return `${data.card === 'red' ? 'Strafbier' : 'Verwarnung'} · ${(data.reason as string | undefined) ?? 'Ellenbogen-Call'}`;
     if (turn.type === 'owncup') return `${(data.cups as number[]).length} eigene${(data.cups as number[]).length === 1 ? 'r' : ''} Becher runter`;
     if (!isHitTurnType(turn.type)) return TURN_LABELS[turn.type];
 
@@ -219,7 +219,7 @@ const AWARD_RULES: AwardRule[] = [
     { icon: '🧨', title: 'Bombenleger', strength: s => when(s.bombs > 0, s.bombs), detail: s => plural(s.bombs, 'Bombe gelegt', 'Bomben gelegt') },
     { icon: '🤸', title: 'Fangkünstler', strength: s => when(s.trickshotCatches >= 2, s.trickshotCatches), detail: s => `${s.trickshotCatches} Bälle für einen Trickshot gefangen` },
     { icon: '🙈', title: 'Eigentor-Spezialist', strength: s => when(s.ownCups > 0, s.ownCups), detail: s => plural(s.ownCups, 'eigener Becher vom Tisch geräumt', 'eigene Becher vom Tisch geräumt') },
-    { icon: '🟨', title: 'Verwarnt', strength: s => when(s.penalties > 0, s.penalties), detail: s => plural(s.penalties, 'Karte kassiert', 'Karten kassiert') },
+    { icon: '🟨', title: 'Verwarnt', strength: s => when(s.penalties > 0, s.penalties), detail: s => plural(s.penalties, 'Verwarnung oder Strafbier', 'Verwarnungen und Strafbiere') },
     { icon: '🔥', title: 'Feuerteufel', strength: s => when(s.onFires > 0, s.onFires), detail: s => plural(s.onFires, 'Treffer im On-Fire-Modus', 'Treffer im On-Fire-Modus') },
     { icon: '🏀', title: 'Bouncer-König', strength: s => when(s.bouncers > 0, s.bouncers), detail: s => `${s.bouncers} Bouncer über den Tisch` },
     // 🪃 gibt es unter Windows 10 nicht

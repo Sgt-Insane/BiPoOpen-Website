@@ -192,6 +192,17 @@ describe('Neue Reihenfolge am Spielende', () => {
         expect(state.round.fireRun).toBeUndefined();
     });
 
+    it('meldet beim letzten Becher weder Heaten Up noch On Fire, das Symbol am Namen erlischt', () => {
+        // Spieler 0 trifft mit dem dritten Treffer in Folge den letzten Becher: niemand wirft weiter
+        const last = play([...WARM, { type: 'ownCup', team: 1, player: 0, cups: [2, 3, 4, 5, 6, 7, 8], time: 0 }, hit(0, 9)]);
+        expect(last.turns.at(-1)!.type).toBe('lastCup');
+        expect(last.streaks[0][0]).toBe(3);
+        expect(last.events).not.toContain('on-fire');
+        expect(last.events).not.toContain('heating-up');
+        expect(last.fireRuns).toEqual([]);
+        expect(getFireState(last, 0, 0)).toBeNull();
+    });
+
     it('B trifft den letzten Becher, As gemerkter Lauf verfaellt', () => {
         const state = play([...LAST_TWO, hit(0, 8), hit(1, 9)]);
         expect(state.nachwurfTeamIndex).toBe(1);

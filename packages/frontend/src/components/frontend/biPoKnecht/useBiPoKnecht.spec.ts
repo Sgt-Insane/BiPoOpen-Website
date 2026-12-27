@@ -14,6 +14,7 @@ vi.hoisted(() => {
 
 import { useBiPoKnecht } from './useBiPoKnecht';
 import { replay, type KnechtAction } from './knechtEngine';
+import { animationLevel, animationMode, setAnimationLevel } from './knechtAnimations';
 
 const team = (...names: string[]): Team => ({ _id: 'placeholder', players: names.map(name => ({ _id: 'placeholder', name, score: 0 })) });
 const createGame = () => {
@@ -69,7 +70,26 @@ describe('useBiPoKnecht (Oberflaeche)', () => {
         expect(game.trickshotPending.value).toBe(false);
     });
 
+    it('zeigt ohne eigene Wahl in beiden Modi nur besondere Animationen', () => {
+        expect(animationLevel.value).toBe('special');
+        animationMode.value = 'referee';
+        expect(animationLevel.value).toBe('special');
+        animationMode.value = 'player';
+        const game = createGame();
+        game.tapCup(5);
+        expect(game.celebration.value).toBeNull();
+    });
+
+    it('laesst eine gespeicherte Wahl gelten', async () => {
+        localStorage.setItem('bipo_knecht_animations_player', 'all');
+        vi.resetModules();
+        const fresh = await import('./knechtAnimations');
+        expect(fresh.animationLevel.value).toBe('all');
+        localStorage.removeItem('bipo_knecht_animations_player');
+    });
+
     it('spielt nach Rueckgaengig und demselben Wurf keine Animation erneut ab, bei einem anderen Wurf schon', () => {
+        setAnimationLevel('all');
         const game = createGame();
         game.tapCup(4);
         expect(game.celebration.value?.kind).toBe('hit');
@@ -84,6 +104,7 @@ describe('useBiPoKnecht (Oberflaeche)', () => {
     });
 
     it('zeigt Wuerfe vom anderen Handy einmal, nach dessen Rueckgaengig nicht noch einmal', () => {
+        setAnimationLevel('all');
         const thrower = createGame();
         const watcher = createGame();
         thrower.tapCup(4);

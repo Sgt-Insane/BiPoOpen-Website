@@ -14,6 +14,7 @@
                     <span class="hl-status">
                         <span v-if="game.stream" class="hl-stream"><i class="pi pi-video" aria-hidden="true"></i> Livestream</span>
                         <span>{{ view.phase }}</span>
+                        <span v-if="view.standing">Noch {{ view.standing.join(' : ') }} Becher</span>
                         <span v-if="view.lastAction" class="hl-last">{{ view.lastAction }}</span>
                     </span>
                     <i class="pi pi-chevron-right" aria-hidden="true"></i>

@@ -341,7 +341,8 @@ export const isFireRunOf = (state: KnechtState, teamIndex: number, player: numbe
 // Serie fuer die Anzeige am Namen, auch waehrend das andere Team wirft. Ein gemerkter Lauf bleibt On Fire, auch wenn die
 // Serie beim Balls Back davor gerissen ist
 export const getFireState = (state: KnechtState, teamIndex: number, player: number): 'on-fire' | 'heating-up' | null => {
-    if (state.status !== 'playing' || !isOnFireEnabled(state, teamIndex)) return null;
+    // Alle Becher geraeumt: die Serie bringt nichts mehr, "On Fire" waere irrefuehrend
+    if (state.status !== 'playing' || !isOnFireEnabled(state, teamIndex) || state.cleared[teamIndex]) return null;
     const streak = state.streaks[teamIndex][player] ?? 0;
     const banked = state.activeTeamIndex === teamIndex && !!state.fireRuns?.includes(player);
     if (streak >= 3 || banked || isFireRunOf(state, teamIndex, player)) return 'on-fire';
@@ -724,7 +725,7 @@ const applyThrow = (state: KnechtState, action: Extract<KnechtAction, { type: 't
         const running = !!state.round.fireRun?.open;
         const banked = !running && preview.type !== 'lastCup' && bankFireRun(state, action.player);
         // Trifft jemand mit gemerktem Lauf weiter (Balls Back), ist das nichts Neues
-        const event = running || banked ? 'on-fire' : onFireEnabled && streakBefore + 1 === 2 ? 'heating-up' : null;
+        const event = preview.type === 'lastCup' ? null : running || banked ? 'on-fire' : onFireEnabled && streakBefore + 1 === 2 ? 'heating-up' : null;
         if (event) {
             state.banner = event;
             state.events.push(event);
@@ -736,7 +737,8 @@ const applyThrow = (state: KnechtState, action: Extract<KnechtAction, { type: 't
         return endBall(state, action.time);
     }
 
-    if (onFireEnabled) {
+    // Letzter Becher: danach wirft er nicht weiter, also weder Heaten Up noch On Fire melden
+    if (onFireEnabled && preview.type !== 'lastCup') {
         if (streakBefore + 1 === 2) state.banner = 'heating-up';
         if (streakBefore + 1 >= 3) state.banner = 'on-fire';
         if (streakBefore + 1 >= 2) state.events.push(state.banner as 'heating-up' | 'on-fire');

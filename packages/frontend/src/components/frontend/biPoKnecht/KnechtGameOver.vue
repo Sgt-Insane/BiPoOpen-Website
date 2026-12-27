@@ -83,8 +83,8 @@
             </template>
             <template v-else>
                 <template v-if="canSave">
-                    <button type="button" class="kn-over-button kn-over-button-secondary" :disabled="saving || !!lockedText" v-hint="'Speichern und Revanche'" @click="save(true)">
-                        <i class="pi pi-replay"></i>
+                    <button type="button" class="kn-over-button kn-over-button-secondary kn-over-button-rematch" :disabled="saving || !!lockedText" aria-label="Speichern und Revanche" v-hint="'Spiel speichern und mit denselben Teams nochmal spielen'" @click="save(true)">
+                        <i class="pi pi-replay"></i> Revanche
                     </button>
                     <button type="button" class="kn-over-button kn-over-button-primary" :disabled="saving || !!lockedText" @click="save(false)">
                         <i v-if="saving || lockedText" class="pi pi-spin pi-spinner"></i>
@@ -432,6 +432,10 @@ const save = async (rematch: boolean) => {
     border: 1px solid var(--bp-border);
     background: var(--bp-surface);
     color: var(--bp-text);
+}
+.kn-over-button-rematch{
+    width: auto;
+    padding: 0 14px;
 }
 .kn-over-button:disabled{
     opacity: .6;

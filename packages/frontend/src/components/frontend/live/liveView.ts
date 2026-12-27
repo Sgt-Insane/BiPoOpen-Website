@@ -1,4 +1,6 @@
-import { getKnechtConfig, getTeamPoints, replay, type KnechtState } from '@/components/frontend/biPoKnecht/knechtEngine';
+import { getKnechtConfig, getStandingCups, getTeamPoints, replay, type KnechtState } from '@/components/frontend/biPoKnecht/knechtEngine';
+import { getCupOwners } from '@/components/frontend/biPoKnecht/knechtCupOwners';
+import { findFormation, type KnechtFormation } from '@/components/frontend/biPoKnecht/knechtFormations';
 import { buildKnechtMatch, formatPoints, getPlayerName, getTeamName, getTurnLabel } from '@/components/frontend/biPoKnecht/KnechtUtilFunctions';
 import { serverNow } from '@/components/frontend/biPoKnecht/serverClock';
 import type { LiveGame } from '@/components/frontend/biPoKnecht/knechtLive';
@@ -10,11 +12,23 @@ export type LiveView = {
     state: KnechtState;
     score: [string, string];
     teamNames: [string, string];
+    standing: [number, number] | null;  // stehende Becher je Team, solange gespielt wird
     phase: string;              // z.B. "Die Knechte werfen", "Nachwurf", "Spiel vorbei"
     lastAction: string | null;  // letzter Wurf mit Name
     minute: number | null;
     isOver: boolean;
     paused: boolean;            // pausiert (oder alle Handys weg)
+};
+
+// Benannte Formation, die gerade auf einer Tischseite steht. Manche zaehlen nur geworfen (Merkel-Raute): direkt nach einem
+// Re-Rack, der genau so aufstellt, steht kein Name da (wie bei der Animation im Knecht).
+export const getRackFormation = (state: KnechtState, rackTeam: number): KnechtFormation | null => {
+    if (state.status !== 'playing') return null;
+    const formation = findFormation(getStandingCups(state.racks[rackTeam]));
+    if (!formation?.onlyByThrows) return formation;
+    const reRack = state.markers.filter(marker => marker.kind === 'reRack' && marker.teamIndex === 1 - rackTeam).at(-1);
+    const thrown = !reRack || getCupOwners(state).removals.some(removal => removal.rackTeam === rackTeam && removal.turnIndex >= reRack.afterTurnIndex);
+    return thrown ? formation : null;
 };
 
 export const getLiveView = (live: LiveGame, now = serverNow()): LiveView => {
@@ -41,6 +55,7 @@ export const getLiveView = (live: LiveGame, now = serverNow()): LiveView => {
         state,
         score: [formatPoints(points[0]), formatPoints(points[1])],
         teamNames,
+        standing: started && !isOver ? [getStandingCups(state.racks[0]).length, getStandingCups(state.racks[1]).length] : null,
         phase,
         lastAction,
         minute: live.startedAt && started ? Math.max(0, Math.floor(((isOver ? last?.time ?? now : now) - live.startedAt) / 60000)) : null,
