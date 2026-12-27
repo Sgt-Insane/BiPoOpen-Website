@@ -1,4 +1,4 @@
-// Angaben des BiPo Knecht zum Ballweg (Landestelle, Kante, Seite eines Airballs) und zur Zugzeit. Nur Statistik, aendern nie den Spielstand.
+// Angaben des BiPo Knecht zum Ballweg (Landestelle, Kante, Seite eines Airballs, vom Tisch gefallen) und zur Zugzeit. Nur Statistik, aendern nie den Spielstand.
 // Ungueltige Angaben fallen weg, der Wurf selbst bleibt. Gueltige bleiben unveraendert (dasselbe Objekt): die Handys
 // vergleichen ihren Stand mit dem des Servers.
 
@@ -40,7 +40,10 @@ export const isValidTiming = (value: unknown) =>
     && isOptional(value.hold, isDuration) && isOptional(value.gap, isDuration)
     && isOptional(value.holdEstimated, isFlag) && isOptional(value.gapEstimated, isFlag);
 
-const CHECKS: Record<string, (value: unknown) => boolean> = { spot: isValidSpot, bounceSpot: isValidSpot, edge: isValidEdge, touches: isValidTouches, side: isValidSide, timing: isValidTiming };
+// "Vom Tisch": nur gesetzt oder gar nicht
+const isMarked = (value: unknown) => value === true;
+
+const CHECKS: Record<string, (value: unknown) => boolean> = { spot: isValidSpot, bounceSpot: isValidSpot, edge: isValidEdge, touches: isValidTouches, side: isValidSide, timing: isValidTiming, offTable: isMarked };
 
 const cleanDetails = <T>(value: T): T => {
     if (!isObject(value)) return value;

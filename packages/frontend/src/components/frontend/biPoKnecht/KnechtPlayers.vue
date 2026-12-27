@@ -9,6 +9,8 @@
             <Avatar v-if="team.logo" :name="teamName" :avatarImage="team.logo" shape="square" class="kn-team-logo" />
             <span class="kn-team-name" v-fit-text>{{ teamName }}</span>
             <span v-if="isActive" class="kn-turn-badge"><template v-if="turnBadge === 'Nachwurf'"><GlossaryWord term="gentleman">Nachwurf</GlossaryWord> · noch {{ nachwurfThrows }} {{ nachwurfThrows === 1 ? 'Wurf' : 'Würfe' }}</template><template v-else>{{ turnBadge }}</template></span>
+            <!-- Der letzte Ball des anderen Teams liegt noch auf dem Feld: nicht warten, antippen und weiter -->
+            <button v-if="canStartTurn" type="button" class="kn-next-pill">▶&#xFE0E; {{ ownPhone ? 'Zug abgeben' : 'Schon dran · tippen' }}</button>
             <!-- Airballs bis zum naechsten Shot -->
             <span v-if="airballsTowardsShot > 0" class="kn-shot-pill" v-hint="`${airballsTowardsShot} von 3 Airballs bis zum Shot`">🥃 {{ airballsTowardsShot }}/3</span>
             <!-- Serie auch sichtbar, wenn das Team gerade nicht wirft (Liste eingeklappt) -->
@@ -64,6 +66,7 @@ const props = defineProps<{
     teamIndex: number;
     rotated?: boolean;
     compact?: boolean;
+    ownPhone?: boolean;     // mehrere Handys: das andere Team hat ein eigenes
     readonly?: boolean;     // nur zuschauen (Live-Seite)
 }>();
 
@@ -101,9 +104,8 @@ const choosePlayer = (playerIndex: number) => {
     pressedAt = null;
 };
 // Der letzte Ball des Zugs liegt noch auf dem Feld, das andere Team will schon werfen: sein Feld antippen, der Ball ist weg
-const startNextTurn = () => {
-    if (!props.readonly && !isActive.value && props.game.pendingEndsTurn.value) props.game.settlePending();
-};
+const canStartTurn = computed(() => !props.readonly && !isActive.value && props.game.pendingEndsTurn.value);
+const startNextTurn = () => { if (canStartTurn.value) props.game.settlePending(); };
 // Zeitpunkt, an dem der Finger die Karte beruehrt (Tastatur: keiner)
 let pressedAt: number | null = null;
 
@@ -160,13 +162,27 @@ const getPlayerLine = (playerIndex: number) => {
     transition: opacity .25s ease, filter .25s ease;
 }
 .kn-players--rotated{ transform: rotate(180deg); }
-.KnechtPlayers:not(.kn-players--active) .kn-players-header > :not(.kn-fire-pill):not(.kn-shot-pill),
+.KnechtPlayers:not(.kn-players--active) .kn-players-header > :not(.kn-fire-pill):not(.kn-shot-pill):not(.kn-next-pill),
 .KnechtPlayers:not(.kn-players--active) .kn-player-list{
     opacity: .5;
     filter: grayscale(.8);
 }
 
 /* Heaten Up / On Fire: auch beim wartenden Team gut sichtbar */
+.kn-next-pill{
+    flex-shrink: 0;
+    margin: -3px 0;
+    padding: 4px 10px;
+    border: none;
+    border-radius: 999px;
+    background: var(--kn-team-color);
+    color: white;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+}
 .kn-shot-pill{
     padding: 2px 7px;
     border-radius: 999px;

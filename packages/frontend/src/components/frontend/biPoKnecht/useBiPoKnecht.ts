@@ -1,6 +1,6 @@
 import { computed, getCurrentScope, onScopeDispose, ref, shallowRef, toRaw, watch } from 'vue';
 import {
-    applyAction, canHoldBall, canReRack, continueReplay, createInitialState, getAimedCups, getAllowedThrowers, getHittableCups, getPlayersDone, getStandingCups, getTeamPoints, previewHit, replay,
+    applyAction, canHoldBall, canReRack, continueReplay, createInitialState, getAimedCups, getAllowedThrowers, getHittableCups, getPlayersDone, getStandingCups, getTeamPoints, isTrickshotOpen, previewHit, replay,
     type BannerEvent, type KnechtAction, type KnechtConfig, type KnechtState, type ReplayResult,
 } from './knechtEngine';
 import { useBiPoSound } from './biPoSound';
@@ -298,12 +298,13 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
 
     // Ball ist weg: Nullwurf mit allem, was er beruehrt hat. landing: angetippte Stelle, falls er vorher nicht auf dem Tisch war
     // tapped: gerade auf das Feld getippt. Sonst (Countdown, naechster Spieler) darf die Animation keinen Tipp abfangen
-    const settlePending = (landing?: { x: number; y: number }, tapped = false): boolean => {
+    // offTable: "Vom Tisch", hinten hinausgeflogen
+    const settlePending = (landing?: { x: number; y: number }, tapped = false, offTable = false): boolean => {
         const ball = takePending();
         if (!ball) return false;
         const { player, time, spot = landing, edge, touches } = ball;
         setPending(null);
-        return dispatch({ type: 'throw', player, outcome: 'miss', time, ...(spot && { spot }), ...(edge && { edge }), ...(touches && { touches }) }, false, tapped);
+        return dispatch({ type: 'throw', player, outcome: 'miss', time, ...(spot && { spot }), ...(edge && { edge }), ...(touches && { touches }), ...(offTable && { offTable }) }, false, tapped);
     };
 
     if (getCurrentScope()) onScopeDispose(() => { discardPending(); });
@@ -367,7 +368,7 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
     const FANFARE_EVENTS: BannerEvent[] = ['on-fire', 'overtime', 'win', 'nachwurf'];
 
     // Erst das Geraeusch des Wurfs, bei besonderen Momenten danach die Fanfare
-    // quiet: ohne Ton (z.B. Knecht Pro: der Fang folgt auf einen Nullwurf, der schon seinen Ton hatte)
+    // quiet: ohne Ton (z.B. der Fang folgt auf einen Nullwurf, der schon seinen Ton hatte)
     const playFeedback = (next: KnechtState, action: KnechtAction, quiet = false) => {
         if (quiet) { showBanner(next.banner); return; }
         if (next.banner === 'bomb' || action.type === 'deathcup') sound.playBomb();
@@ -557,10 +558,12 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
     };
 
     // detail: Landestelle und Kante eines Nullwurfs (siehe knechtEdges), Seite eines Airballs.
-    // Liegt der Ball noch auf dem Feld, ist er damit weg (auch ueber den Tisch hinaus: er war ja schon auf Becher oder Tisch).
+    // Liegt der Ball noch auf dem Feld, ist er damit weg. Hinten hinaus ist dann kein Airball, sondern "Vom Tisch" (er war schon auf
+    // Becher oder Tisch), genauso beim Trickshot.
     const throwMiss = (outcome: 'miss' | 'airball', detail: { spot?: { x: number; y: number }; edge?: EdgeHit; side?: 'links' | 'rechts' } = {}, time = now()) => {
         if (pick.value) return false;
-        if (pendingBall.value) return settlePending(outcome === 'miss' ? detail.spot : undefined, true);
+        if (pendingBall.value) return settlePending(outcome === 'miss' ? detail.spot : undefined, true, outcome === 'airball');
+        if (outcome === 'airball' && offTableZone.value) return dispatch({ type: 'throw', player: selectedPlayer.value, outcome: 'miss', time, offTable: true });
         const { spot, edge, side } = detail;
         return dispatch({
             type: 'throw', player: selectedPlayer.value, outcome, time,
@@ -568,11 +571,36 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
         });
     };
 
-    // detail: was der schon als Nullwurf eingetragene Ball beruehrt hat (danach gefangen)
-    const trickshot = (catcher: number, quiet = false, time = now(), detail: { spot?: { x: number; y: number }; edge?: EdgeHit; touches?: BallTouch[] } = {}) =>
-        dispatch({ type: 'trickshot', player: selectedPlayer.value, catcher, time, ...detail, ...takePending() }, quiet);
-    // Gefangen, aber noch nicht geworfen: der Trickshot-Knopf bleibt aktiv und nimmt ihn beim erneuten Tippen zurueck
-    const trickshotPending = computed(() => actions.value.at(-1)?.type === 'trickshot');
+    // ─── Gefangen? ───
+    // Nach jedem Nullwurf (oder solange der Ball noch auf dem Feld liegt) kann ein Spieler des Teams ihn gefangen haben. Das gilt ohne
+    // Zeitlimit bis zum naechsten Eintrag, auch wenn schon das andere Team dran ist. Nicht nach Airball und "Vom Tisch".
+    const catchOffer = computed<{ team: number; player: number } | null>(() => {
+        if (!isStarted.value || pick.value) return null;
+        const ball = pendingBall.value;
+        if (ball) return { team: ball.team, player: ball.player };
+        const last = actions.value.at(-1);
+        if (last?.type !== 'throw' || last.outcome !== 'miss' || last.offTable) return null;
+        return { team: state.value.turns.at(-1)!.teamIndex, player: last.player };
+    });
+
+    // catcher hat gefangen und wirft den Trickshot. Ein schon eingetragener Nullwurf wird zum Fang (gleiche Zeit, Landestelle, Kante
+    // und Zugzeit); war es der letzte Ball des Zugs, ist damit wieder sein Team dran.
+    const catchBall = (catcher: number): boolean => {
+        const offer = catchOffer.value;
+        if (!offer || !(catcher in (offer.team === 0 ? match.team1 : match.team2).players)) return false;
+        const ball = takePending();
+        if (ball) return dispatch({ type: 'trickshot', ...ball, catcher });
+        const miss = actions.value.at(-1);
+        if (miss?.type !== 'throw') return false;
+        const { player, time, spot, edge, touches } = miss;
+        undo(true);
+        // Ohne Ton: der Nullwurf hatte schon seinen
+        return dispatch({ type: 'trickshot', player, catcher, time, ...(spot && { spot }), ...(edge && { edge }), ...(touches && { touches }) }, true);
+    };
+    // Gefangen, aber noch nicht geworfen
+    const trickshotPending = computed(() => isTrickshotOpen(state.value));
+    // Die Zone hinter den Bechern heisst "Vom Tisch" statt "Airball": im Zeitfenster nach dem Halten und fuer den ganzen Trickshot
+    const offTableZone = computed(() => !!pendingBall.value || trickshotPending.value);
     // Beides nur vor dem ersten Wurf: nicht, solange ein Ball unterwegs ist
     const reRack = () => !pendingBall.value && dispatch({ type: 'reRack', time: now() });
     const deathcup = (time = now()) => dispatch({ type: 'deathcup', player: selectedPlayer.value, time });
@@ -608,6 +636,15 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
         }
         const last = actions.value.at(-1);
         if (!last) return;
+        // Fang zuruecknehmen (z.B. falsches Gesicht angetippt): der Nullwurf davor bleibt, mit allem, was der Ball beruehrt hat
+        if (last.type === 'trickshot' && !keepThrow) {
+            const { catcher: _catcher, ...miss } = last;
+            actions.value = [...actions.value.slice(0, -1), { ...miss, type: 'throw', outcome: 'miss' }];
+            bouncerArmed.value = false;
+            banner.value = null;
+            clearCelebrations();
+            return;
+        }
         if (isThrowAction(last) && !keepThrow) clock.value = markCorrected(clock.value, actions.value.length);
         actions.value = actions.value.slice(0, -1);
         if (isThrowAction(last) && keepThrow) retake = { time: last.time, clock: last.clock, timing: last.timing };
@@ -679,8 +716,10 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
         tapCup,
         cancelPick,
         throwMiss,
-        trickshot,
+        catchOffer,
+        catchBall,
         trickshotPending,
+        offTableZone,
         reRack,
         canReRack: computed(() => canReRack(state.value)),
         deathcup,

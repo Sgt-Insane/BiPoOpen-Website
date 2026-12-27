@@ -151,6 +151,7 @@ const highlights = computed(() => {
         { icon: 'lastCup', value: props.stats.lastCups, label: 'letzte Becher' },
         { icon: 'deathcup', value: props.stats.deathcups, label: props.stats.deathcups === 1 ? 'Deathcup' : 'Deathcups' },
         { icon: 'airball', value: props.stats.airballs, label: props.stats.airballs === 1 ? 'Airball' : 'Airballs' },
+        { icon: 'offTable', value: props.stats.offTables, label: 'vom Tisch' },
         { icon: 'owncup', value: props.stats.ownCups, label: 'eigene Becher' },
     ];
     return entries.filter(entry => entry.value > 0).sort((a, b) => b.value - a.value);

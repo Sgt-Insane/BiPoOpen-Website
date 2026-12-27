@@ -12,9 +12,9 @@
         @contextmenu="onContextMenu"
         @dragstart.prevent
     >
-        <!-- Hinter den Bechern: Airball (Ball ueber den Tisch) -->
-        <div v-if="isTarget && !readonly" class="kn-zone kn-zone-airball" @click.stop="onClick('airball')">
-            <span class="kn-zone-label"><KnechtIcon name="airball" /> Airball</span>
+        <!-- Hinter den Bechern: Airball (Ball ueber den Tisch), nach Kante/Tisch und beim Trickshot "Vom Tisch" -->
+        <div v-if="isTarget && !readonly" class="kn-zone kn-zone-airball" :class="{ 'kn-zone--off-table': game.offTableZone.value }" @click.stop="onClick('airball')">
+            <span class="kn-zone-label"><KnechtIcon :name="game.offTableZone.value ? 'offTable' : 'airball'" /> {{ game.offTableZone.value ? 'Vom Tisch' : 'Airball' }}</span>
         </div>
 
         <div class="kn-pyramid">
@@ -51,8 +51,9 @@
         <!-- Vor und neben den Bechern: Nullwurf -->
         <div v-if="!readonly" class="kn-front">
             <span v-if="isTarget && !game.pick.value" class="kn-zone-label kn-zone-label-miss">
-                <template v-if="game.pendingBall.value"><span>Wohin danach?<br />Becher = rein · Tisch = weg</span></template>
+                <template v-if="game.pendingBall.value"><span>Wohin danach?<br />Becher = rein · Tisch = bleibt liegen</span></template>
                 <template v-else-if="game.bouncerArmed.value"><KnechtIcon name="bouncer" /> <span>Bouncer · in welchen Becher?<br />Daneben = Nullwurf</span></template>
+                <template v-else-if="game.trickshotPending.value"><KnechtIcon name="trickshot" /> <span>Trickshot: {{ getPlayer(1 - teamIndex, game.selectedPlayer.value).name }} wirft<br />Tisch = Nullwurf</span></template>
                 <template v-else><KnechtIcon name="miss" /> <span>Tisch tippen = Nullwurf<br />Halten = Kante / Bouncer</span></template>
             </span>
             <slot name="front"></slot>
@@ -187,12 +188,12 @@ const enterCup = (cup: number, field: RackGeometry, time?: number) => {
     vibrate('hit');
 };
 
-// Airball, bzw. "Wohin danach?": Ball ist ueber den Tisch weg
+// Airball, bzw. "Vom Tisch" ("Wohin danach?" und Trickshot): Ball ist ueber den Tisch weg
 const enterAirball = (field: RackGeometry, tap?: Point, time?: number) => {
-    const wasPending = !!props.game.pendingBall.value;
+    const offTable = props.game.offTableZone.value;
     const side = tap && getAirballSide(getSpot(tap, field), getAimedCups(props.game.state.value));
     if (!props.game.throwMiss('airball', { side }, time)) return;
-    vibrate(wasPending ? 'table' : 'airball');
+    vibrate(offTable ? 'table' : 'airball');
     const rect = getAirballRect();
     const point = tap ?? (rect && { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
     if (point) markBall('airball', point, field.radius);
@@ -436,6 +437,12 @@ onBeforeUnmount(() => {
 .kn-zone:active{
     background: rgba(97, 195, 217, .18);
 }
+/* Vom Tisch: deutlich anders als Airball, damit man den Wechsel sieht */
+.kn-zone--off-table{
+    border-color: #F5A524;
+    background: rgba(245, 165, 36, .16);
+}
+.kn-zone--off-table .kn-zone-label{ color: var(--bp-text-strong); }
 .kn-rack--left .kn-zone,
 .kn-rack--right .kn-zone{
     flex-basis: 14%;

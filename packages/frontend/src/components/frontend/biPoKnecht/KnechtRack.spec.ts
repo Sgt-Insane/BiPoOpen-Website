@@ -113,6 +113,22 @@ describe('KnechtRack: Tippen und Halten', () => {
         expect(game.actions.value).toMatchObject([{ outcome: 'airball', side: 'rechts' }]);
     });
 
+    it('nach dem Halten heisst die Airball-Zone "Vom Tisch", ein Tipp ist sofort fertig', async () => {
+        const label = () => rack.querySelector('.kn-zone-airball')?.textContent?.trim();
+        expect(label()).toBe('Airball');
+        hold(centerOf(4).x, centerOf(4).y);
+        await nextTick();
+        expect(label()).toBe('Vom Tisch');
+        tap(300, 30);
+        await nextTick();
+        expect(game.actions.value).toMatchObject([{ outcome: 'miss', offTable: true, edge: { cup: 4 } }]);
+        expect(label()).toBe('Airball');
+        tap(40, 380);
+        game.catchBall(0);
+        await nextTick();
+        expect(label()).toBe('Vom Tisch');
+    });
+
     it('zweiter Finger stoert den ersten nicht', () => {
         const { x, y } = centerOf(4);
         fire('pointerdown', x, y);

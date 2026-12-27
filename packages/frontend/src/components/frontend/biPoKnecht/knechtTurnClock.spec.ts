@@ -134,8 +134,7 @@ describe('Zugzeit', () => {
         wait(3000);
         game.throwMiss('miss');
         wait(1500);
-        game.undo(true);
-        game.trickshot(1);
+        game.catchBall(1);
         expect(game.actions.value).toMatchObject([{ type: 'trickshot', time: 1_003_000, timing: { hold: 3000 } }]);
         expect(lastTiming(game)).toEqual({ hold: 3000 });
     });
@@ -145,7 +144,8 @@ describe('Zugzeit', () => {
         game.takeBall(1);
         wait(2000);
         game.selectPlayer(0);
-        game.trickshot(1);
+        game.throwMiss('miss');
+        game.catchBall(1);
         wait(1500);
         game.throwMiss('miss');                 // Bob wirft den gefangenen Ball
         expect(lastTiming(game)).toEqual({ hold: 1500, holdEstimated: true, gap: 1500 });

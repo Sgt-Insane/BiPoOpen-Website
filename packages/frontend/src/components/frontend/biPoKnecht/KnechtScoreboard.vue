@@ -57,6 +57,7 @@ const getSpecials = (stats: KnechtPlayerStats) => ([
     stats.onFires && { icon: 'onfire', text: `${stats.onFires}× On Fire` },
     stats.trickshotHits && { icon: 'trickshot', text: `${stats.trickshotHits} Trickshot` },
     stats.airballs && { icon: 'airball', text: `${stats.airballs} Airball${stats.airballs > 1 ? 's' : ''}` },
+    stats.offTables && { icon: 'offTable', text: `${stats.offTables}× vom Tisch` },
     stats.lastCups && { icon: 'lastCup', text: 'Letzter Becher' },
     stats.deathcups && { icon: 'deathcup', text: 'Deathcup' },
     stats.ownCups && { icon: 'owncup', text: `${stats.ownCups} eigene${stats.ownCups > 1 ? '' : 'r'} Becher` },

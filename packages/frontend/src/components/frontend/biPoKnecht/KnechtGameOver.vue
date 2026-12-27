@@ -14,6 +14,9 @@
                 <div class="kn-over-reason">{{ reasonText }}<template v-if="duration"> · {{ duration }}</template></div>
             </div>
 
+            <!-- Der letzte Ball kann noch gefangen worden sein: dann geht das Spiel mit dem Trickshot weiter -->
+            <KnechtCatch v-if="catchTeam !== null && step === 'awards' && !lockedText" class="kn-over-catch" :game="game" :team="catchTeam" @catch="$emit('catch', $event)" />
+
             <!-- Schritt 1: Titel (je Spieler einer, nicht die Auszeichnungen im Profil) -->
             <template v-if="step === 'awards'">
                 <div class="kn-over-section-title">Titel</div>
@@ -107,6 +110,7 @@ import DevBadge from '@/components/shared/DevBadge.vue';
 import { computed, ref } from 'vue';
 import { useToast } from 'primevue/usetoast';
 import { isDemoMode } from '@/util/demoGames';
+import KnechtCatch from './KnechtCatch.vue';
 import KnechtScoreboard from './KnechtScoreboard.vue';
 import KnechtTimeline from './KnechtTimeline.vue';
 import KnechtSheet from './KnechtSheet.vue';
@@ -129,8 +133,9 @@ const props = withDefaults(defineProps<{
     // Mehrere Handys: Speichern ueber das Live-Spiel, damit nur ein Handy eintraegt
     saveHandler?: (result: Match, rematch: boolean) => Promise<boolean>;
     lockedText?: string;    // anderes Handy traegt gerade ein
-}>(), { canSave: true, undoAllowed: true });
-const emit = defineEmits<{ saved: [match: Match, rematch: boolean] }>();
+    catchTeam?: number | null;      // letzter Ball war ein Nullwurf dieses Teams: "Gefangen?"
+}>(), { canSave: true, undoAllowed: true, catchTeam: null });
+const emit = defineEmits<{ saved: [match: Match, rematch: boolean]; catch: [player: number] }>();
 
 const toast = useToast();
 const match = props.game.match;
@@ -192,6 +197,7 @@ const save = async (rematch: boolean) => {
 </script>
 
 <style scoped>
+.kn-over-catch{ margin: 8px 0; }
 .KnechtGameOver{
     position: fixed;
     inset: 0;

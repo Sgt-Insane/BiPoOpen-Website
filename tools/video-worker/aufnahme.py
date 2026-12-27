@@ -169,6 +169,8 @@ def describe_throw(game, index, recording_id, left_team):
         'bomb': is_hit and isinstance(pending, list) and action.get('cup') in pending,
         'edge': edge if isinstance(edge, dict) else None,
         'spot': action.get('spot'),
+        # Nullwurf, der nach Kante oder Tisch (oder beim Trickshot) hinten vom Tisch ging
+        'offTable': bool(action.get('offTable')),
         # Vom Mitspieler gefangen, bzw. der Wurf nach dem Fangen
         'caught': kind == 'trickshot',
         'trickshot': previous.get('type') == 'trickshot' and previous.get('catcher') == action.get('player') and previous.get('team') == team,

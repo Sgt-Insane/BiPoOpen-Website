@@ -1,0 +1,78 @@
+<template>
+    <!-- Nach einem Nullwurf: hat jemand aus dem Team den Ball gefangen? Ein Tipp auf das Gesicht = er wirft den Trickshot.
+         Nicht gefangen: nichts tun, mit dem naechsten Eintrag sind die Gesichter weg. -->
+    <div class="KnechtCatch" :class="{ 'kn-catch--many': players.length > 2 }" role="group" :aria-label="`${thrower} hat verfehlt. Gefangen?`" :style="{ '--kn-team-color': getTeamColor(game.match, team) }" @click.stop>
+        <span class="kn-catch-label">Gefangen?</span>
+        <button v-for="(player, playerIndex) in players" :key="playerIndex" type="button" class="kn-catch-face" :aria-label="`${player.name} hat gefangen`" @click="$emit('catch', playerIndex)">
+            <Avatar :name="player.name" :avatarImage="players.length === 1 ? getTeam(game.match, team).logo : undefined" class="kn-catch-avatar" :lazy="false" />
+            <span v-if="players.length <= 2" class="kn-catch-name">{{ getShortPlayerName(game.match, team, playerIndex) }}</span>
+        </button>
+    </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import Avatar from '@/components/shared/Avatar.vue';
+import { getPlayerName, getShortPlayerName, getTeam, getTeamColor } from './KnechtUtilFunctions';
+import type { BiPoKnechtGame } from './useBiPoKnecht';
+
+const props = defineProps<{ game: BiPoKnechtGame; team: number }>();
+defineEmits<{ catch: [player: number] }>();
+
+const players = computed(() => getTeam(props.game.match, props.team).players);
+const thrower = computed(() => getPlayerName(props.game.match, props.team, props.game.catchOffer.value?.player ?? 0));
+</script>
+
+<style scoped>
+.KnechtCatch{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    max-width: 100%;
+}
+.kn-catch-label{
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--bp-text-strong);
+}
+.kn-catch-face{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 44px;
+    height: 44px;
+    padding: 0 5px;
+    border: 2px solid var(--kn-team-color);
+    border-radius: 999px;
+    background: var(--bp-surface);
+    color: var(--bp-text-strong);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .12);
+    pointer-events: auto;
+}
+.kn-catch-face:active{ transform: scale(.95); }
+/* 3-4 Gesichter: enger, sonst reichen sie auf schmalen Handys unter die Knoepfe am Rand */
+.kn-catch--many{ gap: 4px; }
+.kn-catch--many .kn-catch-label{ font-size: 11px; }
+.kn-catch--many .kn-catch-face{ padding: 0 4px; }
+.kn-catch-avatar{
+    flex-shrink: 0;
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px;
+    font-size: 12px !important;
+}
+.kn-catch-name{
+    max-width: 78px;
+    padding-right: 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+</style>

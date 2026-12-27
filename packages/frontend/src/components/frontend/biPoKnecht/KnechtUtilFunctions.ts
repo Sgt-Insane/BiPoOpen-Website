@@ -6,7 +6,7 @@ import { addDemoGame, isDemoMode } from '@/util/demoGames';
 import { formatEdge, formatHitEdge } from './knechtEdges';
 import { formatHits } from '@/util/formatHits';
 import { useAddGame } from '@/components/shared/GameEntry/useAddGame';
-import { getFinalPlayerPoints, isHitTurnType, isTrickshotAirball, isTrickshotThrow, type KnechtState } from './knechtEngine';
+import { getFinalPlayerPoints, isHitTurnType, isOffTable, isTrickshotAirball, isTrickshotThrow, type KnechtState } from './knechtEngine';
 import { serverNow } from './serverClock';
 import { newGameId } from '@/util/gameId';
 import { getAccuracy, getTurnStats, type KnechtPlayerStats } from './knechtStats';
@@ -146,7 +146,11 @@ export const getTurnLabel = (turn: Turn, match?: Match, previous?: Turn) => {
         const catcher = match && typeof data.catcherIndex === 'number' ? getPlayerName(match, turn.teamIndex, data.catcherIndex) : '';
         return catcher ? `Verfehlt · ${catcher} fängt (Trickshot)` : 'Verfehlt · Trickshot-Fang';
     }
-    if (turn.type === 'miss' && data.edge) return `Verfehlt · ${formatEdge(data.edge as EdgeHit)}`;
+    if (turn.type === 'miss' && (data.edge || isOffTable(turn))) return [
+        isTrickshotThrow(turn, previous) && isOffTable(turn) ? 'Trickshot verfehlt' : 'Verfehlt',
+        !!data.edge && formatEdge(data.edge as EdgeHit),
+        isOffTable(turn) && 'vom Tisch',
+    ].filter(Boolean).join(' · ');
     if (isTrickshotAirball(turn, previous)) return 'Airball beim Trickshot (zählt nicht)';
     if (turn.type === 'penalty') return `${data.card === 'red' ? 'Strafbier (Strafbecher)' : 'Verwarnung'} · ${(data.reason as string | undefined) ?? 'Ellenbogen-Call'}`;
     if (turn.type === 'owncup') return `${(data.cups as number[]).length} eigene${(data.cups as number[]).length === 1 ? 'r' : ''} Becher runter`;

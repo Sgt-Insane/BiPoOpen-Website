@@ -35,6 +35,8 @@ export const KNECHT_ICONS = {
     hit: [...CUP, ball(12.6, 6.8), { d: 'M17.4 3l-.8 1.8M15.1 1.3L14 3.7M12.3.7l-.8 1.8', part: 'streaks' }],
     miss: [{ d: TABLE }, ball(7.5, 18.4), { d: 'M14.5 4.5l5.5 5.5M20 4.5l-5.5 5.5' }],
     airball: [...SMALL_CUP, { d: 'M2 20C4 7 12 3 19 7', dashed: true }, ball(20.5, 8.5, 2.2)],
+    // Vom Tisch: der Ball springt auf und faellt hinter der Tischkante herunter
+    offTable: [{ d: 'M2 14.5h12M11.5 14.5v7' }, { d: 'M3 4.5L7.5 14C9.5 6 17 5.5 19.3 14.5', dashed: true }, ball(19.5, 18.2, 2.3)],
     bouncer: [{ d: TABLE }, { d: 'M2.5 3.5L7 20.5l4.5-9', dashed: true, part: 'trail' }, ball(12.5, 8.8, 2.3), ...SMALL_CUP],
     trickshot: [{ d: 'M2 19c4 0 8-2 9-6s-3-5-4-2 3 5 7 2 5-6 5-8', dashed: true, part: 'trail' }, ball(19.5, 3.8, 2.1), { d: 'M18 15v5M15.5 17.5h5', part: 'plus' }],
     // Gefangen (Trickshot-Fang): offene Hand von unten, der Ball faellt hinein
@@ -109,10 +111,11 @@ export const TURN_ICONS: Record<Turn['type'], KnechtIconName> = {
 };
 
 // Symbol eines Eintrags, ueberall gleich (Spielverlauf auf der Webseite, Live-Seite, Verlauf im Knecht):
-// das Symbol der Art des Eintrags. Einzige Ausnahme: ein normaler Treffer des Faengers nach einem Trickshot-Fang
-// zeigt den Trickshot. Ausgleich, Fuehrungswechsel und Highlights aendern das Symbol nicht.
+// das Symbol der Art des Eintrags. Ausnahmen: ein normaler Treffer des Faengers nach einem Trickshot-Fang
+// zeigt den Trickshot, und ein Nullwurf "Vom Tisch" hat sein eigenes. Ausgleich, Fuehrungswechsel und Highlights aendern das Symbol nicht.
 export const getTurnIcon = (turn: Turn, previous?: Turn): KnechtIconName => {
     const catcher = previous?.type === 'trickshot' && previous.teamIndex === turn.teamIndex
         && ((previous.data ?? {}) as Record<string, unknown>).catcherIndex === turn.playerIndex;
+    if (turn.type === 'miss' && ((turn.data ?? {}) as Record<string, unknown>).offTable) return 'offTable';
     return turn.type === 'hit' && catcher ? 'trickshot' : TURN_ICONS[turn.type];
 };

@@ -8,7 +8,7 @@ VALIDATION_SHARE = 0.2
 STATUSES = ('ok', 'falsch', 'unsicher')
 # Ohne Namen: fuer das Training unnoetig
 INDEX_FIELDS = ('id', 'kind', 'clip', 'image', 'window', 'throwSeconds', 'throwFrame', 'videoSeconds', 'timeSource', 'turn', 'team', 'side',
-                'playerIndex', 'result', 'cup', 'extraCups', 'bouncer', 'bomb', 'edge', 'spot', 'caught', 'trickshot',
+                'playerIndex', 'result', 'cup', 'extraCups', 'bouncer', 'bomb', 'edge', 'spot', 'offTable', 'caught', 'trickshot',
                 'standingCups', 'pendingCups', 'targetCups', 'ownCups', 'truncated')
 
 

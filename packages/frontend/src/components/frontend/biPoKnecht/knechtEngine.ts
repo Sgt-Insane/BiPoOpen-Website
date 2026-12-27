@@ -31,7 +31,7 @@ export type ThrowOutcome = 'hit' | 'miss' | 'airball';
 // time: Serverzeit (serverClock.ts), zugleich Schluessel der Aktion. clock: local = Uhr des Handys, kein Abgleich moeglich;
 // fehlt bei aelteren Spielen (ebenfalls Uhr des Handys)
 export type KnechtAction = { clock?: 'server' | 'local' } & (
-    | { type: 'throw'; player: number; outcome: ThrowOutcome; cup?: number; bouncer?: boolean; extraCups?: number[]; time: number; spot?: { x: number; y: number }; edge?: EdgeHit; touches?: BallTouch[]; side?: 'links' | 'rechts'; timing?: ThrowTiming }    // side: Airball
+    | { type: 'throw'; player: number; outcome: ThrowOutcome; cup?: number; bouncer?: boolean; extraCups?: number[]; time: number; spot?: { x: number; y: number }; edge?: EdgeHit; touches?: BallTouch[]; side?: 'links' | 'rechts'; offTable?: boolean; timing?: ThrowTiming }    // side: Airball, offTable: Nullwurf "Vom Tisch"
     | { type: 'trickshot'; player: number; catcher: number; time: number; spot?: { x: number; y: number }; edge?: EdgeHit; touches?: BallTouch[]; timing?: ThrowTiming }   // player hat verfehlt, catcher wirft den Trickshot
     | { type: 'reRack'; time: number }
     | { type: 'turnStart'; time: number }      // frueher in Knecht Pro ("Zug starten"), nur noch in aelteren Spielen
@@ -114,7 +114,16 @@ export const isTrickshotThrow = (turn: Turn, previous?: Turn) =>
     previous?.type === 'trickshot' && previous.teamIndex === turn.teamIndex
     && ((previous.data ?? {}) as Record<string, unknown>).catcherIndex === turn.playerIndex;
 
-// Airball beim Trickshot: zaehlt nicht als Wurf (keine Trefferquote, kein Airball fuer die Shots)
+// Gefangen, aber noch nicht geworfen: der naechste Wurf ist der Trickshot des Faengers (eigene Becher und Karten zaehlen nicht dazwischen)
+export const isTrickshotOpen = (state: KnechtState) => {
+    const last = state.turns.findLast(turn => turn.type !== 'owncup' && turn.type !== 'penalty');
+    return state.status === 'playing' && last?.type === 'trickshot' && last.teamIndex === state.activeTeamIndex && typeof state.round.current?.lockedPlayer === 'number';
+};
+
+// "Vom Tisch": Nullwurf, der nach Kante oder Tisch (oder beim Trickshot) hinten vom Tisch ging. Kein Airball
+export const isOffTable = (turn: Turn) => turn.type === 'miss' && !!((turn.data ?? {}) as Record<string, unknown>).offTable;
+
+// Airball beim Trickshot (nur aeltere Eintraege, heute "Vom Tisch"): zaehlt nicht als Wurf (keine Trefferquote, kein Airball fuer die Shots)
 export const isTrickshotAirball = (turn: Turn, previous?: Turn) => turn.type === 'airball' && isTrickshotThrow(turn, previous);
 
 // Airballs eines Teams, die fuer die Shots zaehlen
@@ -518,7 +527,7 @@ const applyThrow = (state: KnechtState, action: Extract<KnechtAction, { type: 't
     if (!preview) {
         state.streaks[team][action.player] = 0;
         // Nullwurf: Landestelle und Kante, Airball: links oder rechts (nur Statistik, aendert nichts am Spielstand)
-        const data = action.outcome === 'miss' ? { ...(action.spot && { spot: action.spot }), ...(action.edge && { edge: action.edge }), ...(action.touches && { touches: action.touches }) }
+        const data = action.outcome === 'miss' ? { ...(action.spot && { spot: action.spot }), ...(action.edge && { edge: action.edge }), ...(action.touches && { touches: action.touches }), ...(action.offTable && { offTable: true }) }
             : { ...(action.side && { side: action.side }) };
         pushTurn(state, { playerIndex: action.player, teamIndex: team, type: action.outcome, data }, action.time, []);
         return endBall(state, action.time);

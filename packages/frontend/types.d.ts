@@ -137,7 +137,8 @@ declare global {
     // aus Sicht des Werfers), edge = Ball hat die Kante eines Bechers getroffen
     // touches: alle Beruehrungen der Reihe nach, wenn der Ball Kanten und Tisch gemischt oder mehrmals den Tisch beruehrt hat (auch bei Treffern und Trickshots)
     type BallTouch = { cup: number; angle: number } | { x: number; y: number };
-    type MissTurn = { spot?: { x: number; y: number }; edge?: EdgeHit; touches?: BallTouch[] };
+    // offTable: "Vom Tisch", der Ball ist nach Kante oder Tisch (oder beim Trickshot) ueber den Tisch hinaus. Nullwurf, kein Airball
+    type MissTurn = { spot?: { x: number; y: number }; edge?: EdgeHit; touches?: BallTouch[]; offTable?: boolean };
     type EdgeSide = 'vorne' | 'vorne-rechts' | 'rechts' | 'hinten-rechts' | 'hinten' | 'hinten-links' | 'links' | 'vorne-links';
     // cup: Becher-Index (0-9), side: grobe Seite aus dem Tipp. Knecht Pro: angle = genaue Stelle am Rand in Grad
     // (0 = vorne zum Werfer, positiv = rechts), second = zweite Kontaktstelle bei einer Doppelkante.

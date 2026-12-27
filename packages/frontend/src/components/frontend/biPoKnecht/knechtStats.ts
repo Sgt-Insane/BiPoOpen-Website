@@ -1,4 +1,4 @@
-import { isHitTurnType, isTrickshotAirball, splitBomb } from './knechtEngine';
+import { isHitTurnType, isOffTable, isTrickshotAirball, splitBomb } from './knechtEngine';
 
 // Statistik aus dem Wurfverlauf (Turns) eines Spiels: fuer den Spielende-Bildschirm und das Spielerprofil.
 // Rein, ohne Vue und ohne Netzwerk.
@@ -12,6 +12,7 @@ export type KnechtPlayerStats = {
     hits: number;
     misses: number;
     airballs: number;
+    offTables: number;      // Nullwuerfe "Vom Tisch" (zaehlen auch in misses)
     bouncers: number;
     bombs: number;
     ballsBacks: number;
@@ -31,7 +32,7 @@ export type KnechtPlayerStats = {
 export const getTurnStats = (match: Match, turns: Turn[], points: number[][]): KnechtPlayerStats[] => {
     const stats = [match.team1, match.team2].flatMap((team, teamIndex) => team.players.map((player, playerIndex) => ({
         teamIndex, playerIndex, name: player.name, points: points[teamIndex]?.[playerIndex] ?? 0,
-        throws: 0, hits: 0, misses: 0, airballs: 0, bouncers: 0, bombs: 0, ballsBacks: 0, onFires: 0,
+        throws: 0, hits: 0, misses: 0, airballs: 0, offTables: 0, bouncers: 0, bombs: 0, ballsBacks: 0, onFires: 0,
         trickshotCatches: 0, trickshotHits: 0, lastCups: 0, deathcups: 0, ownCups: 0, bestStreak: 0, longestDrought: 0, edges: 0, penalties: 0,
     })));
     const find = (teamIndex: number, playerIndex: number) => stats.find(entry => entry.teamIndex === teamIndex && entry.playerIndex === playerIndex);
@@ -82,6 +83,7 @@ export const getTurnStats = (match: Match, turns: Turn[], points: number[][]): K
             if (turn.type === 'airball') entry.airballs++;
             else entry.misses++;
             if (turn.type === 'miss' && data.edge) entry.edges++;
+            if (isOffTable(turn)) entry.offTables++;
             streaks.set(entry, 0);
         }
         pendingTrickshot = null;
@@ -156,7 +158,7 @@ const teamScore = (team: Team) => team.players.reduce((sum, player) => sum + (pl
 export const getKnechtCareerStats = (matches: Match[], playerName: string): KnechtCareerStats | null => {
     const nameLower = playerName.toLowerCase();
     const career: KnechtCareerStats = {
-        games: 0, wins: 0, points: 0, throws: 0, hits: 0, misses: 0, airballs: 0, bouncers: 0, bombs: 0, ballsBacks: 0, onFires: 0,
+        games: 0, wins: 0, points: 0, throws: 0, hits: 0, misses: 0, airballs: 0, offTables: 0, bouncers: 0, bombs: 0, ballsBacks: 0, onFires: 0,
         trickshotCatches: 0, trickshotHits: 0, lastCups: 0, deathcups: 0, ownCups: 0, bestStreak: 0, longestDrought: 0, edges: 0, penalties: 0,
     };
 
