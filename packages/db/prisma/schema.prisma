@@ -425,11 +425,9 @@ model LiveDevice {
 model Lobby {
   id         String   @id @default(uuid(7)) @db.Uuid
   code       String   @unique
-  hostId     String   @map("host_id") // Geraet, das die Lobby angelegt hat
-  status     String   @default("lobby") // lobby | started | aborted
   gameKind   String   @default("open") @map("game_kind") // open | league | cup
-  cupColors  String[] @map("cup_colors")
-  liveGameId String?  @map("live_game_id") @db.Uuid
+  location   Json? // Ort des Spiels, vom Handy, das die Lobby eroeffnet hat
+  liveGameId String?  @map("live_game_id") @db.Uuid // gesetzt: das Spiel laeuft
   version    Int      @default(1)
   updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -440,17 +438,18 @@ model Lobby {
 }
 
 model LobbyPlayer {
+  id       String   @id @default(uuid(7)) @db.Uuid // nach Alter sortiert, das aelteste Handy leitet die Lobby
   lobbyId  String   @map("lobby_id") @db.Uuid
-  deviceId String   @map("device_id")
+  deviceId String?  @map("device_id") // leer: ohne Handy, ein anderes traegt mit ein
   name     String
   side     Int      @db.SmallInt
-  hasPhone Boolean  @default(true) @map("has_phone") // false: ein anderes Handy traegt mit ein
   isReady  Boolean  @default(false) @map("is_ready")
   joinedAt DateTime @default(now()) @map("joined_at") @db.Timestamptz(3)
 
   lobby Lobby @relation(fields: [lobbyId], references: [id], onDelete: Cascade)
 
-  @@id([lobbyId, deviceId])
+  @@unique([lobbyId, deviceId])
+  @@index([deviceId])
   @@map("lobby_players")
 }
 

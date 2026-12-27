@@ -7,6 +7,8 @@ import { competitionRoutes } from './competitions/routes';
 import { ApiError } from './errors';
 import { gameRoutes } from './games/routes';
 import { liveRoutes } from './live/routes';
+import { createLive } from './live/service';
+import { lobbyRoutes } from './lobbies/routes';
 import { mediaRoutes } from './media/routes';
 import { createMedia } from './media/store';
 import { mileRoutes } from './miles/routes';
@@ -23,6 +25,7 @@ type Options = { db: Db; mediaFolder: string; stats?: Stats; vapid?: PushConfig;
 export const createApp = ({ db, mediaFolder, stats = createStats(db), vapid, sendPush }: Options) => {
     const push = createPush(db, vapid, sendPush);
     const media = createMedia(db, mediaFolder);
+    const live = createLive(db);
     return new Elysia({ adapter: node(), prefix: '/api' })
         // Jeder Fehler hat dieselbe Form: { message }
         .onError(({ error, code, status }) => {
@@ -45,7 +48,8 @@ export const createApp = ({ db, mediaFolder, stats = createStats(db), vapid, sen
         .use(statsRoutes(stats))
         .use(competitionRoutes(db, stats, media))
         .use(gameRoutes(db, stats, push))
-        .use(liveRoutes(db))
+        .use(liveRoutes(db, live))
+        .use(lobbyRoutes(db, stats, live))
         .use(mileRoutes(db, stats))
         .use(placeRoutes(db, stats))
         .use(pushRoutes(db, push))

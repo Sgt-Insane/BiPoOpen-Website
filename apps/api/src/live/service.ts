@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { isBindingTaken, LIVE_CODE_CHARS, LIVE_CODE_LENGTH, withJoinedDevice, type Game, type LiveCreate, type LiveDeviceBinding, type LiveGame, type LiveState } from '@bipo/shared';
 import type { Db, Prisma } from '@bipo/db';
 import { ApiError } from '../errors';
+import { createWaiting } from '../waiting';
 import { createLiveGameView } from './game';
 
 const MINUTE_MS = 60 * 1000;
@@ -12,7 +13,6 @@ const STALE_MS = 2 * 60 * MINUTE_MS;
 const KEEP_MS = 24 * 60 * MINUTE_MS;
 // Traegt ein Geraet so lange ein, ist es wohl abgestuerzt: Dann darf ein anderes
 const SAVING_MS = MINUTE_MS;
-const MAX_WAIT_MS = 25_000;
 const MAX_DEVICES = 8;
 
 const liveInclude = { devices: { orderBy: { joinedAt: 'asc' } } } satisfies Prisma.LiveGameInclude;
@@ -44,10 +44,9 @@ const checkBinding = ({ side, position }: LiveDeviceBinding, row: { game: unknow
     if (side !== null && position !== null && !(row.game as Game).sides[side].players[position]) throw new ApiError(400, 'Diesen Platz gibt es nicht');
 };
 
+export type LiveService = ReturnType<typeof createLive>;
 export const createLive = (db: Db) => {
-    // Wer auf eine Aenderung wartet. Im Arbeitsspeicher, weil es nur einen API-Container gibt
-    const waiting = new Map<string, Set<() => void>>();
-    const notify = (id: string) => waiting.get(id)?.forEach(wake => wake());
+    const waiting = createWaiting();
 
     const find = async (id: string) => {
         const row = await db.liveGame.findUnique({ where: { id }, include: liveInclude });
@@ -68,7 +67,7 @@ export const createLive = (db: Db) => {
             return { isAccepted: true, row: await tx.liveGame.update({ where: { id }, data: { ...data, version: { increment: 1 } }, include: liveInclude }) };
         });
         if (!result) throw new ApiError(404, 'Dieses Live-Spiel gibt es nicht (mehr)');
-        if (result.isAccepted) notify(result.row.id);
+        if (result.isAccepted) waiting.notify(result.row.id);
         return { isAccepted: result.isAccepted, live: toLiveGame(result.row) };
     };
     // Nur fuer Geraete, die mitmachen
@@ -83,23 +82,34 @@ export const createLive = (db: Db) => {
         const token = randomBytes(24).toString('base64url');
         return { token, data: { id: crypto.randomUUID(), tokenHash: hashToken(token), name, side, position } };
     };
-    const getFreeCode = async () => {
+    const getFreeCode = async (tx: Tx) => {
         for (;;) {
             const code = Array.from(randomBytes(LIVE_CODE_LENGTH), byte => LIVE_CODE_CHARS[byte % LIVE_CODE_CHARS.length]).join('');
-            if (!await db.liveGame.count({ where: { code } })) return code;
+            if (!await tx.liveGame.count({ where: { code } })) return code;
         }
+    };
+
+    const insert = async (tx: Tx, { device, state, ...input }: Omit<LiveCreate, 'device'> & Partial<Pick<LiveCreate, 'device'>>) => {
+        const id = crypto.randomUUID();
+        const game = await createLiveGameView(tx, id, input);
+        if (device) checkBinding(device.binding, { game });
+        const created = device && createDevice(device.name, device.binding);
+        const row = await tx.liveGame.create({ data: { id, code: await getFreeCode(tx), game: toJson(game), state: toJson(state), devices: { create: created?.data ?? [] } }, include: liveInclude });
+        return { row, created };
     };
 
     return {
         create: async (input: LiveCreate) => {
             await cleanUp();
-            const id = crypto.randomUUID();
-            const game = await createLiveGameView(db, id, input);
-            checkBinding(input.device.binding, { game });
-            const { token, data } = createDevice(input.device.name, input.device.binding);
-            const code = await getFreeCode();
-            const row = await db.liveGame.create({ data: { id, code, game: toJson(game), state: toJson(input.state), devices: { create: data } }, include: liveInclude });
-            return { live: toLiveGame(row), code, token, deviceId: data.id };
+            const { row, created } = await insert(db, input);
+            return { live: toLiveGame(row), code: row.code, token: created!.token, deviceId: created!.data.id };
+        },
+        // Aus einer Lobby: Die Handys treten danach selbst bei
+        createEmpty: async (tx: Tx, input: Omit<LiveCreate, 'device'>) => (await insert(tx, input)).row.id,
+        // Code eines laufenden Spiels, null wenn es vorbei ist
+        getRunning: async (tx: Tx, id: string) => {
+            const row = await tx.liveGame.findUnique({ where: { id }, include: liveInclude });
+            return row && isRunning(row) ? { code: row.code, game: toLiveGame(row).game } : null;
         },
         // Erst ab dem Anwurf: Vorher stehen Spieler noch bei "Wer faengt an?"
         list: async () => {
@@ -107,26 +117,11 @@ export const createLive = (db: Db) => {
             return rows.map(toLiveGame).filter(({ state }) => state.startSide !== null);
         },
         // since: wartet, bis es einen neueren Stand gibt. null = in der Zeit ist nichts passiert
-        read: async (id: string, since?: number) => {
-            const wakers = waiting.get(id) ?? new Set();
-            let wake = () => {};
-            const change = new Promise<void>((resolve) => { wake = resolve; });
-            // Schon vor dem Lesen anmelden, sonst geht eine Aenderung dazwischen verloren
-            waiting.set(id, wakers.add(wake));
-            const timer = setTimeout(wake, MAX_WAIT_MS);
-            try {
-                const row = await find(id);
-                if (row.version !== since) return toLiveGame(row);
-                if (!isRunning(row)) return null;
-                await change;
-                const changed = await find(id);
-                return changed.version === since ? null : toLiveGame(changed);
-            } finally {
-                clearTimeout(timer);
-                wakers.delete(wake);
-                if (!wakers.size) waiting.delete(id);
-            }
-        },
+        read: (id: string, since?: number) => waiting.waitFor(id, async () => {
+            const row = await find(id);
+            if (row.version !== since) return toLiveGame(row);
+            return isRunning(row) ? undefined : null;
+        }),
         // Zum Code: Teams und belegte Plaetze, bevor man beitritt
         peek: async (code: string) => {
             const row = await db.liveGame.findUnique({ where: { code }, include: liveInclude });

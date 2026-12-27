@@ -1,12 +1,14 @@
 import { findPlace, getTeamLogoId, type Game, type LiveCreate } from '@bipo/shared';
-import type { Db } from '@bipo/db';
+import type { Prisma } from '@bipo/db';
 import { ApiError } from '../errors';
 import { findPlayer, playerSelect } from '../players/service';
 
 // Teams, Spieler und Ort eines Live-Spiels, wie sie die Webseite anzeigt.
 // Gespeichert wird hier noch nichts: Neue Namen werden erst mit dem Eintragen zu Spielern
 
-const getSides = async (db: Db, { stageId, sides }: LiveCreate) => {
+type LiveGameInput = Omit<LiveCreate, 'device' | 'state'>;
+
+const getSides = async (db: Prisma.TransactionClient, { stageId, sides }: LiveGameInput) => {
     const teamIds = sides.map(({ teamId }) => teamId);
     if (!stageId) {
         if (teamIds.some(Boolean)) throw new ApiError(400, 'Offene Spiele haben keine Teams');
@@ -32,7 +34,7 @@ const getSides = async (db: Db, { stageId, sides }: LiveCreate) => {
     }));
 };
 
-export const createLiveGameView = async (db: Db, id: string, input: LiveCreate): Promise<Game> => {
+export const createLiveGameView = async (db: Prisma.TransactionClient, id: string, input: LiveGameInput): Promise<Game> => {
     const { stageId, matchupId, location } = input;
     const stage = stageId ? await db.stage.findUnique({ where: { id: stageId }, include: { competition: true } }) : null;
     if (stageId && !stage) throw new ApiError(400, 'Diese Runde gibt es nicht');

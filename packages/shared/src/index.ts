@@ -6,6 +6,7 @@ export * from './gameEvent';
 export * from './health';
 export * from './knecht';
 export * from './links';
+export * from './lobby';
 export * from './location';
 export * from './media';
 export * from './mediaFile';

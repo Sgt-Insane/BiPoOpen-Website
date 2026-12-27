@@ -4,7 +4,7 @@ import { Elysia } from 'elysia';
 import { z } from 'zod';
 import { authPlugin } from '../auth/plugin';
 import { createLimit, getAddress, MINUTE } from '../limit';
-import { createLive } from './service';
+import type { LiveService } from './service';
 
 const params = z.object({ id: z.uuid() });
 const joinedSchema = z.object({ live: liveGameSchema, code: z.string(), token: z.string(), deviceId: z.uuid() });
@@ -12,8 +12,7 @@ const joinedSchema = z.object({ live: liveGameSchema, code: z.string(), token: z
 const changedSchema = z.object({ isAccepted: z.boolean(), live: liveGameSchema });
 
 // Laufende Spiele des BiPo Knecht. Zuschauen darf jeder, eintragen nur ein Geraet mit Schreibrecht (Token)
-export const liveRoutes = (db: Db) => {
-    const live = createLive(db);
+export const liveRoutes = (db: Db, live: LiveService) => {
     const createLimiter = createLimit('Zu viele Live-Spiele auf einmal', [{ max: 5, windowMs: MINUTE }, { max: 40, windowMs: 60 * MINUTE }]);
     // Codes sind kurz: Ausprobieren soll nicht gehen
     const codeLimiter = createLimit('Zu viele Versuche', [{ max: 30, windowMs: MINUTE }]);
