@@ -8,7 +8,7 @@ const emit = defineEmits<{ saved: [] }>();
 
 const api = useApi();
 const { isBusy, run } = useAction();
-const { refresh: reloadPlayers } = usePlayers();
+const { data: players, refresh: reloadPlayers } = usePlayers();
 
 const sides = ref<[EntrySide, EntrySide]>([{ teamId: null, score: null, players: [] }, { teamId: null, score: null, players: [] }]);
 const hasPlayerScores = ref(true);
@@ -55,6 +55,9 @@ const isWinner = (side: 0 | 1) => totals.value[side] !== null && totals.value[si
 const getTeam = (side: 0 | 1) => game.value?.sides[side].team ?? teams.value.find(({ id }) => id === sides.value[side].teamId);
 const names = computed(() => sides.value.flatMap(side => side.players.map(player => player.name)));
 const canTogglePlayers = computed(() => !isLocked.value && !isOpenGame.value && sides.value.some(({ players }) => players.length > 1));
+
+// Nur neue Spiele, bearbeitete sind schon eingerechnet
+const eloChanges = computed(() => (game.value || !players.value.length || props.entry.detail?.competition.isRanked === false ? [] : getEloPreview(sides.value, totals.value, hasPlayerScores.value, players.value)));
 
 // Halbe Treffer: 4 -> 4,5 und zurueck
 const toggleHalf = (score: number | null) => (score === null ? .5 : score % 1 ? score - .5 : score + .5);
@@ -146,6 +149,8 @@ const save = async () => {
 
             <p v-if="isLocked" class="bp-notice">Die Treffer kommen aus den Würfen, die der BiPo Knecht gezählt hat.</p>
             <label v-if="canTogglePlayers" class="check"><input v-model="hasPlayerScores" type="checkbox"> Treffer je Spieler erfassen</label>
+
+            <EloPreview v-if="eloChanges.length" :changes="eloChanges" />
 
             <label class="bp-field">
                 <span class="bp-label">Gespielt am</span>
