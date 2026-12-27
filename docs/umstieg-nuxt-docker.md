@@ -177,6 +177,8 @@ Die alte Seite läuft auf Vercel weiter, bis Schritt 9 abgeschlossen ist.
    - Die Hall of Fame ist komplett entfernt und kommt mit #89 neu.
 7. **`backend-knecht`:** Knecht, Lobby, Aufnahme.
 8. **Staging:** Server, CI, HTTPS, Backup samt Wiederherstellung testen, ein paar Tage mit echten Handys spielen.
+   - Datenschutzerklärung (`Datenschutz.vue`) fertig ausfüllen: Hoster und Löschfrist der Protokolle. nginx muss die Protokolle dann auch wirklich nach dieser Frist löschen, mit dem Hoster braucht es einen Vertrag zur Auftragsverarbeitung.
+   - Vorher prüfen, ob die Erklärung noch zu den umgezogenen Funktionen passt (Karte, Standort, Push, Video, Turnierfotos).
 9. **Umstellung:** Schreibsperre auf der alten Seite, letzter Import, Prüfbericht, DNS umstellen. Der Weg zurück bleibt offen: Die alte Seite bleibt stehen.
 
 ## 7. Risiken

@@ -6,7 +6,10 @@ const { canInstall, install } = usePwaInstall();
     <footer class="AppFooter">
         <button v-if="canInstall" type="button" class="install" @click="install"><i class="pi pi-download" />App installieren</button>
         <a class="insta" href="https://www.instagram.com/bipoopen" target="_blank" rel="noopener"><i class="pi pi-instagram" />@bipoopen</a>
-        <NuxtLink class="link" to="/Impressum">Impressum</NuxtLink>
+        <nav class="links" aria-label="Rechtliches">
+            <NuxtLink class="link" to="/Impressum">Impressum</NuxtLink>
+            <NuxtLink class="link" to="/Datenschutz">Datenschutz</NuxtLink>
+        </nav>
     </footer>
 </template>
 
@@ -52,6 +55,10 @@ const { canInstall, install } = usePwaInstall();
 }
 .insta:hover{
     border-color: var(--bp-border-strong);
+}
+.links{
+    display: flex;
+    gap: 20px;
 }
 .link{
     color: var(--bp-text-muted);
