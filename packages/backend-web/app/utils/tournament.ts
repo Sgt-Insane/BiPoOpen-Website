@@ -8,6 +8,19 @@ export const getTournamentSummary = ({ detail, standings }: Pick<CompetitionData
     return [`${detail.teams.length} Teams`, ...first ? [`Sieger: ${first}`, `2. ${second}`, ...third ? [`3. ${third}`] : []] : ['Gruppen, Spielplan und Ergebnisse']].join(' · ');
 };
 
+// Vorschaubild: das Treppchen, vor dem Finale ein Pokal
+export const getTournamentPreview = ({ detail, standings }: Pick<CompetitionData, 'detail' | 'standings'>): Partial<Preview> => {
+    const podium = standings.ranking.slice(0, 3).flatMap(id => detail.teams.find(team => team.id === id) ?? []);
+    return {
+        title: detail.competition.name, icon: 'trophy', text: podium.length ? `${detail.teams.length} Teams, gewonnen hat ${podium[0]!.name}` : getTournamentSummary({ detail, standings }),
+        ranking: podium.map(({ name, logoId, players }) => {
+            const note = players.map(player => player.name.split(' ')[0]).join(' & ');
+            // Viele Teams heissen wie ihre Spieler, dann nicht doppelt
+            return { name, imageId: logoId, isTeam: true, ...note !== name && { note } };
+        }),
+    };
+};
+
 // Gruppen mit ihrer Tabelle
 export const getGroups = ({ detail, standings }: Pick<CompetitionData, 'detail' | 'standings'>): { stage: Stage; rows: TableRow[] }[] =>
     detail.stages.filter(({ type }) => type === 'group').map(stage => ({ stage, rows: standings.tables.find(({ stageId }) => stageId === stage.id)?.rows ?? [] }));

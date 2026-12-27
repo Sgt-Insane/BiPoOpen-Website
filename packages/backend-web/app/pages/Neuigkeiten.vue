@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({ isGray: true });
-usePageMeta('Neuigkeiten', `Neu in Version ${RELEASES[0]!.version}: ${RELEASES[0]!.title}`);
+usePageMeta('Neuigkeiten', `Neu in Version ${RELEASES[0]!.version}: ${RELEASES[0]!.title}`, { icon: 'news', text: RELEASES[0]!.title });
 
 const formatDate = (date: string) => date.split('-').reverse().join('.');
 </script>

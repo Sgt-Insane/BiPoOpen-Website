@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({ isGray: true });
-usePageMeta('Ergebnisse', 'Alle Ergebnisse aus Liga, Cup und offenen Spielen, sortiert nach Spieleabenden');
+usePageMeta('Ergebnisse', 'Alle Ergebnisse aus Liga, Cup und offenen Spielen, sortiert nach Spieleabenden', { icon: 'results' });
 
 const PAGE_SIZE = 60;
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-usePageMeta('Datenschutz', 'Welche Daten diese Seite verarbeitet, warum, und wie du sie löschen lässt');
+usePageMeta('Datenschutz', 'Welche Daten diese Seite verarbeitet, warum, und wie du sie löschen lässt', { icon: 'legal' });
 </script>
 
 <!-- ENTWURF: <mark> markiert Angaben, die vor dem Start noch fehlen. Kommt eine Funktion oder ein fremder Dienst dazu, muss er hier hinein. -->

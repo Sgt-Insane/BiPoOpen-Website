@@ -2,7 +2,6 @@
 import { ELO_ACTIVE_MONTHS, ELO_MIN_GAMES, ELO_TREND_DAYS, type EloMode } from '@bipo/shared';
 
 definePageMeta({ isGray: true });
-usePageMeta('Weltrangliste', 'Elo-Rating aller BiPo-Spieler und Teams, berechnet aus allen offiziellen Spielen seit 2020');
 
 const MODES: { value: EloMode; label: string }[] = [{ value: 'players', label: 'Spieler' }, { value: 'teams', label: 'Teams' }];
 const mode = ref<EloMode>('players');
@@ -11,6 +10,10 @@ const noun = computed(() => (isTeam.value ? 'Teams' : 'Spieler'));
 
 const api = useApi();
 const { data: ranking, status } = await useAsyncData('ranking', () => unwrap(api.ranking.get({ query: { mode: mode.value } })), { watch: [mode] });
+usePageMeta('Weltrangliste', 'Elo-Rating aller BiPo-Spieler und Teams, berechnet aus allen offiziellen Spielen seit 2020', () => ({
+    icon: 'ranking', kicker: 'BiPo', text: 'Wer ist gerade der Beste am Tisch?',
+    ranking: isTeam.value ? [] : ranking.value?.active.slice(0, 3).map(({ players: [player], rating }) => ({ name: player!.name, imageId: player!.imageId, note: `${formatScore(rating)} Elo` })),
+}));
 
 const isInactiveOpen = ref(false);
 const isExplanationOpen = ref(false);

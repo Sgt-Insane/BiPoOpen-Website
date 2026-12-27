@@ -6,7 +6,7 @@ if (!hasFinalFour(props.data)) await navigateTo(`/League/${props.data.detail.com
 usePageMeta(() => `${getLeagueTitle(props.data)}, Final 4`, () => {
     const winnerName = getWinnerName(props.data);
     return winnerName ? `Meister: ${winnerName}` : 'Die besten vier Teams spielen um die Meisterschaft';
-});
+}, () => getLeaguePreview(props.data));
 </script>
 
 <template>

@@ -51,7 +51,11 @@ const teamText = computed(() => {
 usePageMeta(() => {
     const [a, b] = profiles.value;
     return a && b ? `${a.player.name} gegen ${b.player.name}` : 'Vergleich';
-}, () => (duel.value ? [duelText.value, teamText.value].filter(Boolean).join('. ') : 'Zwei Spieler im direkten Vergleich: Elo, Siegquote, Treffer und die Duelle gegeneinander.'));
+}, () => (duel.value ? [duelText.value, teamText.value].filter(Boolean).join('. ') : 'Zwei Spieler im direkten Vergleich: Elo, Siegquote, Treffer und die Duelle gegeneinander.'), () => {
+    const [a, b] = profiles.value;
+    if (!a || !b) return { icon: 'versus' };
+    return { text: duelText.value, versus: [a, b].map(({ player }) => ({ name: player.name, imageId: player.imageId })) as [PreviewFace, PreviewFace] };
+});
 </script>
 
 <template>

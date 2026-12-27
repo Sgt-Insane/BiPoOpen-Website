@@ -19,7 +19,7 @@ const infoParts = computed(() => (competition.value.info ?? '').split(/(https:\/
 
 usePageMeta(() => `${competition.value.name}${isOpen.value ? ' – Anmeldung' : ''}`, () => [
     ...competition.value.startsAt ? [formatTournamentStart(competition.value.startsAt)] : [], ...place.value ? [place.value.name] : [], ...isOpen.value ? ['Jetzt Team anmelden'] : [],
-].join(' · ') || 'Teams und Spielplan folgen');
+].join(' · ') || 'Teams und Spielplan folgen', () => ({ icon: 'calendar', title: competition.value.name, kicker: isOpen.value ? 'Anmeldung offen' : 'Nächstes Turnier' }));
 </script>
 
 <template>

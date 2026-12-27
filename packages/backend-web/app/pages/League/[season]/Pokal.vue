@@ -10,7 +10,7 @@ usePageMeta(() => `League Cup ${formatSeason(props.data.detail.competition.seaso
     const pairings = stage.matchups.filter(({ isBye }) => !isBye);
     const decided = pairings.filter(({ id }) => standings.matchups.find(({ matchupId }) => matchupId === id)?.winnerTeamId);
     return `${stage.name}: ${decided.length} von ${pairings.length} Paarungen entschieden`;
-});
+}, () => getLeaguePreview(props.data));
 </script>
 
 <template>

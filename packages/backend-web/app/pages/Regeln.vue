@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({ isGray: true });
-usePageMeta('Regeln', 'So wird BiPo gespielt: Werfen, Bombe, On-Fire, Gentleman\'s Rule und die Regeln für Liga und Cup');
+usePageMeta('Regeln', 'So wird BiPo gespielt: Werfen, Bombe, On-Fire, Gentleman\'s Rule und die Regeln für Liga und Cup', { icon: 'rules' });
 
 type RuleSet = 'general' | 'league';
 const RULE_SETS: { label: string; value: RuleSet }[] = [

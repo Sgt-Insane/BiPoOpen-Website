@@ -45,6 +45,13 @@ usePageMeta(() => player.value.name, () => {
     const { elo, gameCount, stats: total } = profile.value!;
     if (!gameCount) return `${player.value.name} im Weck BiPo Open`;
     return [...elo?.rank ? [`Platz ${elo.rank} der Weltrangliste`] : [], ...elo ? [`${elo.rating.toLocaleString('de-DE')} Elo`] : [], formatCount(gameCount, 'Spiel', 'Spiele'), `${getRate(total)} % gewonnen`].join(' · ');
+}, () => {
+    const { elo, gameCount, stats: total } = profile.value!;
+    return {
+        face: { name: player.value.name, imageId: player.value.imageId },
+        kicker: elo?.rank ? `Platz ${elo.rank} der Weltrangliste` : undefined,
+        stats: gameCount ? [{ value: formatScore(gameCount), label: 'Spiele' }, { value: `${getRate(total)} %`, label: 'Siege' }, ...elo ? [{ value: formatScore(elo.rating), label: 'Elo' }] : []] : [],
+    };
 });
 </script>
 

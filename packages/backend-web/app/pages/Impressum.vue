@@ -1,5 +1,5 @@
 <script setup lang="ts">
-usePageMeta('Impressum', 'Anbieter und Kontakt');
+usePageMeta('Impressum', 'Anbieter und Kontakt', { icon: 'legal' });
 </script>
 
 <template>

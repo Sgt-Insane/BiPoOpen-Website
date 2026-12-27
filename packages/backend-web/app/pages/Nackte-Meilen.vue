@@ -12,7 +12,7 @@ const runs = computed(() => miles.value!.runs);
 const showAll = ref(false);
 const visibleRuns = computed(() => (showAll.value ? runs.value : runs.value.slice(0, RECENT_COUNT)));
 
-usePageMeta('Nackte Meilen', () => `${formatCount(openCount.value, 'Meile', 'Meilen')} noch offen, ${runs.value.length} schon gelaufen`);
+usePageMeta('Nackte Meilen', () => `${formatCount(openCount.value, 'Meile', 'Meilen')} noch offen, ${runs.value.length} schon gelaufen`, { icon: 'mile' });
 </script>
 
 <template>

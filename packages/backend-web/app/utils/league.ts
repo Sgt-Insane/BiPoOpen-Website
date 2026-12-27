@@ -30,6 +30,21 @@ export const hasFinalFour = ({ detail, games }: Pick<CompetitionData, 'detail' |
 };
 // Erst wenn das Finale entschieden ist
 export const getWinnerName = ({ detail, standings }: Pick<CompetitionData, 'detail' | 'standings'>) => detail.teams.find(({ id }) => id === standings.ranking[0])?.name;
+// Vorschaubild: der Meister oder Pokalsieger, vorher die drei ersten der Tabelle, sonst ein Pokal
+export const getLeaguePreview = (data: CompetitionData): Partial<Preview> => {
+    const { detail, games, standings } = data;
+    const { season, division, type } = detail.competition;
+    const title = type === 'cup' ? 'League Cup' : `${division}. Liga`;
+    const kicker = `${type === 'cup' ? 'Saison' : 'BiPo League'} ${formatSeason(season!)}`;
+    const getFace = (teamId: string | undefined) => {
+        const team = detail.teams.find(({ id }) => id === teamId);
+        return team && { name: team.name, imageId: team.logoId, isTeam: true };
+    };
+    const winner = getFace(standings.ranking[0]);
+    if (winner) return { kicker: `${type === 'cup' ? 'Pokalsieger' : `Meister der ${division}. Liga`} ${formatSeason(season!)}`, title: winner.name, text: `Setzt sich gegen ${detail.teams.length - 1} Teams durch`, face: winner };
+    const table = type === 'league' && games.length ? getLeagueTable(detail, getSeasonGames(games)).slice(0, 3) : [];
+    return { kicker, title, icon: 'trophy', ranking: table.map(({ teamId, wins }) => ({ ...getFace(teamId)!, note: formatCount(wins, 'Sieg', 'Siege') })) };
+};
 // "BiPo League 2026/27, 1. Liga"
 export const getLeagueTitle = ({ detail: { competition } }: Pick<CompetitionData, 'detail'>) => `BiPo League ${formatSeason(competition.season!)}, ${competition.division}. Liga`;
 

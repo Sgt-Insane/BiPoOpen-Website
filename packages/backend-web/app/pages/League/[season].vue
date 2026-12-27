@@ -45,7 +45,7 @@ const tabs = computed(() => [
 const isDrawOpen = ref(false);
 
 // Gilt nur, wenn die Unterseite nicht geladen werden konnte
-usePageMeta(() => `BiPo League ${formatSeason(season.value)}`, 'Tabelle, Spieltage und Final 4 der BiPo League');
+usePageMeta(() => `BiPo League ${formatSeason(season.value)}`, 'Tabelle, Spieltage und Final 4 der BiPo League', { icon: 'trophy' });
 </script>
 
 <template>

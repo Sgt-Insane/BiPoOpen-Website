@@ -3,7 +3,7 @@
 definePageMeta({ alias: ['', 'Teams', 'Anmeldung'] });
 const props = defineProps<{ data: CompetitionData }>();
 const emit = defineEmits<{ changed: [] }>();
-usePageMeta(() => props.data.detail.competition.name, () => getTournamentSummary(props.data));
+usePageMeta(() => props.data.detail.competition.name, () => getTournamentSummary(props.data), () => getTournamentPreview(props.data));
 </script>
 
 <template>

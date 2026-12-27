@@ -13,7 +13,7 @@ usePageMeta(() => getLeagueTitle(props.data), () => {
     if (!games.length) return `${detail.teams.length} Teams kämpfen um die Meisterschaft`;
     const [first, second, third] = getLeagueTable(detail, getSeasonGames(games)).map(({ teamId }) => detail.teams.find(({ id }) => id === teamId)?.name);
     return `Tabellenführer ist ${first}${third ? ` vor ${second} und ${third}` : ''}`;
-});
+}, () => getLeaguePreview(props.data));
 </script>
 
 <template>

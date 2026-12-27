@@ -20,7 +20,9 @@ const select = (id: string | null) => {
 };
 usePageMeta(() => (selected.value ? `${getPlaceLabel(selected.value)}, BiPo Karte` : 'BiPo Karte'), () => (selected.value
     ? `${formatCount(selected.value.games, 'Spiel', 'Spiele')} an diesem Ort: beste Spieler und letzte Ergebnisse`
-    : `${formatCount(gameCount.value, 'Spiel', 'Spiele')} an ${formatCount(played.value.length, 'Ort', 'Orten')}: Hier wird BiPo gespielt`));
+    : `${formatCount(gameCount.value, 'Spiel', 'Spiele')} an ${formatCount(played.value.length, 'Ort', 'Orten')}: Hier wird BiPo gespielt`), () => ({
+    icon: 'map', ...selected.value && { kicker: 'BiPo Karte', title: getPlaceLabel(selected.value) },
+}));
 
 // ─── Liste ein- und ausklappen ───
 const SWIPE_PX = 30;

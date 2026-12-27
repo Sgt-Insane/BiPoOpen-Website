@@ -30,7 +30,7 @@ const setDrunk = ({ id, player }: Shot, isDrunk: boolean) => run(async () => {
     await refresh();
 }, isDrunk ? `${player.name} hat getrunken 🥃` : 'Shot ist wieder offen');
 
-usePageMeta('Offene Shots', () => `${formatCount(open.value.length, 'Shot', 'Shots')} noch offen, ${drunk.value.length} schon getrunken`);
+usePageMeta('Offene Shots', () => `${formatCount(open.value.length, 'Shot', 'Shots')} noch offen, ${drunk.value.length} schon getrunken`, { icon: 'shot' });
 </script>
 
 <template>

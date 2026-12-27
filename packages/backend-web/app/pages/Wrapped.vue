@@ -13,7 +13,7 @@ const { data: slidesData, error } = await useAsyncData('wrapped', () => unwrap(a
 if (!slidesData.value) throw createError({ status: 500, message: error.value?.message ?? 'Wrapped konnte nicht geladen werden', fatal: true });
 const slides = computed(() => slidesData.value!);
 const year = computed(() => slides.value.year);
-usePageMeta(() => `BiPo Wrapped ${year.value}`, 'Ein Jahr Becher, Bomben und nackte Meilen: dein Jahresrückblick');
+usePageMeta(() => `BiPo Wrapped ${year.value}`, 'Ein Jahr Becher, Bomben und nackte Meilen: dein Jahresrückblick', { icon: 'wrapped' });
 
 const player = shallowRef<WrappedPlayer>();
 const choose = async (slug: string) => { player.value = await unwrap(api.wrapped({ year: year.value })({ slug }).get()); };
