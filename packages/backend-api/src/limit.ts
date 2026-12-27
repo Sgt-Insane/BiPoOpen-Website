@@ -1,3 +1,4 @@
+import type { Viewer } from '@bipo/shared';
 import { ApiError } from './errors';
 
 const SECOND = 1000;
@@ -11,7 +12,8 @@ const formatWait = (ms: number) => {
 };
 
 // Von aussen nicht zu faelschen, nginx setzt die Adresse. Ein Anschluss hat bei IPv6 beliebig viele, gleich ist nur die erste Haelfte
-export const getAddress = (headers: Record<string, string | undefined>) => {
+type Headers = Record<string, string | undefined>;
+export const getAddress = (headers: Headers) => {
     const address = headers['x-real-ip'] ?? 'unbekannt';
     if (!address.includes(':') || address.includes('.')) return address;
     const [start = '', end] = address.split('::');
@@ -25,7 +27,7 @@ export const getAddress = (headers: Record<string, string | undefined>) => {
 export const createLimit = (what: string, rules: { max: number; windowMs: number }[]) => {
     const hits = new Map<string, number[]>();
     const longest = Math.max(...rules.map(({ windowMs }) => windowMs));
-    return {
+    const limit = {
         // Zaehlt schon vor der Ausfuehrung, damit gleichzeitige Anfragen die Bremse nicht umgehen. Gibt zurueck, wie man das ruecksetzt
         take(address: string) {
             const now = Date.now();
@@ -47,5 +49,16 @@ export const createLimit = (what: string, rules: { max: number; windowMs: number
             };
         },
         reset: (address: string) => { hits.delete(address); },
+        // Fuer alles, was ohne Konto geht: Der Admin wird nicht gebremst, abgelehnte Eingaben zaehlen nicht
+        async run<T>({ viewer, headers }: { viewer: Viewer; headers: Headers }, action: () => Promise<T>) {
+            const undo = viewer.permissions.includes('competition.manage') ? undefined : limit.take(getAddress(headers));
+            try {
+                return await action();
+            } catch (error) {
+                undo?.();
+                throw error;
+            }
+        },
     };
+    return limit;
 };

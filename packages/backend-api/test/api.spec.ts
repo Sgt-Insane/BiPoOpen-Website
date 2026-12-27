@@ -226,6 +226,13 @@ describe('Bremse beim Eintragen', () => {
         expect((await post(client)).status).toBe(200);
         for (let i = 0; i < 5; i++) expect((await post(api.admin)).status).toBe(200);
     });
+
+    it('bremst auch Shots', async () => {
+        const client = api.guestFrom('9.9.9.4');
+        const statuses = [];
+        for (let i = 0; i < 6; i++) statuses.push((await client.shots.post({ shots: [{ name: 'Bremse Eins' }], isDrunk: false })).status);
+        expect(statuses).toEqual([200, 200, 200, 200, 200, 429]);
+    });
 });
 
 describe('Statistik', () => {

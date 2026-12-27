@@ -124,7 +124,7 @@ Der Admin-Login ist kein Sonderfall, sondern das erste Stück des späteren Kont
 - Ein Admin ist ein normales Konto mit der Rolle `admin`. Neue Rollen brauchen keinen Umbau.
 - Rechte wie `game.create`, `game.edit`, `game.delete` oder `competition.manage` stehen in `shared`, dazu welche Rolle welche Rechte hat. Die API prüft immer das Recht, nie die Rolle.
 - „Nicht angemeldet“ ist auch eine Rolle (`guest`) und darf Spiele eintragen, auch wenn es später Konten gibt.
-- **Schutz vor Spam:** Je Internetanschluss gehen 3 Spiele pro Minute und 30 pro Stunde (`limit.ts`). Wiederholte und abgelehnte Anfragen zählen nicht, für Admins gilt die Bremse nicht. Beim Staging prüfen, dass nginx die echten Adressen sieht, sonst teilen sich alle eine Grenze.
+- **Schutz vor Spam:** Je Internetanschluss gehen 3 Spiele pro Minute und 30 pro Stunde (`limit.ts`). Shots und Profilbilder haben eigene Grenzen. Wiederholte und abgelehnte Anfragen zählen nicht, für Admins gilt die Bremse nicht. Beim Staging prüfen, dass nginx die echten Adressen sieht, sonst teilen sich alle eine Grenze.
 - `games.created_by` merkt sich das Konto, falls vorhanden. So geht später „eigene Spiele bearbeiten“.
 - Die Anmeldung läuft über ein sicheres Cookie und gilt damit für Web, Knecht und Admin zugleich.
 
