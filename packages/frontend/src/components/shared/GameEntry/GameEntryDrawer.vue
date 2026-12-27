@@ -25,7 +25,7 @@
                     <span v-else class="ge-side-label">{{ sideLabels[sideIndex] }}</span>
 
                     <span v-if="winnerIndex === sideIndex" class="ge-win-badge">Sieg</span>
-                    <span class="ge-side-score" :class="{ 'ge-side-score--empty': totals[sideIndex] === null }">{{ totals[sideIndex] ?? '—' }}</span>
+                    <span class="ge-side-score" :class="{ 'ge-side-score--empty': totals[sideIndex] === null }">{{ formatTotal(sideIndex) }}</span>
                 </div>
 
                 <div v-if="side.players.length > 1" class="ge-side-hint">Treffer je Spieler · das Team-Ergebnis ist die Summe</div>
@@ -62,6 +62,7 @@
                         v-model="player.score"
                         :max="maxScore"
                         :chances="getScoreChances(sides, sideIndex, playerIndex, maxScore)"
+                        :allowHalf="side.players.length > 1"
                         :disabled="!player.name.trim()"
                         :label="`Treffer ${player.name || sideLabels[sideIndex]}`"
                     />
@@ -160,10 +161,11 @@ import EloExplainedSheet from '@/components/frontend/worldRanking/EloExplainedSh
 import { useEloRatings } from '@/components/shared/useEloRatings';
 import { ELO_START, getEloDeltas } from '@/components/frontend/worldRanking/eloRating';
 import { getPlayerForLeagueTeam } from '@/components/frontend/league/LeaguePlayersData';
+import { formatHits } from '@/util/formatHits';
 import GameEntryPlayerSearch from './GameEntryPlayerSearch.vue';
 import GameEntryScorePicker from './GameEntryScorePicker.vue';
 import LocationField from './LocationField.vue';
-import { createEmptySides, getScoreChances, getSideName, getSideScore, isImpossibleScore, type GameEntrySide } from './gameEntry';
+import { createEmptySides, getScoreChances, getSideName, getSideScore, isHalfOpen, isImpossibleScore, type GameEntrySide } from './gameEntry';
 import { PUSH_SETTINGS_PATH, usePushNotifications } from '@/components/shared/usePushNotifications';
 
 const MAX_PLAYERS_PER_SIDE = 4;
@@ -285,6 +287,15 @@ const filledSides = computed(() => sides.value.map(side => {
 
 // ─── Ergebnis ───
 const totals = computed(() => filledSides.value.map(getSideScore));
+const formatTotal = (sideIndex: number) => {
+    const total = totals.value[sideIndex];
+    return total === null ? '—' : formatHits(total);
+};
+const totalsLabel = computed(() => `${formatTotal(0)} : ${formatTotal(1)}`);
+
+// Halbe Treffer gibt es immer paarweise im Team (Bombe 1,5 + 1,5)
+const hasOpenHalf = computed(() => totals.value.some((total, index) =>
+    isHalfOpen(total, props.initialSides?.[index] ? getSideScore(props.initialSides[index]) : null)));
 
 const winnerIndex = computed(() => {
     const [score1, score2] = totals.value;
@@ -302,7 +313,7 @@ const isDraw = computed(() => hasAllScores.value && totals.value[0] === totals.v
 const isImpossible = computed(() => hasAllScores.value && isImpossibleScore(totals.value[0]!, totals.value[1]!));
 
 const canSave = computed(() =>
-    hasAllNames.value && !hasDuplicateNames.value && hasAllScores.value && !isImpossible.value && (props.allowDraw || !isDraw.value)
+    hasAllNames.value && !hasDuplicateNames.value && hasAllScores.value && !isImpossible.value && !hasOpenHalf.value && (props.allowDraw || !isDraw.value)
 );
 
 const saveLabel = computed(() => {
@@ -313,9 +324,10 @@ const saveLabel = computed(() => {
         const missing = filledSides.value.flatMap(side => side.players).find(player => player.score === null);
         return missing?.name.trim() ? `Treffer für ${missing.name.trim()} wählen` : 'Treffer wählen';
     }
-    if (isImpossible.value) return `Unmöglicher Spielstand · ${totals.value[0]} : ${totals.value[1]}`;
+    if (isImpossible.value) return `Unmöglicher Spielstand · ${totalsLabel.value}`;
+    if (hasOpenHalf.value) return `Halber Treffer fehlt im Team · ${totalsLabel.value}`;
     if (isDraw.value && !props.allowDraw) return 'Kein Unentschieden möglich';
-    return `Ergebnis speichern · ${totals.value[0]} : ${totals.value[1]}`;
+    return `Ergebnis speichern · ${totalsLabel.value}`;
 });
 
 // ─── Elo ───
@@ -367,7 +379,7 @@ const onSave = () => {
     const result: GameEntrySide[] = JSON.parse(JSON.stringify(filledSides.value));
     const [name1, name2] = result.map(getSideName);
     const playerNames = allNames.value.map(name => getPlayerForLeagueTeam(name) ?? name);
-    runAction(async () => props.save(result, await takeLocation()), `${name1} ${totals.value[0]} : ${totals.value[1]} ${name2}`, 'Spiel nicht gespeichert', () => takePushHint(playerNames));
+    runAction(async () => props.save(result, await takeLocation()), `${name1} ${totalsLabel.value} ${name2}`, 'Spiel nicht gespeichert', () => takePushHint(playerNames));
 }
 
 // Einmalig nach dem ersten selbst eingetragenen Spiel (nur neue Spiele, wie eloPreview): Push anbieten.

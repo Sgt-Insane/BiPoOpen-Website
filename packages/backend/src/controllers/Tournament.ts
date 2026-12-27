@@ -2,7 +2,8 @@ import { NextFunction, Request, Response } from "express";
 import mongoose from "mongoose";
 import Tournament from "../models/Tournament";
 import { tournamentAggregation } from "./TournamentAggregate";
-import { notify, pushEndpointOf, resultImageUrl } from "../util/notify";
+import { formatScore, notify, pushEndpointOf, resultImageUrl } from "../util/notify";
+import { hasValidResults } from "../util/gameScores";
 
 const createTournament = (req: Request, res: Response, next: NextFunction) => {
 
@@ -57,7 +58,13 @@ const updateTournament = (req: Request, res: Response, next: NextFunction) => {
     Tournament.findById(tournamentId)
         .then((tournament) => {
             if (tournament) {
+                const getMatches = () => {
+                    const { groupPhase, koPhase } = JSON.parse(JSON.stringify(tournament));
+                    return [...(groupPhase?.matches ?? []), ...(koPhase?.matches ?? [])];
+                };
+                const stored = getMatches();
                 tournament.set(req.body);
+                if (!hasValidResults(getMatches(), stored)) return res.status(400).json({ message: 'Invalid score' });
 
                 tournament
                     .save()
@@ -238,7 +245,7 @@ const notifyNewResults = async (tournament: any, oldMatches: any[][], newMatches
             const phaseLabel = isGroupPhase ? `Gruppe ${String.fromCharCode(65 + i)}` : 'K.o.-Phase';
 
             notifications.push(notify('tournamentResults', {
-                title: `🔥 ${winner.name} ${winnerScore} : ${loserScore} ${loser.name}`,
+                title: `🔥 ${winner.name} ${formatScore(winnerScore)} : ${formatScore(loserScore)} ${loser.name}`,
                 body: `${tournament.name} · ${phaseLabel}`,
                 url,
                 image: resultImageUrl(
@@ -270,6 +277,7 @@ const setMatchesGroupPhase = (req: Request, res: Response, next: NextFunction) =
                 });
 
                 const oldMatches = JSON.parse(JSON.stringify(tournament.groupPhase.matches ?? []));
+                if (!hasValidResults(matches, oldMatches)) return res.status(400).json({ message: 'Invalid score' });
                 tournament.groupPhase.matches = matches;
                 tournament
                     .save()
@@ -307,6 +315,7 @@ const setMatchesKOPhase = (req: Request, res: Response, next: NextFunction) => {
 
                 // Update group matches
                 const oldMatches = JSON.parse(JSON.stringify(tournament.koPhase.matches ?? []));
+                if (!hasValidResults(matches, oldMatches)) return res.status(400).json({ message: 'Invalid score' });
                 tournament.koPhase.matches = matches;
 
                 tournament

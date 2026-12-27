@@ -381,16 +381,17 @@ describe('BiPo Knecht Regeln', () => {
         expectPointsMatchCups(state);
     });
 
-    it('rundet am Spielende auf ganze Treffer, die Teamsumme bleibt gleich', () => {
+    it('behaelt halbe Treffer am Spielende, die Teamsumme bleibt gleich', () => {
         // Bombe 1,5 + 1,5, danach Deathcup: Team 0 hat 3 + 7 Becher
         const state = play(DUO, [hit(0, 4), hit(1, 4, { extraCups: [1, 2] }), { type: 'deathcup', player: 0, time: 0 }]);
         expect(getPlayerPoints(state)[0]).toEqual([8.5, 1.5]);
-        expect(getFinalPlayerPoints(state)[0]).toEqual([9, 1]);
+        expect(getFinalPlayerPoints(state)[0]).toEqual([8.5, 1.5]);
+        // 2 Becher auf 3 Spieler: Drittel werden auf halbe Treffer verteilt
         const ownCups = play({ playerCounts: [3, 1], startTeamIndex: 1 }, [
             { type: 'ownCup', team: 1, player: 0, cups: [1, 2], time: 0 }, { type: 'deathcup', player: 0, time: 0 },
         ]);
         expect(getPlayerPoints(ownCups)[0].reduce((a, b) => a + b, 0)).toBeCloseTo(2);
-        expect(getFinalPlayerPoints(ownCups)[0]).toEqual([1, 1, 0]);
+        expect(getFinalPlayerPoints(ownCups)[0]).toEqual([1, 0.5, 0.5]);
         expect(getFinalPlayerPoints(ownCups)[1]).toEqual([10]);
         expect(getFinalPlayerPoints(play(DUO, [hit(0, 4)]))[0]).toEqual([1, 0]);
     });

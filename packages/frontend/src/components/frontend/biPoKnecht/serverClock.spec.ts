@@ -40,6 +40,17 @@ describe('Gemeinsame Uhr', () => {
         expect(clock.serverNow()).toBe(Date.now() + AHEAD);
     });
 
+    it('rechnet den Moment der Beruehrung um, auch wenn der Wurf erst spaeter eingetragen wird', async () => {
+        const clock = await load();
+        network.delays = [40, 40, 40, 40, 40];
+        await sync(clock);
+        const touched = Date.now();
+        vi.advanceTimersByTime(2250);
+        const action = clock.nextActionTime(() => false, touched);
+        expect(action).toEqual({ time: touched + AHEAD, clock: 'server' });
+        expect(clock.toDeviceTime(action.time)).toBe(touched);
+    });
+
     it('bleibt ohne Verbindung bei der Uhr des Handys und sagt es', async () => {
         const clock = await load();
         expect(await sync(clock)).toBe(false);

@@ -300,24 +300,35 @@ export const getPlayerPoints = (state: KnechtState): number[][] => {
     return points.map(team => team.map(value => Math.round(value * 1000) / 1000));
 };
 
-// Ganze Zahlen mit gleicher Summe: jeder bekommt den abgerundeten Wert, die fehlenden Punkte
-// gehen an die groessten Reste (bei Gleichstand an den mit mehr Punkten, dann den vorderen Spieler).
-const roundKeepingSum = (values: number[]): number[] => {
-    const total = Math.round(values.reduce((sum, value) => sum + value, 0));
-    const result = values.map(value => Math.floor(value + 1e-9));
+// Auf halbe Treffer runden, die Summe bleibt eine ganze Zahl: jeder bekommt den abgerundeten Wert, die fehlenden
+// halben Treffer gehen an die groessten Reste (bei Gleichstand an den mit mehr Punkten, dann den vorderen Spieler).
+const roundToHalvesKeepingSum = (values: number[]): number[] => {
+    const total = Math.round(values.reduce((sum, value) => sum + value, 0)) * 2;
+    // 0,01: Drittel sind auf 3 Stellen gerundet (0,333 + 0,667)
+    const halves = values.map(value => Math.floor(value * 2 + 0.01));
     const order = values
-        .map((value, index) => ({ index, rest: value - result[index], value }))
+        .map((value, index) => ({ index, rest: value * 2 - halves[index], value }))
         .sort((a, b) => b.rest - a.rest || b.value - a.value || a.index - b.index);
-    const missing = total - result.reduce((sum, value) => sum + value, 0);
-    for (let step = 0; step < missing; step++) result[order[step % order.length].index]++;
-    return result;
+    const missing = total - halves.reduce((sum, value) => sum + value, 0);
+    for (let step = 0; step < missing; step++) halves[order[step % order.length].index]++;
+    return halves.map(value => value / 2);
 };
 
-// Die Seite kennt nur ganze Treffer: am Spielende werden Bruchteile (Bombe, eigene Becher)
-// je Team ganzzahlig verteilt, die Teamsumme und damit der Sieger bleiben unveraendert.
+// Halbe Treffer (Bombe 1,5 + 1,5, eigene Becher 0,5 + 0,5) bleiben am Spielende halbe Treffer. Nur kleinere Bruchteile
+// (eigener Becher gegen 3 oder 4 Spieler) werden je Team auf halbe Treffer verteilt. Die Teamsumme und damit
+// der Sieger bleiben unveraendert.
 export const getFinalPlayerPoints = (state: KnechtState): number[][] => {
     const points = getPlayerPoints(state);
-    return state.status === 'over' ? points.map(roundKeepingSum) : points;
+    return state.status === 'over' ? points.map(roundToHalvesKeepingSum) : points;
+};
+
+// Bombe: die ersten 3 Becher gehen je zur Haelfte an beide Werfer, ein Bouncer-Becher extra geht an den, der gebounct hat.
+// total = Becher beider Baelle zusammen, first = Werfer des ersten Balls, second = Werfer der Bombe
+export const splitBomb = (total: number, firstBouncer: boolean, secondBouncer: boolean) => {
+    const base = Math.min(total, BOMB_CUPS);
+    const firstBonus = firstBouncer ? Math.min(1, total - base) : 0;
+    const secondBonus = secondBouncer ? Math.min(1, total - base - firstBonus) : 0;
+    return { first: base / 2 + firstBonus, second: base / 2 + secondBonus };
 };
 
 export const getTeamPoints = (state: KnechtState): [number, number] => {
@@ -527,12 +538,8 @@ const applyThrow = (state: KnechtState, action: Extract<KnechtAction, { type: 't
         const partner = state.round.landings.find(landing => landing.ball === 0 && landing.cup === cup)!;
         const bouncer = !!action.bouncer;
         enemyRack.pending.push(...extras);
-        const total = 1 + partner.extras.length + extras.length;
-        // Bombe: 3 Becher je zur Haelfte auf beide Werfer, ein Bouncer-Becher extra geht an den, der gebounct hat
-        const base = Math.min(total, BOMB_CUPS);
-        const partnerBonus = partner.bouncer ? Math.min(1, total - base) : 0;
-        const bomberBonus = bouncer ? Math.min(1, total - base - partnerBonus) : 0;
-        state.credits[partner.turnIndex].forEach(entry => { entry.points = base / 2 + partnerBonus; });
+        const share = splitBomb(1 + partner.extras.length + extras.length, partner.bouncer, bouncer);
+        state.credits[partner.turnIndex].forEach(entry => { entry.points = share.first; });
         const [extra2, extra3, extra4] = extras;
         pushTurn(state, {
             playerIndex: action.player, teamIndex: team, type: 'bomb',
@@ -543,7 +550,7 @@ const applyThrow = (state: KnechtState, action: Extract<KnechtAction, { type: 't
                 ...(extra4 !== undefined && { cupIndex4: extra4 }),
                 ...(bouncer && { bouncer }),
             },
-        }, action.time, [credit(base / 2 + bomberBonus)]);
+        }, action.time, [credit(share.second)]);
         state.banner = 'bomb';
         state.events.push('bomb');
         return endBall(state, action.time);

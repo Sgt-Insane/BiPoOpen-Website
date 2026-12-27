@@ -326,3 +326,18 @@ describe('Spielerkarten', () => {
         expect(game.selectedPlayer.value).toBe(0);
     });
 });
+
+describe('Zugzeit und Serverzeit', () => {
+    it('misst mit der Uhr des Handys, auch wenn die Serveruhr anders geht', async () => {
+        const { createTurnClock, getThrowTiming, recordThrow, takeBall } = await import('./knechtTurnClock');
+        const { createInitialState, applyAction } = await import('./knechtEngine');
+        const AHEAD = 600_000;
+        const start = 1_800_000_000_000;
+        const state = createInitialState({ playerCounts: [2, 2], startTeamIndex: 0 });
+        const clock = takeBall(createTurnClock(), state, [], 0, start);
+        expect(getThrowTiming(clock, state, [], 0, start + 4000)).toMatchObject({ hold: 4000 });
+        const first = { type: 'throw', player: 0, outcome: 'miss', time: start + 4000 + AHEAD, clock: 'server' } as const;
+        const after = recordThrow(clock, state, [first].slice(1), first, start + 4000);
+        expect(getThrowTiming(after, applyAction(state, first), [first], 1, start + 7000)).toMatchObject({ gap: 3000 });
+    });
+});

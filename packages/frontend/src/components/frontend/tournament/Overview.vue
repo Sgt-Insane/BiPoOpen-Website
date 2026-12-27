@@ -36,7 +36,7 @@
                         <tr v-for="(player, index) in mvpTop4" :key="player.name" :class="{'to-mvp-top1': index === 0}">
                             <td>{{ player.placement! + 1 }}</td>
                             <td class="text-left">{{ player.name }}</td>
-                            <td>{{ player.averageHits.toFixed(2) }}</td>
+                            <td>{{ formatAverage(player.averageHits) }}</td>
                             <td>{{ player.ammountOfMatches }}</td>
                         </tr>
                     </tbody>
@@ -69,6 +69,7 @@
 
 <script setup lang="ts">
 import { computed, PropType } from 'vue';
+import { formatAverage } from '@/util/formatHits';
 import { getMVPList } from '@/util/tournamentPlayerFunctions';
 import { checkIfTeam1WonVsTeam2 } from '@/util/tournamentMatchFunctions';
 import { getDriveThumbnail } from '@/components/frontend/home/homeUtil';

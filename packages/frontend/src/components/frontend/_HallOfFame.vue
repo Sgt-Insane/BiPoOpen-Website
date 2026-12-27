@@ -6,6 +6,7 @@ import SkeletonList from '@/components/shared/SkeletonList.vue';
 import PageHeader from '@/components/shared/PageHeader.vue';
 import Avatar from '@/components/shared/Avatar.vue';
 import { useTableLabels } from '@/components/shared/table';
+import { formatHits } from "@/util/formatHits";
 import { getTournamentByName } from "@/util/tournamentFunctions";
 import { getPlayersWithStats } from "@/util/tournamentPlayerFunctions";
 import { BIPO_OPEN_TOURNAMENT_YEARS, BIPO_OPEN_WINNERS } from "@/util/bipoOpenTournamentMeta";
@@ -148,7 +149,7 @@ let trophyIcon = new URL(`/src/assets/icons/trophy.png`, import.meta.url).href;
                 </Column>
                 <Column field="averageHits" sortable :header="labels.hitRate">
                     <template #body="slotProps">
-                        {{ slotProps.data.hits ? slotProps.data.averageHits : "/" }}
+                        {{ slotProps.data.hits ? formatHits(slotProps.data.averageHits) : "/" }}
                     </template>
                 </Column>
             </DataTable>

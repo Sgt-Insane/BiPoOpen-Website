@@ -83,6 +83,16 @@ describe('Auszeichnungen', () => {
         expect(awards[0]?.title).toBe('Bouncer-König');
     });
 
+    it('gibt fuer einen halben Treffer kein "Nackt" und zeigt ihn mit Komma', () => {
+        const awards = getAwards([
+            player('A', { throws: 10, points: 0.5 }),
+            player('B', { teamIndex: 1, throws: 10, points: 0 }),
+        ]);
+        expect(awards[0]?.title).not.toBe('Nackt');
+        expect(awards[0]?.detail).toContain('0,5 Becher');
+        expect(awards[1]?.title).toBe('Nackt');
+    });
+
     it('gibt allen ohne Becher "Nackt"', () => {
         const titles = getAwards([
             player('A', { throws: 8, hits: 0, points: 0 }),

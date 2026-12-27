@@ -5,6 +5,7 @@ import { cardTeam, describeResult, gamePlayerNames, notify, pushEndpointOf, resu
 import { cleanLocation, withCleanLocation } from "../util/gameLocation";
 import { cleanGameId, isDuplicateKey, keepGameId } from "../util/gameId";
 import { cleanTurns, withCleanTurns } from "../util/ballDetails";
+import { hasValidScores } from "../util/gameScores";
 
 // Dieselbe Spiel-ID nochmal (z.B. Antwort ging verloren, erneut "Speichern"): kein zweites Spiel und kein zweiter Push.
 // Der neue Stand gilt, falls dazwischen im Knecht noch ein Wurf korrigiert wurde.
@@ -18,6 +19,8 @@ const saveAgain = async (gameId: string, game: InstanceType<typeof LeagueGame>) 
 const createLeagueGame = async (req: Request, res: Response, next: NextFunction) => {
     const { team1, team2, time, turns, endTime, season, league, cupId, cupRound, referee, events, cupColors, location } = req.body;
     const gameId = cleanGameId(req.body.gameId);
+
+    if (!hasValidScores(req.body)) return res.status(400).json({ message: 'Invalid score' });
 
     const leagueGame = new LeagueGame({
         _id: new mongoose.Types.ObjectId(),
@@ -87,7 +90,10 @@ const updateLeagueGame = (req: Request, res: Response, next: NextFunction) => {
     LeagueGame.findById(leagueGameId)
         .then((leagueGame) => {
             if (leagueGame) {
+                const stored = leagueGame.toObject();
                 leagueGame.set(withCleanTurns(withCleanLocation(keepGameId(req.body, leagueGame.gameId))));
+                // Auch das fertige Dokument pruefen: die Anfrage kann einzelne Felder als Pfad enthalten (team1.players.0.score)
+                if (!hasValidScores(req.body, stored) || !hasValidScores(leagueGame, stored)) return res.status(400).json({ message: 'Invalid score' });
 
                 leagueGame
                     .save()

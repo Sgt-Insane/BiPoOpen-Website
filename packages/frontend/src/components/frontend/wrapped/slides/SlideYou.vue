@@ -37,7 +37,7 @@
         <div class="wr-tile sy-tile"><span aria-hidden="true">🏆</span><b class="wr-big">{{ Math.round(player.winrate * 100) }} %</b><span>Siegquote · {{ player.wins }} {{ player.wins === 1 ? 'Sieg' : 'Siege' }}</span></div>
         <div class="wr-tile sy-tile"><span aria-hidden="true">🧹</span><b class="wr-big">{{ player.biggestWin?.score ?? '–' }}</b><span>{{ player.biggestWin ? `größter Sieg gegen ${player.biggestWin.opponent}` : 'noch kein Sieg' }}</span></div>
         <div class="wr-tile sy-tile"><span aria-hidden="true">🔥</span><b class="wr-big">{{ player.bestStreak }}</b><span>Siege am Stück</span></div>
-        <div class="wr-tile sy-tile"><span aria-hidden="true">🎯</span><b class="wr-big">{{ player.maxHits }}</b><span>Treffer in einem Spiel</span></div>
+        <div class="wr-tile sy-tile"><span aria-hidden="true">🎯</span><b class="wr-big">{{ formatNumber(player.maxHits) }}</b><span>Treffer in einem Spiel</span></div>
     </div>
 
     <div class="wr-tile wr-a5 sy-mile">

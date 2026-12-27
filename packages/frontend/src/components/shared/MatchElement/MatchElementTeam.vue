@@ -47,7 +47,7 @@
                     >
                         {{ teamName }}
                     </div>
-                    <div class="mt-team-score">{{ teamScore ?? '–' }}</div>
+                    <div class="mt-team-score">{{ formatPlayerScore(teamScore) }}</div>
                 </div>
                 <!-- Elo nach dem Spiel, im Doppel jeweils der Durchschnitt. Die Veraenderung erst aufgeklappt und nur
                      je Spieler: im 1 gegen 1 hier, im Doppel bei den einzelnen Spielern (nie fuer den Team-Durchschnitt).

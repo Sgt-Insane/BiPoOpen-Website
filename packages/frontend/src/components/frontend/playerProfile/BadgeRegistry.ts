@@ -55,7 +55,7 @@ const monthStr = (ts: number) => {
     return `${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getFullYear()).slice(2)}`;
 };
 
-// Ganze Zahlen, auch bei halben Treffern in den Daten
+// Ganze Zahlen (Stufen der Meilensteine)
 const formatNumber = (value: number) => value.toLocaleString('de-DE', { maximumFractionDigits: 0 });
 
 // Quoten und halbe Treffer mit einer Nachkommastelle
@@ -122,7 +122,7 @@ const getTierBadges = (
             icon,
             emoji,
             label: `${formatNumber(next.count)} ${unit}`,
-            caption: `${formatNumber(value)} / ${formatNumber(next.count)}`,
+            caption: `${formatRecordNumber(value)} / ${formatNumber(next.count)}`,
             description: `${next.label}: ${formatNumber(next.count)} ${unit} ${verb}`,
             date: null,
             time: 0,
