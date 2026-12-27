@@ -9,8 +9,10 @@ const { openEntry, openTransfer, hideGame, restoreGame } = useGameSheets();
 const isOpen = ref(false);
 const slots = defineSlots<{ meta?: () => unknown }>();
 const hasActions = computed(() => can('game.edit') || can('game.delete'));
+// Gruppe oder K.o.-Runde nur bei Turnieren, in Liga und Cup steht sie nicht dabei
+const stageName = computed(() => (props.showChip && props.game.competition?.type === 'tournament' ? props.game.stage?.name : undefined));
 // Ohne Inhalt keinen leeren Kopf zeigen
-const hasMeta = computed(() => hasActions.value || !!slots.meta || (props.showChip && !!props.game.stage));
+const hasMeta = computed(() => hasActions.value || !!slots.meta || !!stageName.value);
 const done = () => emit('changed');
 // Turnierspiele gehoeren fest zu ihrer Paarung
 const canTransfer = computed(() => can('game.edit') && props.game.competition?.type !== 'tournament' && props.game.sides.every(({ players }) => players.length === 1));
@@ -20,7 +22,7 @@ const canTransfer = computed(() => can('game.edit') && props.game.competition?.t
     <MatchElement :match="game" :showChip="showChip" :timestamp="timestamp === 'none' ? undefined : timestamp" :showElo="showElo" :compact="!showElo">
         <template v-if="hasMeta" #meta>
             <slot name="meta" />
-            <span v-if="showChip && game.stage" class="stage">{{ game.stage.name }}</span>
+            <span v-if="stageName" class="stage">{{ stageName }}</span>
             <button v-if="hasActions" type="button" class="menu" :aria-expanded="isOpen" aria-label="Aktionen" @click="isOpen = !isOpen"><i class="pi pi-ellipsis-h" /></button>
         </template>
         <template v-if="isOpen" #bottom>

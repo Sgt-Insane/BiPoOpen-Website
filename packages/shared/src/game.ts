@@ -87,6 +87,7 @@ export const gameQuerySchema = z.object({
     onlyRanked: z.stringbool().optional(),              // nur Spiele, die fuer Profile und Elo zaehlen
     competitionId: z.uuid().optional(),
     playerId: z.uuid().optional(),
+    locationId: z.uuid().optional(),
     search: z.string().trim().max(80).optional(),       // Name eines Spielers oder Teams
     deleted: z.stringbool().optional(),
     limit: z.coerce.number().int().min(1).max(200).optional(),

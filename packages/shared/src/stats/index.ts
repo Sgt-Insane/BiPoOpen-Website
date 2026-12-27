@@ -2,6 +2,7 @@ export * from './badges';
 export * from './cupHistory';
 export * from './elo';
 export * from './formations';
+export * from './placeStats';
 export * from './playerStats';
 export * from './progress';
 export * from './records';

@@ -23,12 +23,13 @@ const hasDoubles = profile.value.stats.categories.some(({ category }) => categor
 const format = ref<'1v1' | '2v2'>(hasDoubles ? '2v2' : '1v1');
 const statsRequest = useAsyncData(`player-stats-${segment}`, async () => (await load(segment, { period: period.value, format: format.value })).stats, { watch: [period, format] });
 const achievementsRequest = useAsyncData(`player-achievements-${segment}`, () => unwrap(api.players({ slug: player.value.slug }).achievements.get()));
-const [{ data: stats, status, refresh: refreshStats }, { data: achievements, refresh: refreshAchievements }] = await Promise.all([statsRequest, achievementsRequest]);
+const placesRequest = useAsyncData(`player-places-${segment}`, () => unwrap(api.players({ slug: player.value.slug }).places.get()));
+const [{ data: stats, status, refresh: refreshStats }, { data: achievements, refresh: refreshAchievements }, { data: places, refresh: refreshPlaces }] = await Promise.all([statsRequest, achievementsRequest, placesRequest]);
 // Die Antwort gehoert erst nach dem Laden zur neuen Auswahl
 const isDouble = computed<boolean>(previous => (status.value === 'pending' && previous !== undefined ? previous : format.value === '2v2'));
 
 const isImageOpen = ref(false);
-const reload = () => Promise.all([refresh(), refreshStats(), refreshAchievements()]);
+const reload = () => Promise.all([refresh(), refreshStats(), refreshAchievements(), refreshPlaces()]);
 const onImageChanged = () => Promise.all([refresh(), refreshNuxtData('players')]);
 
 const router = useRouter();
@@ -67,6 +68,7 @@ usePageMeta(() => player.value.name, () => {
             </section>
             <PlayerThrows v-if="profile.throws" :throws="profile.throws" />
             <PlayerPeers v-if="stats" :stats="stats" :isDouble="isDouble" />
+            <PlayerPlaces v-if="places" :places="places" />
             <PlayerGames :playerId="player.id" @changed="reload" />
             <NuxtLink :to="{ path: '/Vergleich', query: { a: player.slug } }" class="compare"><i class="pi pi-arrow-right-arrow-left" /> Mit anderem Spieler vergleichen</NuxtLink>
         </template>

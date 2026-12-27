@@ -204,6 +204,26 @@ describe('Offene Spiele', () => {
         const place = await db.location.findFirstOrThrow({ where: { isFixed: true } });
         const fixed = await create(openGame({ location: { name: 'Handy', address: null, lat: place.lat, lng: place.lng, approx: false } }));
         expect(fixed.location?.name).toBe(place.name);
+        // GPS schwankt: gleicher Name in der Naehe ist derselbe Ort, ein anderer Name nicht
+        const at = (name: string, lat: number) => create(openGame({ location: { name, address: null, lat, lng: 9, approx: false } }));
+        const [bar, sameBar, otherBar, farBar] = [await at('Bar', 50), await at('Bar', 50.0002), await at('Kneipe', 50), await at('Bar', 50.01)];
+        expect(sameBar.location!.id).toBe(bar.location!.id);
+        expect(new Set([bar, otherBar, farBar].map(({ location }) => location!.id)).size).toBe(3);
+        const nord = await create(openGame({ location: { name: 'Nord', address: null, lat: 51.14, lng: 7.66, approx: true } }));
+        expect(nord.location!.id).toBe(approx.location!.id);
+    });
+
+    it('zaehlt Spiele, Treffer und beste Spieler je Ort', async () => {
+        const side = (name: string, score: number) => ({ score, players: [{ name, score }] });
+        const location = { name: 'Tresen', address: null, lat: 48, lng: 11, approx: false };
+        const games = [await create(openGame({ location, playedAt: new Date(), sides: [side('Ort Eins', 10), side('Ort Zwei', 5)] }))];
+        for (const score of [4, 12]) games.push(await create(openGame({ location, sides: [side('Ort Eins', 10), side('Ort Zwei', score)] })));
+        const { id } = games[0]!.location!;
+        expect((await guest.places.get()).data!.find(place => place.id === id)).toMatchObject({ name: 'Tresen', isFixed: false, games: 3, gamesToday: 1 });
+        expect((await guest.places({ id }).get()).data).toMatchObject({ playerCount: 2, hits: 51, minGames: 3, best: [{ player: { name: 'Ort Eins' }, rank: 1, games: 3, wins: 2 }, { rank: 2, wins: 1 }] });
+        expect((await guest.games.get({ query: { locationId: id } })).data!.total).toBe(3);
+        expect((await guest.players({ slug: 'ort-zwei' }).places.get()).data).toMatchObject([{ place: { id }, games: 3, wins: 1, losses: 2, isBest: false }]);
+        expect((await guest.places({ id: crypto.randomUUID() }).get()).status).toBe(404);
     });
 });
 

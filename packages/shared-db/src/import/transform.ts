@@ -139,7 +139,7 @@ export const transform = (data: LegacyData): Rows => {
         if (!location) return null;
         const fixed = location.approx ? undefined : findPlace(location, fixedPlaces);
         if (fixed) return stableId('location', fixed.name);
-        const id = stableId('location', location.name, location.address ?? '', location.lat, location.lng, String(!!location.approx));
+        const id = stableId('location', location.name, location.address ?? '', ...location.approx ? [] : [location.lat, location.lng], String(!!location.approx));
         if (!locationIds.has(id)) {
             locationIds.add(id);
             rows.locations.push({ id, name: location.name, address: location.address, lat: location.lat, lng: location.lng, approx: !!location.approx });

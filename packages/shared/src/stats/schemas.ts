@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { competitionTypeSchema } from '../competition';
+import { locationSchema } from '../location';
 import { playerSchema } from '../player';
 import { RECORD_KEYS } from './records';
 
@@ -124,6 +125,28 @@ export const playerAchievementsSchema = z.object({
     formations: z.array(z.object({ name: z.string(), count: z.number() })),     // nur geschaffte
 });
 export type PlayerAchievements = z.infer<typeof playerAchievementsSchema>;
+
+// ─── Orte ───
+
+export const placeSchema = locationSchema.extend({
+    isFixed: z.boolean(),                   // bekannter Ort: Spiele im Umkreis bekommen seinen Namen
+    radius: z.number().nullable(),
+    games: z.number(),
+    gamesToday: z.number(),
+});
+export type Place = z.infer<typeof placeSchema>;
+
+export const placeDetailSchema = z.object({
+    playerCount: z.number(),
+    hits: z.number(),
+    minGames: z.number(),                   // so viele Spiele braucht es am Ort fuer die Bestenliste
+    best: z.array(z.object({ player: playerSchema, rank: z.number(), games: z.number(), wins: z.number() })),
+});
+export type PlaceDetail = z.infer<typeof placeDetailSchema>;
+
+// Orte eines Spielers, meistgespielte zuerst
+export const playerPlacesSchema = z.array(z.object({ place: placeSchema, games: z.number(), wins: z.number(), losses: z.number(), isBest: z.boolean() }));
+export type PlayerPlaces = z.infer<typeof playerPlacesSchema>;
 
 // Startseite: das Wichtigste aus Liga, Cup, offenen Spielen und dem letzten Turnier
 const teamRefSchema = z.object({ name: z.string(), logoId: z.uuid().nullable() });

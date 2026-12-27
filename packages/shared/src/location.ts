@@ -31,15 +31,18 @@ export const locationSchema = z.object({
 
 export type LocationInput = z.infer<typeof locationInputSchema>;
 
+// Genaue Orte mit gleichem Namen, die naeher beieinander liegen, sind derselbe Ort: GPS schwankt im Haus um einige Meter
+export const SAME_PLACE_METERS = 40;
+
 // Entfernung in Metern, fuer kurze Strecken genau genug
-const getDistance = (a: Point, b: Point) => {
+export const getDistance = (a: Point, b: Point) => {
     const rad = Math.PI / 180;
     const x = (b.lng - a.lng) * rad * Math.cos((a.lat + b.lat) / 2 * rad);
     return Math.hypot(x, (b.lat - a.lat) * rad) * 6371000;
 };
 
-// Naechster bekannter Ort, in dessen Umkreis der Punkt liegt
-export const findPlace = <T extends Point & { radius?: number | null }>(point: Point, places: T[]) => places
+// Naechster bekannter Ort, in dessen Umkreis der Punkt liegt. tolerance: zusaetzliche Meter fuer ungenaues GPS
+export const findPlace = <T extends Point & { radius?: number | null }>(point: Point, places: T[], tolerance = 0) => places
     .map(place => ({ place, distance: getDistance(point, place) }))
-    .filter(({ place, distance }) => distance <= (place.radius ?? DEFAULT_PLACE_RADIUS))
+    .filter(({ place, distance }) => distance <= (place.radius ?? DEFAULT_PLACE_RADIUS) + tolerance)
     .sort((a, b) => a.distance - b.distance)[0]?.place;

@@ -26,7 +26,8 @@ const timeLabel = computed(() => {
     return props.timestamp === 'date' && competition?.date ? competition.date.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
 });
 const hasMeta = computed(() => props.showChip || !!timeLabel.value || !!slots.meta);
-const place = computed(() => (hasMeta.value || !props.compact ? props.match.location?.name : undefined));
+const place = computed(() => (hasMeta.value || !props.compact ? props.match.location : null));
+const { placePath } = useAppConfig();
 
 const isFinished = computed(() => props.match.sides.every(({ score }) => score !== null));
 const hasDetails = computed(() => isFinished.value && props.match.sides.some(({ players }) => players.length > 1));
@@ -40,7 +41,8 @@ const TEAM_COLORS = ['#EA5160', '#61C3D9'] as const;
         <div v-if="hasMeta || place" class="mt-header">
             <span v-if="showChip" class="mt-chip" :class="`mt-chip--${gameType}`">{{ typeLabel }}</span>
             <span v-if="timeLabel" class="mt-date">{{ timeLabel }}</span>
-            <span v-if="place" class="mt-place"><i class="pi pi-map-marker" />{{ place }}</span>
+            <NuxtLink v-if="place && placePath" :to="{ path: placePath, query: { ort: place.id } }" class="mt-place"><i class="pi pi-map-marker" />{{ place.name }}</NuxtLink>
+            <span v-else-if="place" class="mt-place"><i class="pi pi-map-marker" />{{ place.name }}</span>
             <slot name="meta" />
         </div>
 
@@ -132,6 +134,7 @@ const TEAM_COLORS = ['#EA5160', '#61C3D9'] as const;
    font-size: clamp(12px, 3.1vw, 13px);
    color: var(--bp-text-muted);
    overflow-wrap: anywhere;
+   text-decoration: none;
 }
 .mt-place .pi{
    font-size: 12px;

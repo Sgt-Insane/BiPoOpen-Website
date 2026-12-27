@@ -1,4 +1,4 @@
-import { findPlace, getPlayerKey, type GameCreate, type GameEvent, type GameUpdate, type LocationInput, type Permission, type Viewer } from '@bipo/shared';
+import { findPlace, getDistance, getPlayerKey, SAME_PLACE_METERS, type GameCreate, type GameEvent, type GameUpdate, type LocationInput, type Permission, type Viewer } from '@bipo/shared';
 import type { Db, Prisma } from '@bipo/shared-db';
 import { withProgress } from '../competitions/progress';
 import { ApiError } from '../errors';
@@ -87,7 +87,10 @@ const getLocationId = async (tx: Tx, location: LocationInput | null | undefined)
         const place = findPlace(location, await tx.location.findMany({ where: { isFixed: true } }));
         if (place) return place.id;
     }
-    const existing = await tx.location.findFirst({ where: { ...location, isFixed: false } });
+    // Beim Ortsteil sind die Koordinaten gerundet, dort zaehlt nur der Name
+    const { name, address, approx } = location;
+    const sameName = await tx.location.findMany({ where: { name, approx, isFixed: false, ...approx ? { address } : {} } });
+    const existing = sameName.find(other => approx || getDistance(location, other) <= SAME_PLACE_METERS);
     return (existing ?? await tx.location.create({ data: location })).id;
 };
 

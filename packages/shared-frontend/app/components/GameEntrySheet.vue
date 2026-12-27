@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { GameUpdate } from '@bipo/shared';
+import type { GameUpdate, LocationInput } from '@bipo/shared';
 
 const visible = defineModel<boolean>('visible', { required: true });
 // isWaiting: Die Seite laesst oben erst noch etwas auswaehlen, z.B. die Paarung im Pokal
@@ -13,6 +13,8 @@ const { refresh: reloadPlayers } = usePlayers();
 const sides = ref<[EntrySide, EntrySide]>([{ teamId: null, score: null, players: [] }, { teamId: null, score: null, players: [] }]);
 const hasPlayerScores = ref(true);
 const playedAt = ref('');
+const location = ref<LocationInput | null>(null);
+const locationField = useTemplateRef('locationField');
 // Kommt dieselbe Anfrage nach einem Funkloch nochmal an, entsteht kein zweites Spiel
 let newId = '';
 
@@ -32,6 +34,7 @@ watch([visible, () => props.entry], () => {
     if (!visible.value) return;
     newId = crypto.randomUUID();
     const { detail, matchup } = props.entry;
+    location.value = game.value ? toGameUpdate(game.value).location ?? null : null;
     if (game.value) {
         sides.value = game.value.sides.map(({ team, score, players }) =>
             ({ teamId: team?.id ?? null, score, players: players.map(({ player, score }) => ({ name: player?.name ?? '', score })) })) as [EntrySide, EntrySide];
@@ -71,16 +74,17 @@ const save = async () => {
     })) as GameUpdate['sides'];
     const time = playedAt.value ? new Date(playedAt.value) : null;
     const isSaved = await run(async () => {
+        await locationField.value?.settle();
         if (!game.value) {
             const { detail, stage, matchup } = props.entry;
-            await unwrap(api.games.post({ id: newId, playedAt: time!, cupColors: [], stageId: detail && stage?.id, matchupId: matchup?.id, sides: newSides }));
+            await unwrap(api.games.post({ id: newId, playedAt: time!, location: location.value, cupColors: [], stageId: detail && stage?.id, matchupId: matchup?.id, sides: newSides }));
         } else {
             const old = toGameUpdate(game.value);
             // Unveraendert: Sekunden behalten. Sonst verschiebt sich das Ende mit
             const isSameTime = playedAt.value === toLocalInput(game.value.playedAt);
             const shift = time && old.playedAt ? time.getTime() - old.playedAt.getTime() : 0;
             const times = isSameTime ? {} : { playedAt: time, endedAt: old.endedAt && time ? new Date(old.endedAt.getTime() + shift) : null };
-            await unwrap(api.games({ id: game.value.id }).put({ ...old, ...times, sides: newSides }));
+            await unwrap(api.games({ id: game.value.id }).put({ ...old, ...times, location: location.value, sides: newSides }));
         }
         void reloadPlayers();
     }, game.value ? 'Spiel geändert' : 'Spiel eingetragen');
@@ -147,6 +151,8 @@ const save = async () => {
                 <span class="bp-label">Gespielt am</span>
                 <input v-model="playedAt" type="datetime-local" class="bp-input">
             </label>
+            <!-- Turniere traegt der Admin oft von woanders ein -->
+            <LocationField ref="locationField" v-model="location" :detect="!game && entry.detail?.competition.type !== 'tournament'" />
 
             <button type="submit" class="bp-btn bp-btn--primary bp-btn--wide ge-save" :disabled="!!blocker || isBusy">
                 <i v-if="isBusy" class="pi pi-spin pi-spinner" />{{ blocker || 'Speichern' }}
@@ -285,6 +291,13 @@ const save = async () => {
 /* Bleibt beim Scrollen im Sheet erreichbar */
 .ge-save{
     position: sticky;
+    z-index: 1;
     bottom: 0;
+}
+/* Deckend: Darunter laeuft beim Scrollen der Inhalt durch */
+.ge-save:disabled{
+    border-color: transparent;
+    background: color-mix(in srgb, var(--main-color) 50%, var(--bp-surface));
+    opacity: 1;
 }
 </style>

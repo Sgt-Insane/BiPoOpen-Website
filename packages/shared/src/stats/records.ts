@@ -1,3 +1,4 @@
+import { addToPlaceTally, getPlaceRanking, type PlaceTally } from './placeStats';
 import { getSideFormations, getThrowStats, type GameEvents } from './throwStats';
 import { getWinner, type StatGame } from './statGame';
 
@@ -96,16 +97,6 @@ const createTracker = () => {
     return { add, values };
 };
 
-type PlaceTally = Map<string, { games: number; wins: number }>;
-
-// Beste Siegquote am Ort. Mindestens ein Zehntel der Spiele dort, aber nie weniger als 3 und nie mehr als 20.
-// Mehrere nur bei genau gleicher Bilanz
-const getPlaceLeaders = (tally: PlaceTally, gameCount: number) => {
-    const minGames = Math.min(20, Math.max(3, Math.ceil(gameCount / 10)));
-    const ranked = [...tally].filter(([, { games, wins }]) => wins && games >= minGames).sort(([, a], [, b]) => b.wins / b.games - a.wins / a.games || b.wins - a.wins);
-    return ranked.filter(([, { games, wins }]) => games === ranked[0]![1].games && wins === ranked[0]![1].wins).map(([id]) => id);
-};
-
 // An wie vielen Orten jemand der beste Spieler ist. Eine Siegquote kann sinken: Dann geht der Ort und vielleicht der Rekord verloren
 const getPlaceRecord = (games: StatGame[]) => {
     const places = new Map<string, { tally: PlaceTally; gameCount: number; leaders: string[] }>();
@@ -117,18 +108,13 @@ const getPlaceRecord = (games: StatGame[]) => {
         const place = places.get(game.locationId!) ?? { tally: new Map(), gameCount: 0, leaders: [] };
         places.set(game.locationId!, place);
         place.gameCount++;
-        const winner = getWinner(game);
-        game.sides.forEach((side, sideIndex) => side.players.forEach(({ id }) => {
-            if (!id) return;
-            const entry = place.tally.get(id) ?? { games: 0, wins: 0 };
-            place.tally.set(id, { games: entry.games + 1, wins: entry.wins + (winner === sideIndex ? 1 : 0) });
-        }));
+        addToPlaceTally(place.tally, game);
         changed.add(game.locationId!);
         // Gleichzeitige Spiele (Turniere ohne Uhrzeit) erst zusammen werten
         if (played[index + 1]?.time === game.time) return;
         for (const id of changed) {
             const entry = places.get(id)!;
-            entry.leaders = getPlaceLeaders(entry.tally, entry.gameCount);
+            entry.leaders = getPlaceRanking(entry.tally, entry.gameCount).filter(({ rank }) => rank === 1).map(({ playerId }) => playerId);
         }
         changed = new Set();
 
