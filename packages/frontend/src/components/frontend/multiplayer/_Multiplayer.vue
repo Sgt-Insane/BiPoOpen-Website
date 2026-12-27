@@ -71,14 +71,14 @@
 import DevBadge from '@/components/shared/DevBadge.vue';
 // Anstoss-Lobby: Handys aneinanderstossen (oder Code), Teams waehlen, Spieler ohne Handy dazunehmen, Spielart waehlen
 // (offen, Liga, Cup). Sind alle bereit, legt ein Handy das Live-Spiel an (wie "+ Spiel" → "Mit dem BiPo Knecht tracken"); jedes
-// Handy der Lobby tritt dort als sein Spieler bei. Wer spaeter kommt, tritt mit dem Code bei (Lobby- oder Knecht-Code).
+// Handy der Lobby tritt dort als sein Spieler bei. Wer spaeter kommt, tritt mit dem Code bei (gleiche PIN fuer Lobby und Spiel).
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useToast } from 'primevue/usetoast';
 import { useGrayPage } from '@/components/shared/useGrayPage';
 import PageHeader from '@/components/shared/PageHeader.vue';
 import { TEAM_COLORS, normalizeTeams } from '../biPoKnecht/KnechtUtilFunctions';
-import { createLiveGame } from '../biPoKnecht/knechtLive';
+import { createLiveGame, peekLiveGame } from '../biPoKnecht/knechtLive';
 import LocationField from '@/components/shared/GameEntry/LocationField.vue';
 import { clearStoredGame, loadStoredGame, storeGame } from '../biPoKnecht/knechtStorage';
 import { isFeatureOn } from '@/util/featureFlags';
@@ -170,12 +170,17 @@ const enterCode = async (code: string) => {
         goToGame(existing);
         return;
     }
+    // Ohne Lobby gestartetes Spiel: gleiche PIN-Form, der Knecht fragt dort, wer man ist
+    if (existing?.status !== 'lobby' && await peekLiveGame(code).catch(() => null)) {
+        router.push({ path: '/Knecht', query: { join: code } });
+        return;
+    }
     await join(code);
 };
 
 const createLobby = () => run(create, 'Lobby konnte nicht erstellt werden');
 const joinLobby = (code: string) => {
-    // Ohne Lobby gestartetes Spiel: der Knecht fragt dort, wer man ist
+    // PIN aus der Zeit vor der gemeinsamen PIN: immer ein laufendes Spiel
     if (isGameCode(code)) return router.push({ path: '/Knecht', query: { join: code } });
     return run(() => enterCode(code), 'Beitreten hat nicht geklappt');
 };
@@ -344,7 +349,7 @@ const startGame = async () => {
         const player = option.kind === 'open' ? Math.max(0, myPlayerIndex.value) : 0;
         try {
             const progress = { startTeamIndex: null, startedAt: null, actions: [] };
-            const { game, binding } = await createLiveGame(match, progress, { name: profileName.value, team: myTeam.value, player });
+            const { game, binding } = await createLiveGame(match, progress, { name: profileName.value, team: myTeam.value, player }, current.code);
             clearStoredGame();
             storeGame({ match: game.match, startTeamIndex: null, actions: [], refereeUsed: false, savedAt: Date.now(), live: binding, lobby: current.code });
             await commit(() => ({ live: { id: game.id, code: binding.code } }));

@@ -36,7 +36,8 @@ export type MpBumpResult =
 
 export const MAX_PLAYERS_PER_TEAM = 3;
 
-// PIN vom anderen Handy: 4 Ziffern = Lobby, 5 Zeichen = laufendes Knecht-Spiel (backend/controllers/LiveGame.ts)
+// PIN vom anderen Handy: 4 Ziffern, gleich fuer Lobby und laufendes Knecht-Spiel (backend/controllers/LiveGame.ts).
+// 5 Zeichen: Spiele, die vor der Umstellung auf eine gemeinsame PIN gestartet wurden.
 export const cleanCode = (input: string) => input.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
 export const isLobbyCode = (code: string) => /^\d{4}$/.test(code);
 export const isGameCode = (code: string) => /^[A-Z0-9]{5}$/.test(code);

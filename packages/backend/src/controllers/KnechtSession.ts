@@ -1,10 +1,11 @@
 import { Request, Response } from "express";
 import KnechtSession from "../models/KnechtSession";
 import KnechtBump from "../models/KnechtBump";
+import LiveGame from "../models/LiveGame";
 
 // Lobby fuer Knecht-Spiele mit mehreren Handys. Das Backend ist bewusst duenn: es haelt die Lobby, vergibt Codes,
 // ordnet Stoesse zu und verhindert mit version, dass sich zwei Handys gegenseitig ueberschreiben.
-// Gespielt wird danach im Live-Spiel (LiveGame), dessen Code in live steht.
+// Gespielt wird danach im Live-Spiel (LiveGame), es behaelt den Code der Lobby.
 
 const MAX_PLAYERS_PER_TEAM = 3;
 const BUMP_WINDOW = 2000;       // ms, so weit duerfen zwei Stoesse beim Server auseinander ankommen
@@ -30,6 +31,8 @@ const createSession = async (players: { deviceId: string; name: string }[]) => {
         // Code nur vergeben, wenn keine laufende Session ihn nutzt
         const existing = await KnechtSession.findOne({ code }).lean();
         if (existing && existing.status === 'lobby') continue;
+        // Laufende Spiele nutzen dieselben PINs
+        if (await LiveGame.exists({ code, status: { $in: ['live', 'saving'] } })) continue;
         if (existing) await KnechtSession.deleteOne({ code });
         try {
             const now = Date.now();

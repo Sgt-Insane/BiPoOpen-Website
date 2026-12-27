@@ -32,16 +32,18 @@ const STALE_MS = 2 * 60 * 60 * 1000;
 const TICKER_MS = 15 * 60 * 1000;
 const MAX_DEVICES = 8;
 const isInTicker = (game: LiveGame) => game.status === 'live' && isFresh(game) && game.updatedAt > Date.now() - TICKER_MS;
-const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const games = new Map<string, LiveGame>();
 
-const randomCode = () => Array.from(crypto.randomBytes(5), byte => CODE_CHARS[byte % CODE_CHARS.length]).join('');
+const randomCode = () => String(crypto.randomInt(1000, 10000));
 const randomToken = () => crypto.randomBytes(18).toString('hex');
 const randomId = () => crypto.randomBytes(6).toString('hex');
 const isFresh = (game: LiveGame) => (game.status === 'live' || game.status === 'saving') && game.updatedAt > Date.now() - STALE_MS;
-const uniqueCode = () => {
+// Wie das Backend: aus einer Lobby gestartet, behaelt das Spiel deren PIN (Lobbys kennt dieser Server nicht)
+const uniqueCode = (lobbyCode?: unknown) => {
+    const isUsed = (code: string) => [...games.values()].some(game => game.code === code && isFresh(game));
+    if (typeof lobbyCode === 'string' && /^\d{4}$/.test(lobbyCode) && !isUsed(lobbyCode)) return lobbyCode;
     let code = randomCode();
-    while ([...games.values()].some(game => game.code === code && isFresh(game))) code = randomCode();
+    while (isUsed(code)) code = randomCode();
     return code;
 };
 // Wie das Backend: ohne Code und Schreibrechte
@@ -93,7 +95,7 @@ export const devLiveServer = (): Plugin => ({
                 const now = Date.now();
                 const device: Device = { id: randomId(), token: randomToken(), name: cleanName(body.device?.name), ...(readBinding(body.device, body.match) ?? { team: null, player: null }), joinedAt: now };
                 const game: LiveGame = {
-                    id: crypto.randomBytes(12).toString('hex'), code: uniqueCode(),
+                    id: crypto.randomBytes(12).toString('hex'), code: uniqueCode(body.lobbyCode),
                     match: body.match, startTeamIndex: body.startTeamIndex ?? null, startedAt: body.startedAt ?? null,
                     actions: body.actions, version: 0, status: 'live', createdAt: now, updatedAt: now,
                     devices: [device], savingBy: null, endedBy: null,

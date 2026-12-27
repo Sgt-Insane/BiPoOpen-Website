@@ -51,8 +51,9 @@ const toBinding = (data: any, game: LiveGame): LiveBinding => {
 };
 
 // name: wer dieses Handy hat (Anzeige bei den anderen), binding: wofuer es eintraegt
-export const createLiveGame = async (match: Match, progress: LiveProgress, device: { name: string | null } & Partial<LiveDeviceBinding> = { name: null }) => {
-    const { data } = await axios.post(liveUrl('create'), { match, ...progress, device });
+// lobbyCode: aus der Anstoss-Lobby gestartet, das Spiel behaelt deren PIN
+export const createLiveGame = async (match: Match, progress: LiveProgress, device: { name: string | null } & Partial<LiveDeviceBinding> = { name: null }, lobbyCode?: string) => {
+    const { data } = await axios.post(liveUrl('create'), { match, ...progress, device, ...(lobbyCode && { lobbyCode }) });
     const game = data.game as LiveGame;
     return { game, binding: toBinding(data, game) };
 };

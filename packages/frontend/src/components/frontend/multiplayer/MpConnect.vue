@@ -32,7 +32,7 @@
             <input
                 v-model="code"
                 class="mc-code-input"
-                autocapitalize="characters"
+                inputmode="numeric"
                 autocomplete="off"
                 maxlength="5"
                 placeholder="PIN"

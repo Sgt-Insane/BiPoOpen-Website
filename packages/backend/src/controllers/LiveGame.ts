@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import crypto from "crypto";
 import LiveGame from "../models/LiveGame";
+import KnechtSession from "../models/KnechtSession";
 import { STREAM_ALIVE_MS } from "./LiveStream";
 
 // Live-Spiele: nach dieser Zeit ohne Aenderung gilt ein Spiel als verlassen und wird abgeraeumt
@@ -10,20 +11,30 @@ const STALE_MS = 2 * 60 * 60 * 1000;
 const TICKER_MS = 15 * 60 * 1000;
 const MAX_ACTIONS = 600;
 const MAX_DEVICES = 8;
-const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // ohne 0/O und 1/I
 
 type Device = { id: string; token: string; name: string | null; team: number | null; player: number | null; joinedAt: number };
 type Binding = { team: number | null; player: number | null };
 
-const randomCode = () => Array.from(crypto.randomBytes(5), byte => CODE_CHARS[byte % CODE_CHARS.length]).join('');
+// PIN mit 4 Ziffern, gleiches Format wie die Lobby (controllers/KnechtSession.ts)
+const randomCode = () => String(crypto.randomInt(1000, 10000));
 const randomToken = () => crypto.randomBytes(18).toString('hex');
 const randomId = () => crypto.randomBytes(6).toString('hex');
 
-// Code eindeutig unter den laufenden Spielen
-const uniqueCode = async () => {
-    let code = randomCode();
-    while (await LiveGame.exists({ code, status: { $in: ['live', 'saving'] } })) code = randomCode();
-    return code;
+// Eine PIN fuer Lobby und Spiel: aus einer Lobby gestartet, behaelt das Spiel deren PIN. Sonst eine freie PIN,
+// die weder ein laufendes Spiel noch eine Lobby nutzt.
+const uniqueCode = async (lobbyCode: unknown) => {
+    if (typeof lobbyCode === 'string' && /^\d{4}$/.test(lobbyCode)
+        && await KnechtSession.exists({ code: lobbyCode, status: 'started' })
+        && !await LiveGame.exists({ code: lobbyCode, ...isFresh() })) return lobbyCode;
+    for (let attempt = 0; attempt < 50; attempt++) {
+        const code = randomCode();
+        const [game, lobby] = await Promise.all([
+            LiveGame.exists({ code, ...isFresh() }),
+            KnechtSession.exists({ code, status: { $ne: 'aborted' } }),
+        ]);
+        if (!game && !lobby) return code;
+    }
+    throw new Error('Keine freie PIN');
 };
 
 // Oeffentliche Sicht: ohne Code und Schreibrechte
@@ -106,7 +117,7 @@ const create = async (req: Request, res: Response) => {
     if (!match?.team1?.players || !match?.team2?.players || !isValidPayload(req.body)) return res.status(400).json({ message: 'invalid game' });
     const binding = readBinding(req.body?.device, match) ?? { team: null, player: null };
     try {
-        const code = await uniqueCode();
+        const code = await uniqueCode(req.body.lobbyCode);
         const now = Date.now();
         const device: Device = { id: randomId(), token: randomToken(), name: cleanName(req.body?.device?.name), ...binding, joinedAt: now };
         const game = await LiveGame.create({
