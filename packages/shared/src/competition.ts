@@ -6,6 +6,7 @@ export const tournamentSettingsSchema = z.strictObject({
     groupCount: z.number().int().min(1),
     advancingTeamsPerGroup: z.number().int().min(1),
     trackPlayerShots: z.boolean(),
+    hasScores: z.boolean(),                         // false: nur die Sieger sind erfasst, alle Spiele stehen als 10:0 drin (2020)
 });
 
 export const leagueSettingsSchema = z.strictObject({
@@ -21,7 +22,12 @@ export type TournamentSettings = z.infer<typeof tournamentSettingsSchema>;
 export type LeagueSettings = z.infer<typeof leagueSettingsSchema>;
 
 export const competitionTypeSchema = z.enum(['tournament', 'league', 'cup']);
+export type CompetitionType = z.infer<typeof competitionTypeSchema>;
 export const stageTypeSchema = z.enum(['group', 'ko', 'season', 'final_four', 'cup_round']);
+
+// An diesen Namen erkennt die Auswertung, welche Runde ueber die ersten Plaetze entscheidet
+export const FINAL_STAGE_NAME = 'Finale';
+export const THIRD_PLACE_STAGE_NAME = 'Spiel um Platz 3';
 
 const teamSchema = z.object({
     id: z.uuid(),

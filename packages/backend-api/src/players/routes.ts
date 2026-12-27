@@ -1,8 +1,8 @@
-import { playerSchema } from '@bipo/shared';
-import type { Db } from '@bipo/shared-db';
+import { playerListSchema, playerProfileSchema, playerStatsQuerySchema } from '@bipo/shared';
 import { Elysia } from 'elysia';
-import { z } from 'zod';
-import { listPlayers } from './service';
+import { getPlayerList, getPlayerProfile } from '../stats/service';
+import type { Stats } from '../stats/store';
 
-export const playerRoutes = (db: Db) => new Elysia({ prefix: '/players' })
-    .get('/', () => listPlayers(db), { response: z.array(playerSchema) });
+export const playerRoutes = (stats: Stats) => new Elysia({ prefix: '/players' })
+    .get('/', async () => getPlayerList(await stats.get()), { response: playerListSchema })
+    .get('/:slug', async ({ params, query }) => getPlayerProfile(await stats.get(), params.slug, query), { query: playerStatsQuerySchema, response: playerProfileSchema });

@@ -1,0 +1,103 @@
+import { computeElo, getTournamentStart, tournamentSettingsSchema, type EloEntry, type Pair, type Player, type StatGame } from '@bipo/shared';
+import type { Db } from '@bipo/shared-db';
+import { listCompetitionDetails } from '../competitions/service';
+import { listPlayers } from '../players/service';
+
+export type GameElo = Pair<{ playerId: string; rating: number; delta: number }[]>;
+
+// Faengt Aenderungen ab, die nicht ueber die API kommen (Import, Eingriff in die Datenbank)
+const MAX_AGE_MS = 5 * 60 * 1000;
+
+const KIND_ORDER: StatGame['kind'][] = ['open', 'league', 'cup', 'tournament'];
+
+const loadGames = async (db: Db): Promise<StatGame[]> => {
+    const rows = await db.game.findMany({
+        where: { deletedAt: null },
+        select: {
+            id: true, stageId: true, matchupId: true, playedAt: true, endedAt: true,
+            stage: { select: { position: true, competition: { select: { id: true, type: true, date: true, isRanked: true, settings: true } } } },
+            matchup: { select: { position: true } },
+            sides: { orderBy: { side: 'asc' }, select: { teamId: true, score: true, players: { orderBy: { position: 'asc' }, select: { playerId: true, score: true } } } },
+        },
+    });
+    return rows.map((row) => {
+        const competition = row.stage?.competition;
+        const settings = competition?.type === 'tournament' ? tournamentSettingsSchema.parse(competition.settings) : null;
+        const kind: StatGame['kind'] = competition?.type ?? 'open';
+        const game: StatGame = {
+            id: row.id,
+            kind,
+            competitionId: competition?.id ?? null,
+            stageId: row.stageId,
+            matchupId: row.matchupId,
+            time: row.playedAt?.getTime() ?? (competition?.date ? getTournamentStart(competition.date) : 0),
+            durationMinutes: row.playedAt && row.endedAt ? (row.endedAt.getTime() - row.playedAt.getTime()) / 60_000 : null,
+            isRanked: competition?.isRanked ?? true,
+            hasScores: settings?.hasScores ?? true,
+            hasPlayerHits: settings?.trackPlayerShots ?? true,
+            sides: row.sides.map(({ teamId, score, players }) =>
+                ({ teamId, score, players: players.map(player => ({ id: player.playerId, hits: player.score ?? 0 })) })) as StatGame['sides'],
+        };
+        // Turnierspiele haben alle dieselbe Zeit, dort entscheidet der Ablauf des Turniers
+        return { game, order: [game.time, KIND_ORDER.indexOf(kind), row.stage?.position ?? 0, row.matchup?.position ?? 0] };
+    }).sort((a, b) => {
+        const index = a.order.findIndex((value, position) => value !== b.order[position]);
+        return index < 0 ? a.game.id.localeCompare(b.game.id) : a.order[index]! - b.order[index]!;
+    }).map(({ game }) => game);
+};
+
+const getGameElo = (games: StatGame[], elo: Map<string, EloEntry>) => {
+    const points = new Map<string, Map<string, { rating: number; delta: number }>>();
+    for (const [playerId, entry] of elo)
+        for (const { gameId, rating, delta } of entry.points) {
+            if (!points.has(gameId)) points.set(gameId, new Map());
+            points.get(gameId)!.set(playerId, { rating, delta });
+        }
+    return new Map(games.flatMap(({ id, sides }) => {
+        const changes = points.get(id);
+        if (!changes) return [];
+        return [[id, sides.map(side => side.players.flatMap(({ id: playerId }) => {
+            const change = playerId && changes.get(playerId);
+            return change ? [{ playerId, ...change }] : [];
+        })) as GameElo] as const];
+    }));
+};
+
+const load = async (db: Db) => {
+    const [games, players, competitions] = await Promise.all([loadGames(db), listPlayers(db), listCompetitionDetails(db)]);
+    const playerElo = computeElo(games, 'players');
+    const gameCounts = new Map<string, number>();
+    for (const { isRanked, sides } of games)
+        if (isRanked)
+            for (const id of new Set(sides.flatMap(side => side.players.flatMap(player => player.id ?? []))))
+                gameCounts.set(id, (gameCounts.get(id) ?? 0) + 1);
+    return {
+        games,
+        players: new Map<string, Player>(players.map(player => [player.id, player])),
+        competitions,
+        playerElo,
+        teamElo: computeElo(games, 'teams'),
+        gameElo: getGameElo(games, playerElo),
+        gameCounts,
+    };
+};
+
+export type StatsData = Awaited<ReturnType<typeof load>>;
+
+// Haelt alle Spiele mit fertig berechnetem Elo im Arbeitsspeicher. Wer Spiele, Spieler oder Wettbewerbe aendert, ruft danach invalidate() auf.
+export const createStats = (db: Db) => {
+    let current: { data: Promise<StatsData>; loadedAt: number } | null = null;
+    return {
+        get: (): Promise<StatsData> => {
+            if (current && Date.now() - current.loadedAt < MAX_AGE_MS) return current.data;
+            const entry = { data: load(db), loadedAt: Date.now() };
+            current = entry;
+            // Ein Fehler darf nicht im Speicher bleiben
+            entry.data.catch(() => { if (current === entry) current = null; });
+            return entry.data;
+        },
+        invalidate: () => { current = null; },
+    };
+};
+
+export type Stats = ReturnType<typeof createStats>;

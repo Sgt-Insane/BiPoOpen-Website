@@ -1,6 +1,6 @@
 # Umstieg auf Nuxt, Elysia, PostgreSQL und Docker (#93)
 
-Grober Umsetzungsplan, Stand 27.12.2026. Schritt 1 und der Kern von Schritt 3 sind gebaut und laufen im lokalen Docker-Stack. Von Schritt 4 stehen Anmeldung, Spieler, Wettbewerbe (nur lesen) und Spiele.
+Grober Umsetzungsplan, Stand 27.12.2026. Schritt 1 und der Kern von Schritt 3 sind gebaut und laufen im lokalen Docker-Stack. Von Schritt 4 stehen Anmeldung, Spieler, Wettbewerbe (nur lesen), Spiele, Statistik, Tabellen und Elo.
 
 ## 1. Zielbild
 
@@ -113,6 +113,7 @@ competitions                 „Weck BiPo Open 2026“
 - Jeder eingetippte Name wird ein Spieler. Doppelte führt der Admin zusammen.
 - Gelöschte Spiele sind nur ausgeblendet (`deleted_at`).
 - Tabellen, Sieger, Statistik und Elo werden nicht gespeichert, die API berechnet sie.
+- Ein Unentschieden ist weder Sieg noch Niederlage. Die alte Seite zählt es im Profil als Sieg für das zweite Team.
 - `competitions.is_ranked`: Nur die BiPo Open 2020 und 2022 bis 2026 zählen heute für Profile und Elo, 2021, SCW und Kirmes nicht. Das bleibt so.
 - Turnierspiele ohne Uhrzeit haben ein leeres `played_at`, es gilt das Datum des Turniers.
 - Turnier-Anmeldungen sind vorerst nicht dabei.
@@ -132,7 +133,7 @@ Umgesetzt in `packages/shared-db/src/import`. Der Import liest die öffentliche 
 - Namen, die sich nur in Groß-/Kleinschreibung oder Leerzeichen unterscheiden, werden zusammengelegt. Ähnliche Namen wie „Rene Manke“ und „René Manke“ nicht, außer sie stehen in der Korrekturliste in `names.ts` (bisher Luisa Wieneke und Nina Bienek).
 - Der **Prüfbericht** läuft nach jedem Import mit: Anzahl Spiele, Würfe und Shots, Spiele, Siege und Treffer je Spieler, Turniersieger. Stand 27.12.2026: 1.577 Spiele, 290 Spieler, keine Abweichung.
 - Turnier 2021 ist schon heute unvollständig: 8 Spiele mit Ergebnis, K.o.-Runde ohne Teams.
-- Noch offen: Profilbilder und Teamlogos (Schritt 4), Push-Anmeldungen (erst bei der Umstellung, braucht Zugang zu MongoDB), Vergleich von Elo und Ligatabellen (sobald die API sie berechnet).
+- Noch offen: Profilbilder und Teamlogos (Schritt 4), Push-Anmeldungen (erst bei der Umstellung, braucht Zugang zu MongoDB), Elo, Ranglisten, Tabellen und Profile sind Wert für Wert mit der alten Seite verglichen, ohne Abweichung.
 
 ## 5. Externe Dienste
 
@@ -161,8 +162,8 @@ Die alte Seite läuft auf Vercel weiter, bis Schritt 9 abgeschlossen ist.
 2. **`shared`:** Zod-Schemas, Engine und Statistik mit bestehenden Tests umziehen.
 3. **`shared-db`:** Schema, Migrationen, Import, Prüfbericht, Seed. *Fertig, wenn alt und neu übereinstimmen.*
 4. **`backend-api`:** Endpunkte, Bilder, Push, WebSocket, Anmeldung für den Admin.
-   - Fertig: `/api/auth`, `/api/players`, `/api/competitions` (lesen), `/api/games` (lesen, eintragen, bearbeiten, ausblenden, wiederherstellen).
-   - Offen: Wettbewerbe verwalten, Bilder, Shots, Push, Lobby und Live-Spiel über WebSocket, Statistik, Tabellen und Elo.
+   - Fertig: `/api/auth`, `/api/players`, `/api/competitions` (lesen), `/api/games` (lesen, eintragen, bearbeiten, ausblenden, wiederherstellen), `/api/ranking`, Profile unter `/api/players/:slug`, Tabellen unter `/api/competitions/:slug/standings`.
+   - Offen: Wettbewerbe verwalten, Bilder, Shots, Push, Lobby und Live-Spiel über WebSocket. Rekorde, Badges, Heatmap und Wurfstatistik ziehen mit der Webseite um.
 5. **`backend-admin`:** kleinste App, testet das Zusammenspiel.
 6. **`backend-web`:** Seiten umziehen, Server-Rendering, Link-Vorschauen. Damit ist auch #91 erledigt.
 7. **`backend-knecht`:** Knecht, Lobby, Aufnahme.

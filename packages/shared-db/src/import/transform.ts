@@ -1,6 +1,6 @@
 import {
-    cupSettingsSchema, DEFAULT_PLACE_RADIUS, findPlace, gameEventSchema, getPlayerKey, getPlayerName, leagueSettingsSchema, normalize,
-    toSlug, tournamentSettingsSchema, type GameEvent,
+    cupSettingsSchema, DEFAULT_PLACE_RADIUS, FINAL_STAGE_NAME, findPlace, gameEventSchema, getPlayerKey, getPlayerName, leagueSettingsSchema, normalize,
+    THIRD_PLACE_STAGE_NAME, toSlug, tournamentSettingsSchema, type GameEvent,
 } from '@bipo/shared';
 import type { Prisma, StageType } from '../generated/client';
 import fixedPlacesJson from './fixed-places.json';
@@ -19,6 +19,8 @@ const RANKED_TOURNAMENT_DATES: Record<string, string> = {
     'Weck BiPo Open 2025': '2025-07-01',
     'Weck BiPo Open 2026': '2026-07-11',
 };
+// Nur der Sieger ist erfasst, alle Spiele stehen als 10:0 drin
+const WINNER_ONLY_TOURNAMENTS = ['Weck BiPo Open 2020'];
 const SKIPPED_TOURNAMENTS = ['Weck BiPo Open 2026 Test'];
 
 // Alte Liga-Spiele ohne Angabe gehoeren zur ersten Saison
@@ -192,6 +194,7 @@ export const transform = (data: LegacyData): Rows => {
                 groupCount: Number(tournament.settings.fixedGroupAmmount),
                 advancingTeamsPerGroup: Number(tournament.settings.advancingTeamsPerGroup),
                 trackPlayerShots: tournament.settings.trackPlayerShots,
+                hasScores: !WINNER_ONLY_TOURNAMENTS.includes(tournament.name),
             }),
         });
 
@@ -231,8 +234,8 @@ export const transform = (data: LegacyData): Rows => {
             }
             // Letzte Runde: erst das Finale, dann das Spiel um Platz 3
             const [final, thirdPlace] = round;
-            if (thirdPlace) addMatch(addStage(competitionId, 'ko', 'Spiel um Platz 3', position++), thirdPlace, 0);
-            if (final) addMatch(addStage(competitionId, 'ko', 'Finale', position++), final, 0);
+            if (thirdPlace) addMatch(addStage(competitionId, 'ko', THIRD_PLACE_STAGE_NAME, position++), thirdPlace, 0);
+            if (final) addMatch(addStage(competitionId, 'ko', FINAL_STAGE_NAME, position++), final, 0);
         });
     };
     tournaments.forEach(addTournament);
@@ -312,7 +315,7 @@ export const transform = (data: LegacyData): Rows => {
             const finalists = semiFinals.map(getWinner);
             for (const seriesGames of series.slice(2)) {
                 const isFinal = getLeagueTeams(seriesGames[0]!, season.slug).every(team => finalists.includes(team.id));
-                addSeries(addStage(competitionId, 'final_four', isFinal ? 'Finale' : 'Spiel um Platz 3', isFinal ? 3 : 2, 3), 0, seriesGames);
+                addSeries(addStage(competitionId, 'final_four', isFinal ? FINAL_STAGE_NAME : THIRD_PLACE_STAGE_NAME, isFinal ? 3 : 2, 3), 0, seriesGames);
             }
         }
     }

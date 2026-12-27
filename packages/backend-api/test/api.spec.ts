@@ -1,5 +1,5 @@
 import { createServer, type AddressInfo } from 'node:net';
-import type { GameCreate, Game } from '@bipo/shared';
+import type { Game, GameCreate, GameQuery } from '@bipo/shared';
 import { createAdmin, type Db } from '@bipo/shared-db';
 import { createTestDb, type LegacyData, type LegacyGame } from '@bipo/shared-db/testing';
 import { treaty } from '@elysiajs/eden';
@@ -134,7 +134,7 @@ describe('Anmeldung', () => {
 
 describe('Lesen', () => {
     it('filtert nach Art und Spieler', async () => {
-        const count = async (query: object) => (await guest.games.get({ query: query as never })).data?.total;
+        const count = async (query: GameQuery) => (await guest.games.get({ query })).data?.total;
         expect(await count({ kind: 'league' })).toBe(1);
         expect(await count({ kind: 'tournament' })).toBe(1);
         const { data: players } = await guest.players.get();
@@ -144,7 +144,7 @@ describe('Lesen', () => {
     });
 
     it('sortiert Turnierspiele ohne Uhrzeit nach dem Turniertag ein', async () => {
-        const { data: list } = await guest.games.get({ query: { limit: 200 } as never });
+        const { data: list } = await guest.games.get({ query: { limit: 200 } });
         const dates = list!.games.map(game => game.playedAt ?? game.competition!.date!).map(Number);
         expect(dates).toEqual([...dates].sort((a, b) => b - a));
     });
@@ -222,6 +222,31 @@ describe('Offene Spiele', () => {
     });
 });
 
+describe('Statistik', () => {
+    it('rechnet nach Eintragen, Bearbeiten und Loeschen neu', async () => {
+        const getStats = async () => (await guest.players({ slug: 'stat-eins' }).get({ query: {} })).data;
+        const side = (name: string, score: number) => ({ score, players: [{ name, score }] });
+        const game = await create(openGame({ sides: [side('Stat Eins', 10), side('Stat Zwei', 5)] }));
+        expect(game.elo?.map(([player]) => Math.sign(player!.delta))).toEqual([1, -1]);
+        expect(await getStats()).toMatchObject({ gameCount: 1, elo: { games: 1, rank: null }, stats: { wins: 1, opponents: [{ players: [{ name: 'Stat Zwei' }] }] } });
+        await admin.games({ id: game.id }).put(openGame({ sides: [side('Stat Eins', 5), side('Stat Zwei', 10)] }));
+        expect(await getStats()).toMatchObject({ stats: { wins: 0, losses: 1 } });
+        await admin.games({ id: game.id }).delete();
+        expect(await getStats()).toMatchObject({ gameCount: 0, elo: null, firstGameAt: null, stats: { games: 0 } });
+        const { data: players } = await guest.players.get();
+        expect(players!.find(player => player.name === 'Stat Eins')).toMatchObject({ gameCount: 0, elo: null });
+    });
+
+    it('liefert Tabellen, Rangliste und eine Fehlermeldung fuer Unbekanntes', async () => {
+        const { data: standings } = await guest.competitions({ slug: 'league-2026-27-1' }).standings.get();
+        expect(standings!.tables[0]!.rows[0]).toMatchObject({ place: 1 });
+        expect(standings!.ranking).toEqual([]);
+        expect((await guest.ranking.get({ query: { mode: 'teams' } })).data).toEqual({ active: [], inactive: [] });
+        expect((await guest.players({ slug: 'niemand' }).get({ query: {} })).status).toBe(404);
+        expect((await guest.competitions({ slug: 'nix' }).standings.get()).status).toBe(404);
+    });
+});
+
 describe('Bearbeiten und Loeschen', () => {
     it('verlangt eine Anmeldung', async () => {
         const { id } = await create(openGame());
@@ -248,8 +273,8 @@ describe('Bearbeiten und Loeschen', () => {
         const { data: deleted } = await admin.games({ id }).delete();
         expect(deleted!.deletedAt).toBeInstanceOf(Date);
         expect((await guest.games({ id }).get()).status).toBe(404);
-        const { data: hidden } = await admin.games.get({ query: { deleted: 'true' } as never });
-        expect(hidden!.games.map((game: Game) => game.id)).toEqual([id]);
+        const { data: hidden } = await admin.games.get({ query: { deleted: true } });
+        expect(hidden!.games.map((game: Game) => game.id)).toContain(id);
         await admin.games({ id }).restore.post();
         expect((await guest.games({ id }).get()).status).toBe(200);
     });

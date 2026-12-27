@@ -7,8 +7,10 @@ import { competitionRoutes } from './competitions/routes';
 import { ApiError } from './errors';
 import { gameRoutes } from './games/routes';
 import { playerRoutes } from './players/routes';
+import { rankingRoutes } from './stats/routes';
+import { createStats } from './stats/store';
 
-export const createApp = (db: Db) => new Elysia({ adapter: node(), prefix: '/api' })
+export const createApp = (db: Db, stats = createStats(db)) => new Elysia({ adapter: node(), prefix: '/api' })
     // Jeder Fehler hat dieselbe Form: { message }
     .onError(({ error, code, status }) => {
         if (error instanceof ApiError) return status(error.status, { message: error.message });
@@ -26,9 +28,10 @@ export const createApp = (db: Db) => new Elysia({ adapter: node(), prefix: '/api
         return { status: 'ok' as const, time: Date.now() };
     }, { response: healthSchema })
     .use(authRoutes(db))
-    .use(playerRoutes(db))
-    .use(competitionRoutes(db))
-    .use(gameRoutes(db));
+    .use(playerRoutes(stats))
+    .use(rankingRoutes(stats))
+    .use(competitionRoutes(db, stats))
+    .use(gameRoutes(db, stats));
 
 // Typ der API fuer die Frontends (packages/shared-frontend/app/composables/useApi.ts)
 export type App = ReturnType<typeof createApp>;

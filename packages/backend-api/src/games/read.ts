@@ -2,6 +2,7 @@ import { gameEventSchema, type Game, type GameDetail, type GameQuery } from '@bi
 import { Prisma, type Db } from '@bipo/shared-db';
 import { ApiError } from '../errors';
 import { playerSelect } from '../players/service';
+import type { Stats, StatsData } from '../stats/store';
 
 const gameInclude = {
     stage: { include: { competition: { include: { teams: { where: { logoId: { not: null } } } } } } },
@@ -14,7 +15,7 @@ const gameInclude = {
 
 type GameRow = Prisma.GameGetPayload<{ include: typeof gameInclude }>;
 
-const toGame = (row: GameRow): Game => {
+const toGame = (row: GameRow, gameElo: StatsData['gameElo']): Game => {
     const competition = row.stage?.competition;
     const [side1, side2] = row.sides.map(({ team, score, players }) => ({
         team: team && {
@@ -42,11 +43,12 @@ const toGame = (row: GameRow): Game => {
         cupColors: row.cupColors,
         sides: [side1, side2],
         hasEvents: row.events.length > 0,
+        elo: gameElo.get(row.id) ?? null,
         deletedAt: row.deletedAt,
     };
 };
 
-export const listGames = async (db: Db, query: GameQuery) => {
+export const listGames = async (db: Db, stats: Stats, { limit = 50, offset = 0, ...query }: GameQuery) => {
     const conditions = [query.deleted ? Prisma.sql`g.deleted_at IS NOT NULL` : Prisma.sql`g.deleted_at IS NULL`];
     if (query.kind === 'open') conditions.push(Prisma.sql`g.stage_id IS NULL`);
     else if (query.kind) conditions.push(Prisma.sql`c.type = ${query.kind}::competition_type`);
@@ -54,22 +56,23 @@ export const listGames = async (db: Db, query: GameQuery) => {
     if (query.playerId) conditions.push(Prisma.sql`EXISTS (SELECT 1 FROM game_players p WHERE p.game_id = g.id AND p.player_id = ${query.playerId}::uuid)`);
     const source = Prisma.sql`FROM games g LEFT JOIN stages s ON s.id = g.stage_id LEFT JOIN competitions c ON c.id = s.competition_id WHERE ${Prisma.join(conditions, ' AND ')}`;
 
-    // SQL von Hand: Ohne eigene Uhrzeit zaehlt das Datum des Turniers, danach kann Prisma nicht sortieren
+    // SQL von Hand: Ohne eigene Uhrzeit zaehlt der Beginn des Turniers (wie getTournamentStart), danach kann Prisma nicht sortieren
     const [ids, [count]] = await Promise.all([
         db.$queryRaw<{ id: string }[]>`SELECT g.id ${source}
-            ORDER BY COALESCE(g.played_at, c.date) DESC NULLS LAST, s.position DESC, g.id DESC LIMIT ${query.limit} OFFSET ${query.offset}`,
+            ORDER BY COALESCE(g.played_at, (c.date + TIME '12:00') AT TIME ZONE 'UTC') DESC NULLS LAST, s.position DESC, g.id DESC LIMIT ${limit} OFFSET ${offset}`,
         db.$queryRaw<{ total: number }[]>`SELECT COUNT(*)::int AS total ${source}`,
     ]);
+    const { gameElo } = await stats.get();
     const rows = await db.game.findMany({ where: { id: { in: ids.map(({ id }) => id) } }, include: gameInclude });
-    const games = new Map(rows.map(row => [row.id, toGame(row)]));
+    const games = new Map(rows.map(row => [row.id, toGame(row, gameElo)]));
     return { games: ids.flatMap(({ id }) => games.get(id) ?? []), total: count!.total };
 };
 
-export const getGame = async (db: Db, id: string, canSeeDeleted: boolean): Promise<GameDetail> => {
+export const getGame = async (db: Db, stats: Stats, id: string, canSeeDeleted: boolean): Promise<GameDetail> => {
     const row = await db.game.findUnique({ where: { id }, include: { ...gameInclude, events: { orderBy: { seq: 'asc' } } } });
     if (!row || (row.deletedAt && !canSeeDeleted)) throw new ApiError(404, 'Dieses Spiel gibt es nicht');
     return {
-        ...toGame(row),
+        ...toGame(row, (await stats.get()).gameElo),
         events: row.events.map(({ type, data, side, position, time }) => gameEventSchema.parse({ type, data, side, position, time })),
     };
 };

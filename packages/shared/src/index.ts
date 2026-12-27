@@ -8,3 +8,4 @@ export * from './location';
 export * from './names';
 export * from './permissions';
 export * from './player';
+export * from './stats';

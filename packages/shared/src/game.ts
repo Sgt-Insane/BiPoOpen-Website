@@ -74,6 +74,8 @@ export const gameSchema = z.object({
     cupColors: z.array(z.string()),
     sides: pair(gameSideSchema),
     hasEvents: z.boolean(),
+    // Elo je Seite in der Reihenfolge der Spieler, Stand nach dem Spiel. null = nicht gewertet
+    elo: pair(z.array(z.object({ playerId: z.uuid(), rating: z.number(), delta: z.number() }))).nullable(),
     deletedAt: z.date().nullable(),
 });
 
@@ -83,9 +85,9 @@ export const gameQuerySchema = z.object({
     kind: z.enum(['open', 'tournament', 'league', 'cup']).optional(),
     competitionId: z.uuid().optional(),
     playerId: z.uuid().optional(),
-    deleted: z.stringbool().default(false),
-    limit: z.coerce.number().int().min(1).max(200).default(50),
-    offset: z.coerce.number().int().min(0).default(0),
+    deleted: z.stringbool().optional(),
+    limit: z.coerce.number().int().min(1).max(200).optional(),
+    offset: z.coerce.number().int().min(0).optional(),
 });
 
 export const gameListSchema = z.object({ games: z.array(gameSchema), total: z.number() });
