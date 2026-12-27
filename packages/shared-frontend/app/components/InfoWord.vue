@@ -17,6 +17,7 @@ const entry = computed(() => GLOSSARY[props.term]);
     color: inherit;
     font: inherit;
     letter-spacing: inherit;
+    text-align: inherit;
     text-transform: inherit;
     cursor: help;
 }

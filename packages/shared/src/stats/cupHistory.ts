@@ -29,6 +29,12 @@ export const getEventCups = ({ type, data }: GameEvent): number[] => {
     return type === 'bomb' ? cups.slice(1) : type === 'miss' ? [] : cups;
 };
 
+// Wer die Becher eines Eintrags bekommt und wie viele. Alte letzte Becher sind ohne Nummer gespeichert
+export const getEventScore = (event: GameEvent) => ({
+    side: isAgainstOwnSide(event) ? getOther(event.side) : event.side,
+    cups: event.type === 'lastCup' && !event.data.double && event.data.cupIndex === undefined ? 1 : getEventCups(event).length,
+});
+
 // racks[0]: Becher der ersten Seite. null: Der Verlauf passt nicht zusammen, z.B. alte Spiele ohne Re-Rack-Eintraege
 export const getCupHistory = (events: GameEvent[]) => {
     const createPhase = (startedBy: GameEvent | null, standing: number[]): RackPhase => ({ startedBy, standing, falls: new Map() });

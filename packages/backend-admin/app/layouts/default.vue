@@ -32,6 +32,7 @@ const leave = async () => {
         </header>
         <main class="page"><slot /></main>
         <GameSheets />
+        <InfoBubble />
     </div>
 </template>
 

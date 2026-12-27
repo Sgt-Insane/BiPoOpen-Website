@@ -5,18 +5,28 @@ import { getPlayerSide, getWinner, type StatGame } from './statGame';
 
 // Auswertung der Wuerfe aus dem BiPo Knecht
 
-const HIT_TYPES: GameEventType[] = ['hit', 'bouncer', 'bomb', 'ballsback', 'lastCup', 'onfire'];
+export const HIT_TYPES: GameEventType[] = ['hit', 'bouncer', 'bomb', 'ballsback', 'lastCup', 'onfire'];
 
 const createStats = () => ({
     throws: 0, hits: 0, airballs: 0, bouncers: 0, bombs: 0, ballsBacks: 0, onFires: 0, trickshotHits: 0, lastCups: 0, deathcups: 0, ownCups: 0,
+    trickshotCatches: 0, edges: 0, penalties: 0,
     bestStreak: 0,          // Treffer in Folge
+    longestDrought: 0,      // Wuerfe in Folge ohne Treffer
 });
 export type ThrowStats = ReturnType<typeof createStats>;
 
+const MAX_KEYS: (keyof ThrowStats)[] = ['bestStreak', 'longestDrought'];
+
 // Wurfstatistik je Seite und Platz im Team
-export const getThrowStats = (events: GameEvent[], { sides }: Pick<StatGame, 'sides'>): ThrowStats[][] => {
+export const getThrowStats = (events: GameEvent[], { sides }: { sides: { players: unknown[] }[] }): ThrowStats[][] => {
     const stats = sides.map(side => side.players.map(createStats));
     const streaks = sides.map(side => side.players.map(() => 0));
+    const droughts = sides.map(side => side.players.map(() => 0));
+    const miss = (side: 0 | 1, position: number) => {
+        const entry = stats[side]![position]!;
+        streaks[side]![position] = 0;
+        entry.longestDrought = Math.max(entry.longestDrought, ++droughts[side]![position]!);
+    };
     let catcher: number | null = null;      // hat den Trickshot gefangen und wirft als Naechster
 
     for (const { type, data, side, position } of events) {
@@ -27,10 +37,14 @@ export const getThrowStats = (events: GameEvent[], { sides }: Pick<StatGame, 'si
         else if (type === 'deathcup') entry.deathcups++;
         else if (type === 'trickshot') {
             entry.throws++;
-            streaks[side]![position] = 0;
+            miss(side, position);
             catcher = data.catcherIndex ?? null;
-            if (catcher !== null) streaks[side]![catcher] = 0;
-        } else if (type !== 'penalty') {
+            if (catcher !== null && stats[side]![catcher]) {
+                stats[side]![catcher]!.trickshotCatches++;
+                streaks[side]![catcher] = 0;
+            }
+        } else if (type === 'penalty') entry.penalties++;
+        else {
             catcher = null;
             // Airball beim Trickshot zaehlt nicht als Wurf
             if (type === 'airball' && isCatcher) continue;
@@ -38,9 +52,11 @@ export const getThrowStats = (events: GameEvent[], { sides }: Pick<StatGame, 'si
             if (HIT_TYPES.includes(type)) {
                 entry.hits++;
                 streaks[side]![position]!++;
+                droughts[side]![position] = 0;
                 if (isCatcher) entry.trickshotHits++;
                 entry.bestStreak = Math.max(entry.bestStreak, streaks[side]![position]!);
-            } else streaks[side]![position] = 0;
+            } else miss(side, position);
+            if (type === 'miss' && data.edge) entry.edges++;
             if (type === 'airball') entry.airballs++;
             if (type === 'bouncer' || ('bouncer' in data && data.bouncer)) entry.bouncers++;
             if (type === 'bomb') entry.bombs++;
@@ -50,6 +66,17 @@ export const getThrowStats = (events: GameEvent[], { sides }: Pick<StatGame, 'si
         }
     }
     return stats;
+};
+
+export const getAccuracy = ({ hits, throws }: Pick<ThrowStats, 'hits' | 'throws'>) => (throws ? Math.round(hits / throws * 100) : 0);
+
+// Wuerfe des Faengers direkt nach einem gefangenen Trickshot
+export const getTrickshotThrows = (events: GameEvent[]) => {
+    const throws = events.filter(({ position }) => position !== null);
+    return new Set(throws.filter(({ side, position }, index) => {
+        const previous = throws[index - 1];
+        return previous?.type === 'trickshot' && previous.side === side && previous.data.catcherIndex === position;
+    }));
 };
 
 export type GameEvents = Map<string, GameEvent[]>;      // Spiel -> Ereignisse, nur Spiele mit dem Knecht
@@ -78,7 +105,7 @@ export const getPlayerThrows = (games: StatGame[], events: GameEvents, playerId:
         points += game.sides[side].players[position]!.hits;
 
         const stats = getThrowStats(gameEvents, game)[side]![position]!;
-        for (const key of Object.keys(total) as (keyof ThrowStats)[]) total[key] = key === 'bestStreak' ? Math.max(total[key], stats[key]) : total[key] + stats[key];
+        for (const key of Object.keys(total) as (keyof ThrowStats)[]) total[key] = MAX_KEYS.includes(key) ? Math.max(total[key], stats[key]) : total[key] + stats[key];
 
         const isOwn = (event: GameEvent) => event.side === side && event.position === position && !isOwnMistake(event);
         // Ohne passenden Becherverlauf zaehlt die Position aus dem Wurf

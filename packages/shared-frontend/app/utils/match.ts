@@ -4,7 +4,7 @@ type GameSide = Game['sides'][number];
 export type MatchSide = { team: GameSide['team']; players: GameSide['players']; score: number | null };
 
 // Was MatchElement anzeigt: ein gespieltes Spiel oder eine Paarung ohne Ergebnis
-export type Match = Pick<Game, 'competition' | 'playedAt' | 'location' | 'cupColors' | 'hasEvents' | 'elo'> & { sides: [MatchSide, MatchSide] };
+export type Match = Pick<Game, 'competition' | 'playedAt' | 'location' | 'cupColors' | 'hasEvents' | 'elo'> & { id?: string; sides: [MatchSide, MatchSide] };
 
 export type Team = CompetitionDetail['teams'][number];
 export type Stage = CompetitionDetail['stages'][number];

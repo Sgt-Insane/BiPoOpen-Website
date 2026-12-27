@@ -17,6 +17,8 @@ const props = defineProps<{
 const players = computed(() => props.side.players.map(({ player, score }) => ({
     player, score, elo: player ? props.elo?.find(({ playerId }) => playerId === player.id) : undefined,
 })));
+// Im 1 gegen 1 gibt es keine eigene Zeile je Spieler, die Veraenderung steht dann beim Team
+const singleDelta = computed(() => (props.isExpanded && props.side.players.length === 1 ? props.elo?.[0]?.delta : undefined));
 const rating = computed(() => (props.elo?.length ? Math.round(props.elo.reduce((sum, elo) => sum + elo.rating, 0) / props.elo.length) : null));
 </script>
 
@@ -38,8 +40,9 @@ const rating = computed(() => (props.elo?.length ? Math.round(props.elo.reduce((
                     <div v-fit-text="nameGroup" class="mt-team-name">{{ getSideName(side) || placeholder || 'Steht noch nicht fest' }}</div>
                     <div class="mt-team-score">{{ side.score === null ? '–' : formatScore(side.score) }}</div>
                 </div>
-                <div v-if="showElo && rating" class="mt-team-elo">
+                <div v-if="rating && (showElo || singleDelta !== undefined)" class="mt-team-elo">
                     <i class="pi pi-chart-line mt-elo-icon" aria-hidden="true" />{{ elo!.length > 1 ? 'Ø ' : '' }}{{ rating.toLocaleString('de-DE') }} Elo
+                    <span v-if="singleDelta !== undefined" class="mt-team-elo-delta" :class="{ 'is-up': singleDelta > 0, 'is-down': singleDelta < 0 }">{{ formatDelta(singleDelta) }}</span>
                 </div>
             </div>
         </div>

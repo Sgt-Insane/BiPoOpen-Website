@@ -1,0 +1,17 @@
+// Kurz erklaerte Begriffe, antippbar ueber InfoWord. Die Erklaerung steht in einer Blase direkt am Wort
+export const GLOSSARY = {
+    airball: { term: 'Airball', text: 'Ein Wurf, der weder Becher noch Tisch berührt. Je 3 Airballs eines Teams gibt es Shots.' },
+    nullwurf: { term: 'Nullwurf', text: 'Ein Wurf, der keinen Becher trifft.' },
+    bouncer: { term: 'Bouncer', text: 'Der Ball springt vorher auf dem Tisch auf und trifft: zählt 2 Becher.' },
+    ballsBack: { term: 'Balls Back', text: 'Beide Bälle einer Runde treffen: Das Team bekommt beide Bälle zurück und wirft noch einmal.' },
+    bombe: { term: 'Bombe', text: 'Beide Bälle im selben Becher: 3 Becher, dazu Balls Back.' },
+    onFire: { term: 'On Fire', text: 'Ab dem 3. Treffer in Folge darf man weiterwerfen, bis man verfehlt.' },
+    trickshot: { term: 'Trickshot', text: 'Ein eigener Fehlwurf bleibt auf dem Tisch und wird gefangen: Wer ihn hat, wirft noch einmal (Trickshot-Fang).' },
+    reRack: { term: 'Re-Rack', text: 'Die restlichen Becher werden neu aufgestellt, 2× pro Team bei 3, 4 oder 6 Bechern.' },
+    deathcup: { term: 'Deathcup', text: 'Treffer in einen alten, nicht ausgetrunkenen Becher: Das Spiel ist sofort verloren.' },
+    letzterBecher: { term: 'Letzter Becher', text: 'Muss direkt getroffen werden. Danach darf das andere Team nachwerfen (Gentleman’s Rule).' },
+    gentleman: { term: 'Gentleman’s Rule / Nachwurf', text: 'Ist der letzte Becher gefallen, wirft das andere Team abwechselnd weiter: Jeder Treffer bringt einen weiteren Wurf, Balls Back je Ball noch einen dazu. Trifft es alle, geht es in die Verlängerung.' },
+    liga: { term: 'Liga & Cup', text: 'Die BiPo League: Teams spielen eine Saison mit Hin- und Rückrunde, dazu den League Cup im K.-o.-Modus. Tabelle: SP = Spiele · S = Siege · N = Niederlagen · DIFF = Trefferdifferenz · Trend = letzte 5 Spiele.' },
+    tableColumns: { term: 'Tabellenspalten', text: 'SP = Spiele · S = Siege · N = Niederlagen · DIFF = Trefferdifferenz · Trend = letzte 5 Spiele (S/N), neuestes rechts.' },
+};
+export type GlossaryKey = keyof typeof GLOSSARY;

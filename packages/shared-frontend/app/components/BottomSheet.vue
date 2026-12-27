@@ -411,6 +411,7 @@ const onTouchEnd = () => {
 }
 
 .bs-content {
+	--sheet-top: 0px;		/* Oberkante fuer mitlaufende Zeilen im Inhalt */
 	flex: 1 1 auto;
 	min-height: 0;
 	overflow-y: auto;

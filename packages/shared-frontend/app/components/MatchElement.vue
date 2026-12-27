@@ -30,10 +30,10 @@ const place = computed(() => (hasMeta.value || !props.compact ? props.match.loca
 const { placePath } = useAppConfig();
 
 const isFinished = computed(() => props.match.sides.every(({ score }) => score !== null));
-const hasDetails = computed(() => isFinished.value && props.match.sides.some(({ players }) => players.length > 1));
+const hasTimeline = computed(() => props.match.hasEvents && !!props.match.id);
+const isTeamGame = computed(() => props.match.sides.some(({ players }) => players.length > 1));
+const hasDetails = computed(() => isFinished.value && (isTeamGame.value || hasTimeline.value));
 const isWinner = (side: 0 | 1) => isFinished.value && props.match.sides[side].score! > props.match.sides[side ? 0 : 1].score!;
-// Mit dem BiPo Knecht gezaehlte Spiele haben Becherfarben je Team
-const TEAM_COLORS = ['#EA5160', '#61C3D9'] as const;
 </script>
 
 <template>
@@ -54,16 +54,19 @@ const TEAM_COLORS = ['#EA5160', '#61C3D9'] as const;
             :placeholder="placeholders?.[side]"
             :isWinner="isWinner(side)"
             :isLoser="isWinner(side ? 0 : 1)"
-            :winColor="match.hasEvents ? (match.cupColors[side] ?? TEAM_COLORS[side]) : undefined"
-            :isExpanded="isExpanded"
+            :winColor="match.hasEvents ? getSideColor(match.cupColors, side) : undefined"
+            :isExpanded="isExpanded && !(hasTimeline && isTeamGame)"
             :showElo="showElo && !compact"
             :compact="compact"
             :nameGroup="nameGroup"
         />
 
+        <!-- Knecht-Spiele zeigen die Spieler im Verlauf, sonst stehen sie oben unter dem Team -->
+        <LazyMatchTimeline v-if="isExpanded && hasTimeline" :gameId="match.id!" />
+
         <div v-if="hasDetails" class="mt-footer">
             <button type="button" class="mt-toggle" :aria-expanded="isExpanded" @click="isExpanded = !isExpanded">
-                {{ isExpanded ? 'Einklappen' : 'Würfe anzeigen' }}
+                {{ isExpanded ? 'Einklappen' : `${hasTimeline ? 'Spielverlauf' : 'Würfe'} anzeigen` }}
                 <i class="pi" :class="isExpanded ? 'pi-chevron-up' : 'pi-chevron-down'" />
             </button>
         </div>

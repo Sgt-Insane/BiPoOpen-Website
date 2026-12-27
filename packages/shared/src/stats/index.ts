@@ -1,4 +1,5 @@
 export * from './badges';
+export * from './awards';
 export * from './cupHistory';
 export * from './elo';
 export * from './formations';
@@ -11,4 +12,5 @@ export * from './stageNames';
 export * from './standings';
 export * from './statGame';
 export * from './throwStats';
+export * from './throwTimes';
 export * from './wrapped';
