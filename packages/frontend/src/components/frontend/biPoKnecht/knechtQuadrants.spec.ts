@@ -8,12 +8,12 @@ const turn = (teamIndex: number, type: Turn['type'], data: unknown = {}, playerI
 
 describe('Quadranten', () => {
     it('teilt um den Schwerpunkt der stehenden Becher', () => {
-        // Volles Dreieck: Schwerpunkt in der dritten Reihe (y = 2 Schritte)
+        // Volles Dreieck: Schwerpunkt in der dritten Reihe (y = 2 Reihen)
         expect(getQuadrant({ x: -1, y: 1 }, all)).toBe('kurz-links');
         expect(getQuadrant({ x: 1, y: 3 }, all)).toBe('lang-rechts');
         // Nur noch Becher 7 (hinten links): dieselbe Stelle ist jetzt kurz und rechts davon
         expect(getQuadrant({ x: -1, y: 3 }, all)).toBe('lang-links');
-        expect(getQuadrant({ x: -1, y: 3 }, [6])).toBe('kurz-rechts');
+        expect(getQuadrant({ x: -1, y: 2.5 }, [6])).toBe('kurz-rechts');
         expect(getQuadrant({ x: 0, y: 0 }, [])).toBeNull();
     });
 
@@ -35,7 +35,7 @@ describe('Quadranten', () => {
     });
 
     it('spielt alte Spiele nach: Treffer, Re-Rack und einzelner Becher an der Spitze', () => {
-        const spot = { x: 0.1, y: 2.5 };
+        const spot = { x: 0.1, y: 2.2 };
         const turns = [
             turn(0, 'miss', { spot }),                                      // alle stehen: lang
             turn(0, 'miss'),                                                // ohne Stelle
@@ -65,7 +65,7 @@ describe('Quadranten', () => {
         const actions: KnechtAction[] = [
             { type: 'throw', player: 0, outcome: 'hit', cup: 4, time: 1 },
             { type: 'throw', player: 1, outcome: 'hit', cup: 4, extraCups: [0, 1], time: 2 },
-            { type: 'throw', player: 0, outcome: 'miss', time: 3, spot: { x: 0, y: 2.6 } },
+            { type: 'throw', player: 0, outcome: 'miss', time: 3, spot: { x: 0, y: 2.1 } },
         ];
         const { state, error } = replay({ playerCounts: [2, 2], startTeamIndex: 0 }, actions);
         expect(error).toBeNull();

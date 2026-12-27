@@ -53,6 +53,24 @@ describe('KnechtRack: Tippen und Halten', () => {
         expect(game.actions.value).toHaveLength(2);
     });
 
+    it('zwischen den Bechern gibt es keinen Tisch: ein Tipp trifft immer den naechsten Becher, ohne Kante', () => {
+        const [a, b, c] = [1, 3, 4].map(centerOf);
+        tap((a.x + b.x + c.x) / 3, (a.y + b.y + c.y) / 3 - 2);
+        expect(game.actions.value).toMatchObject([{ outcome: 'hit' }]);
+        const tip = centerOf(0);
+        tap(tip.x, tip.y + 27);
+        expect(game.actions.value[1]).toMatchObject({ outcome: 'hit', cup: 0 });
+        tap(tip.x, tip.y + 32);
+        expect(game.actions.value[2]).toMatchObject({ outcome: 'miss' });
+        expect(game.actions.value[2]).not.toHaveProperty('edge');
+    });
+
+    it('zwischen den Bechern halten = Kante', () => {
+        const [a, b] = [4, 5].map(centerOf);
+        hold((a.x + b.x) / 2 - 1, a.y);
+        expect(game.pendingBall.value?.path).toMatchObject([{ kind: 'rim', cup: 4 }]);
+    });
+
     it('Airball merkt sich die Seite des Tipps', () => {
         tap(60, 30);
         tap(350, 30);

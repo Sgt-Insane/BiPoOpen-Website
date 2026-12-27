@@ -1,11 +1,9 @@
-// Kanten-Erkennung ohne Zusatzklick: wer einen Nullwurf eintraegt, tippt dorthin, wo der Ball gelandet ist.
-// Liegt der Tipp knapp neben einem stehenden Becher, war es die Kante dieses Bechers.
-// Rein geometrisch, damit es in jeder Ansicht (Spieler gedreht, Schiedsrichter quer) gleich funktioniert:
-// die Richtungen kommen aus der Lage der Becher selbst, nicht aus der Bildschirmdrehung.
+// Kanten und Landestellen. Rein geometrisch, damit es in jeder Ansicht (Spieler gedreht, Schiedsrichter quer) gleich
+// funktioniert: die Richtungen kommen aus der Lage der Becher selbst, nicht aus der Bildschirmdrehung.
 
 type Point = { x: number; y: number };
 
-// Tipp bis zu diesem Vielfachen des Becherradius vom Mittelpunkt entfernt = Kante
+// Weiter als dieses Vielfache des Becherradius vom Mittelpunkt entfernt gehoert der Finger nie zu diesem Becher
 export const EDGE_REACH = 1.5;
 
 const SIDES: EdgeSide[] = ['vorne', 'vorne-rechts', 'rechts', 'hinten-rechts', 'hinten', 'hinten-links', 'links', 'vorne-links'];
@@ -36,24 +34,6 @@ export const getSpot = (point: Point, geometry: RackGeometry): Point => {
     const diameter = geometry.radius * 2;
     const fromTip = sub(point, geometry.centers[0]);
     return { x: round(dot(fromTip, right) / diameter), y: round(-dot(fromTip, front) / diameter) };
-};
-
-export const classifyMiss = (tap: Point, geometry: RackGeometry): { spot: Point; edge?: EdgeHit } => {
-    const { right, front } = getAxes(geometry);
-    const spot = getSpot(tap, geometry);
-
-    let nearestCup = -1;
-    let nearestDistance = Infinity;
-    geometry.standing.forEach(cup => {
-        const distance = length(sub(tap, geometry.centers[cup]));
-        if (distance < nearestDistance) { nearestCup = cup; nearestDistance = distance; }
-    });
-    if (nearestCup < 0 || nearestDistance > geometry.radius * EDGE_REACH) return { spot };
-
-    // Seite des Bechers, an der der Ball war (8 Richtungen aus Sicht des Werfers)
-    const offset = sub(tap, geometry.centers[nearestCup]);
-    const angle = Math.atan2(dot(offset, right), dot(offset, front)) * 180 / Math.PI;   // 0 = vorne, positiv = rechts
-    return { spot, edge: { cup: nearestCup, side: getEdgeSide(angle) } };
 };
 
 // Winkel in Grad (0 = vorne, positiv = rechts) -> eine von 8 Seiten

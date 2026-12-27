@@ -82,7 +82,7 @@ import KnechtBallPath from './KnechtBallPath.vue';
 import Avatar from '@/components/shared/Avatar.vue';
 import { HOLD_MS, addContact, contactPoint, cupAt, rimContact, tableContact, type BallContact } from './knechtBallPath';
 import type { CupRemoval } from './knechtCupOwners';
-import { classifyMiss, getSpot, type RackGeometry } from './knechtEdges';
+import { getSpot, type RackGeometry } from './knechtEdges';
 import { vibrate } from './knechtHaptics';
 import { CUP_ROWS, getAimedCups, getStandingCups } from './knechtEngine';
 import type { KnechtIconName } from './knechtIcons';
@@ -151,6 +151,8 @@ const pickText = computed(() => {
 // ─── Eingaben (Ball-Anzeige in Bildschirmkoordinaten, siehe useBiPoKnecht.markBall) ───
 // Ball (40 mm) zu Becheroeffnung (ca. 95 mm): der Ball wird immer im echten Verhaeltnis zum Becher gezeichnet
 const BALL_TO_CUP = 0.42;
+// Bis hierhin (in Becherradien) beruehrt der Ball den Becher noch: Tippen = Treffer, Halten = Kante
+const CUP_REACH = 1 + BALL_TO_CUP;
 const root = ref<HTMLElement | null>(null);
 
 // Lage der Becher auf dem Bildschirm (nach allen Drehungen)
@@ -197,11 +199,9 @@ const enterAirball = (field: RackGeometry, tap?: Point, time?: number) => {
 };
 
 const enterTable = (field: RackGeometry, tap?: Point, time?: number) => {
-    const detail: ReturnType<typeof classifyMiss> | undefined = tap && classifyMiss(tap, field);
-    const atEdge = !!detail?.edge && !props.game.pendingBall.value;
-    if (!props.game.throwMiss('miss', detail, time)) return;
+    if (!props.game.throwMiss('miss', tap && { spot: getSpot(tap, field) }, time)) return;
     if (tap) markBall('miss', tap, field.radius);
-    vibrate(atEdge ? 'edge' : 'table');
+    vibrate('table');
 };
 
 // Auf niedrigen Bildschirmen ragen die hinteren Becher in die Airball-Zone: der Becher unter dem Finger geht vor
@@ -221,10 +221,10 @@ const enterTap = (tap: Point, time: number) => {
         return;
     }
     if (isAirball(tap, field)) return enterAirball(field, tap, time);
-    // Platz eines abgeraeumten Bechers (oder sonst nicht treffbar): zaehlt wie ein Tipp auf den Tisch
-    // Nach dem Halten darf der Tipp etwas neben dem Becher liegen: "rein" ist dann viel wahrscheinlicher als "weg"
-    const cup = cupAt(tap, field, props.game.pendingBall.value ? 1.2 : 1);
-    if (cup !== null && props.game.hittableCups.value.has(cup)) return enterCup(cup, field, time);
+    // Der naechste treffbare Becher, den der Ball hier beruehren wuerde. Zwischen den Bechern gibt es keinen Tisch.
+    // Mitten auf dem Platz eines abgeraeumten Bechers ist wieder Tisch.
+    const cup = cupAt(tap, field, CUP_REACH, [...props.game.hittableCups.value]);
+    if (cup !== null) return enterCup(cup, field, time);
     enterTable(field, tap, time);
 };
 
@@ -274,7 +274,7 @@ const startHold = () => {
     if (!field || !props.isTarget || props.game.pick.value) return;
     geometry.value = field;
     // Der Becher unter dem Finger beim Aufsetzen gilt, der Ball bleibt an ihm (auch wenn der Finger ihn verlaesst)
-    const cup = cupAt(press.start, field);
+    const cup = cupAt(press.start, field, CUP_REACH);
     holdContact.value = cup === null ? tableContact(clampToRack(press.at), field) : rimContact(press.at, cup, field);
     vibrate(cup === null ? 'table' : 'edge');
 };
@@ -459,12 +459,12 @@ onBeforeUnmount(() => {
 
 /* ─── Becher (Draufsicht: farbiger Rand, heller Boden) ─── */
 .kn-pyramid{
-    --kn-cup: min(16.5cqw, 11cqh);
+    /* Hochkant bleibt neben Airball-Zone (18 %) und Hinweis samt Knoepfen (150 px) der Rest fuer das Dreieck (3,7 Becher hoch) */
+    --kn-cup: min(18cqw, max(9cqh, (82cqh - 170px) / 3.7));
     display: flex;
     flex-direction: column-reverse;
     align-items: center;
     justify-content: center;
-    gap: calc(var(--kn-cup) * .14);
     flex: 1;
     min-height: 0;
     min-width: 0;
@@ -498,8 +498,12 @@ onBeforeUnmount(() => {
 .kn-row{
     display: flex;
     justify-content: center;
-    gap: calc(var(--kn-cup) * .14);
+    /* Fast Rand an Rand, die Reihen liegen versetzt ineinander (CUP_STEP und ROW_STEP in knechtQuadrants.ts) */
+    gap: calc(var(--kn-cup) * .03);
+    margin: calc(var(--kn-cup) * -.054) 0;
 }
+.kn-rack--left .kn-row,
+.kn-rack--right .kn-row{ margin: 0 calc(var(--kn-cup) * -.054); }
 /* Becher 1 jeder Reihe liegt aus Sicht des Werfers links (siehe knechtFormations.ts).
    Wartendes Team unten und linker Tisch im Schiedsrichter-Modus sind dafuer gespiegelt. */
 .kn-rack--down .kn-row{ flex-direction: row-reverse; }
@@ -564,7 +568,7 @@ onBeforeUnmount(() => {
 .kn-cup-drinker{
     position: absolute;
     left: 50%;
-    bottom: -14%;
+    bottom: -4%;
     transform: translateX(-50%);
     padding: 0 4px;
     border-radius: 999px;
