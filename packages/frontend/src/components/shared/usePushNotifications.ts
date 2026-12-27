@@ -6,7 +6,7 @@ import { getAllPlayerNames } from '@/components/frontend/playerProfile/PlayerPro
 // Push-Benachrichtigungen, geteilt ueber alle Komponenten (Glocke, Einstellungsseite, Folgen-Button).
 // Backend: packages/backend/src/controllers/Push.ts, Anzeige im Service Worker: public/push-sw.js
 
-export type PushCategory = 'openGames' | 'leagueGames' | 'tournamentResults' | 'appUpdates';
+export type PushCategory = 'openGames' | 'leagueGames' | 'tournamentResults' | 'liveGames' | 'livestreams' | 'appUpdates';
 export type PushFollowMode = 'all' | 'followed';
 
 // unsupported: Browser kann kein Push; iosInstall: iPhone im Safari-Tab (Push nur als installierte App);
@@ -19,6 +19,8 @@ const DEFAULT_PREFERENCES: Record<PushCategory, boolean> = {
 	openGames: true,
 	leagueGames: true,
 	tournamentResults: true,
+	liveGames: false,
+	livestreams: false,
 	appUpdates: true,
 };
 
@@ -28,6 +30,8 @@ const DEFAULT_FOLLOW_MODES: Record<PushCategory, PushFollowMode> = {
 	openGames: 'all',
 	leagueGames: 'all',
 	tournamentResults: 'all',
+	liveGames: 'all',
+	livestreams: 'all',
 	appUpdates: 'all',
 };
 
@@ -236,14 +240,16 @@ const FOLLOW_TOAST_LABELS: Record<PushCategory, string> = {
 	openGames: 'offene Spiele',
 	leagueGames: 'League- & Cup-Spiele',
 	tournamentResults: 'Turnier-Ergebnisse',
+	liveGames: 'Live-Spiele',
+	livestreams: 'Livestreams',
 	appUpdates: 'Updates',
 };
 
 // Zweite Zeile im Folgen-Toast; undefined, wenn Folgen gerade nichts bewirkt (ueberall "Alle Spiele")
 const followToastDetail = (name: string) => {
-	const followedCategories = CATEGORIES.filter(category => preferences[category] && followModes[category] === 'followed');
+	const followedCategories = CATEGORIES.filter(category => !CATEGORIES_WITHOUT_PLAYERS.includes(category) && preferences[category] && followModes[category] === 'followed');
 	if (!followedCategories.length) return undefined;
-	const what = followedCategories.length === CATEGORIES.length
+	const what = (['openGames', 'leagueGames', 'tournamentResults'] as PushCategory[]).every(category => followedCategories.includes(category))
 		? 'jedes Spiel'
 		: followedCategories.map(category => FOLLOW_TOAST_LABELS[category]).join(' und ');
 	return `Du bekommst ab jetzt Benachrichtigungen für ${what} von ${name}.`;
@@ -251,11 +257,11 @@ const followToastDetail = (name: string) => {
 
 const isFollowing = (name: string) => followedPlayers.value.some(entry => normalize(entry) === normalize(name));
 
-// Alles aus: Folgen schaltet alle Kategorien wieder ein, aber nur fuer die eigenen Spieler
+// Alles aus: Folgen schaltet die Kategorien wieder ein, die von Anfang an an sind, aber nur fuer die eigenen Spieler
 const followPlayer = (name: string) => {
 	if (allCategoriesOff.value) {
 		CATEGORIES.forEach(category => {
-			preferences[category] = true;
+			preferences[category] = DEFAULT_PREFERENCES[category];
 			followModes[category] = 'followed';
 		});
 	}

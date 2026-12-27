@@ -102,6 +102,11 @@ export interface NotificationPayload {
     actions?: NotificationAction[];
 }
 
+interface SendOptions {
+    urgency?: 'normal' | 'high';
+    ttlSeconds?: number;
+}
+
 interface StoredSubscription {
     endpoint: string;
     keys: { p256dh: string, auth: string };
@@ -114,14 +119,14 @@ const PUSH_TTL_SECONDS = 60 * 60 * 24;
  * urgency 'high' weckt Android auch im Stromsparmodus (Doze). Mit 'normal' darf der Push-Dienst die Nachricht
  * zurueckhalten, bis das Handy wieder benutzt wird, teils viele Stunden.
  */
-export const sendToSubscription = async (subscription: StoredSubscription, payload: NotificationPayload, urgency: 'normal' | 'high' = 'high') => {
+export const sendToSubscription = async (subscription: StoredSubscription, payload: NotificationPayload, { urgency = 'high', ttlSeconds = PUSH_TTL_SECONDS }: SendOptions = {}) => {
     if (!ensureVapid()) return;
 
     try {
         await webpush.sendNotification(
             { endpoint: subscription.endpoint, keys: subscription.keys },
             JSON.stringify(payload),
-            { TTL: PUSH_TTL_SECONDS, urgency }
+            { TTL: ttlSeconds, urgency }
         );
     } catch (error: any) {
         // Subscription abgelaufen oder vom Nutzer entzogen
@@ -138,7 +143,7 @@ export const notifyAll = async (category: NotificationCategory, payload: Notific
     try {
         if (!ensureVapid()) return 0;
         const subscriptions = await PushSubscription.find({ [`preferences.${category}`]: { $ne: false } }).lean();
-        await Promise.allSettled(subscriptions.map((subscription) => sendToSubscription(subscription as StoredSubscription, payload, 'normal')));
+        await Promise.allSettled(subscriptions.map((subscription) => sendToSubscription(subscription as StoredSubscription, payload, { urgency: 'normal' })));
         return subscriptions.length;
     } catch (error) {
         console.log('Notify error:', error);
@@ -152,7 +157,7 @@ export const notifyAll = async (category: NotificationCategory, payload: Notific
  * excludeEndpoint: Geraet, das das Ergebnis eingetragen hat (Header X-Push-Endpoint, siehe pushEndpointOf).
  * Wirft nie - Fehler werden nur geloggt.
  */
-export const notify = async (category: NotificationCategory, payload: NotificationPayload, playerNames: string[] = [], excludeEndpoint?: string) => {
+export const notify = async (category: NotificationCategory, payload: NotificationPayload, playerNames: string[] = [], excludeEndpoint?: string, options?: SendOptions) => {
     try {
         if (!ensureVapid()) return;
 
@@ -167,7 +172,7 @@ export const notify = async (category: NotificationCategory, payload: Notificati
             ]
         }).lean();
 
-        await Promise.allSettled(subscriptions.map((subscription) => sendToSubscription(subscription as StoredSubscription, payload)));
+        await Promise.allSettled(subscriptions.map((subscription) => sendToSubscription(subscription as StoredSubscription, payload, options)));
     } catch (error) {
         console.log('Notify error:', error);
     }

@@ -2,6 +2,8 @@ import { Request, Response } from "express";
 import crypto from "crypto";
 import LiveGame from "../models/LiveGame";
 import LiveViewer from "../models/LiveViewer";
+import { pushLive } from "../util/livePush";
+import { pushEndpointOf } from "../util/notify";
 
 // Livestream zu einem Live-Spiel: bringt das Kamera-Handy und die Zuschauer zusammen (WebRTC-Signalisierung).
 // Das Video selbst laeuft nie ueber den Server.
@@ -42,6 +44,7 @@ const start = async (req: Request, res: Response) => {
             { $set: { stream }, $inc: { version: 1 } },
         ).lean();
         if (!game) return res.status(404).json({ message: 'not found' });
+        await pushLive('livestreams', game, pushEndpointOf(req));
         res.status(201).json({ streamId: stream.id, token: stream.token });
     } catch (error) {
         res.status(500).json({ error });

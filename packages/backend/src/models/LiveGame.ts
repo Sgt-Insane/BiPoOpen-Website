@@ -49,6 +49,9 @@ const LiveGameSchema = new Schema(
         pausedBy: { type: String, default: null },                // wer pausiert hat (Name)
         pauseReady: { type: [String], default: [] },              // mehrere Handys: wer nach der Pause "Bereit" gedrueckt hat (Handy-ids)
         stream: { type: LiveStreamSchema, default: null },
+        // Push verschickt (util/livePush.ts), je Live-Spiel hoechstens einmal, auch bei Revanche oder neu gestartetem Stream
+        livePushedAt: { type: Number, default: null },
+        streamPushedAt: { type: Number, default: null },
         createdAt: { type: Number, required: true },
         updatedAt: { type: Number, required: true, index: true },
     },

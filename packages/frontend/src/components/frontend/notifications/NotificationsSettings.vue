@@ -137,6 +137,8 @@ const categories: { key: PushCategory, title: string, text: string, icon: string
     { key: 'openGames', title: 'Offene Spiele', text: 'Wenn jemand ein offenes Spiel einträgt', icon: 'pi-arrow-up-right', background: 'var(--bp-fill)', color: 'var(--bp-text)' },
     { key: 'leagueGames', title: 'BiPo League & Cup', text: 'Neue Liga- und Cup-Spiele', icon: 'pi-trophy', background: 'var(--secondary-color-weak)', color: 'var(--bp-secondary-text)' },
     { key: 'tournamentResults', title: 'Turnier-Ergebnisse', text: 'Gruppen- und K.o.-Phase beim BiPo Open', icon: 'pi-sitemap', background: 'var(--bp-primary-weak)', color: 'var(--main-color)' },
+    { key: 'liveGames', title: 'Spiel ist live', text: 'Sobald in einem Live-Spiel der erste Wurf fällt', icon: 'pi-play-circle', background: 'var(--bp-primary-weak)', color: 'var(--main-color)' },
+    { key: 'livestreams', title: 'Livestream', text: 'Wenn jemand ein Spiel filmt und live überträgt', icon: 'pi-video', background: 'var(--bp-primary-weak)', color: 'var(--main-color)' },
     { key: 'appUpdates', title: 'Updates', text: 'Neue Version der Seite und des BiPo Knecht', icon: 'pi-sparkles', background: 'var(--bp-gold-weak)', color: 'var(--bp-gold)' },
 ];
 

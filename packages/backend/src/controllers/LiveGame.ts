@@ -2,6 +2,8 @@ import { Request, Response } from "express";
 import crypto from "crypto";
 import LiveGame from "../models/LiveGame";
 import { STREAM_ALIVE_MS } from "./LiveStream";
+import { hasThrow, pushLive } from "../util/livePush";
+import { pushEndpointOf } from "../util/notify";
 
 // Live-Spiele: nach dieser Zeit ohne Aenderung gilt ein Spiel als verlassen und wird abgeraeumt
 const STALE_MS = 2 * 60 * 60 * 1000;
@@ -119,6 +121,8 @@ const create = async (req: Request, res: Response) => {
             createdAt: now,
             updatedAt: now,
         });
+        // Vor der Antwort: danach haelt Vercel die Funktion an
+        if (hasThrow(game.actions)) await pushLive('liveGames', game, pushEndpointOf(req));
         res.status(201).json({ game: toPublic(game), code, token: device.token, deviceId: device.id });
     } catch (error) {
         res.status(500).json({ error });
@@ -271,7 +275,10 @@ const sync = async (req: Request, res: Response) => {
             { $set: update, $inc: { version: 1 } },
             { new: true },
         ).lean();
-        if (game) return res.status(200).json({ game: toPublic(game) });
+        if (game) {
+            if (hasThrow(game.actions)) await pushLive('liveGames', game, pushEndpointOf(req));
+            return res.status(200).json({ game: toPublic(game) });
+        }
         await conflict(res, req.params.id, token);
     } catch (error) {
         res.status(500).json({ error });
