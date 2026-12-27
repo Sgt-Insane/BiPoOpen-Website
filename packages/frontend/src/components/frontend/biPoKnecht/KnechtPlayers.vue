@@ -145,7 +145,8 @@ const getPlayerLine = (playerIndex: number) => {
     const parts = [`${points} getroffen`];
     if (streak > 0) parts.push(`Serie ${streak}`);
     if (isActive.value && props.game.playersDone.value.includes(playerIndex)) parts.push('hat geworfen');
-    else if (isThrower(playerIndex)) parts.push('wirft');
+    // Nur einer darf (z.B. der Mitspieler hat schon geworfen, On Fire): sagen, sonst wirkt der andere wie blockiert
+    else if (isThrower(playerIndex)) parts.push(!props.readonly && team.value.players.length > 1 && props.game.allowedThrowers.value.length === 1 ? `nur ${team.value.players[playerIndex].name} wirft` : 'wirft');
     return parts.join(' · ');
 };
 </script>
