@@ -47,9 +47,10 @@ export const getRecentForm = (games: Game[], teamId: string, count = 5): ('W' | 
     return [...Array<null>(count - results.length).fill(null), ...results];
 };
 
+export type Zone = 'promotion' | 'qualify' | 'relegation' | null;
 export type LeagueSlots = { highlightTopSlots: number; promotionSlots: number; relegationSlots: number };
 // Aufstieg, Final 4 oder Abstieg. index ab 0
-export const getZone = (index: number, rowCount: number, { highlightTopSlots, promotionSlots, relegationSlots }: LeagueSlots) => {
+export const getZone = (index: number, rowCount: number, { highlightTopSlots, promotionSlots, relegationSlots }: LeagueSlots): Zone => {
     if (index < promotionSlots) return 'promotion';
     if (index < highlightTopSlots) return 'qualify';
     return rowCount - 1 - index < relegationSlots ? 'relegation' : null;

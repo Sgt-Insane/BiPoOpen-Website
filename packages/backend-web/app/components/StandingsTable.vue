@@ -1,57 +1,64 @@
 <script setup lang="ts">
-import type { Game } from '@bipo/shared';
+import type { TableRow } from '@bipo/shared';
 
-// games: Spiele, die in dieser Tabelle zaehlen, aelteste zuerst. Ohne slots gibt es keine Zonen
-const props = defineProps<{ teams: Team[]; games: Game[]; slots?: LeagueSlots }>();
+// Tabelle einer Liga oder Gruppe. Eine Legende zu den Zonen steht im slot darunter
+const props = withDefaults(defineProps<{
+    rows: TableRow[];
+    teams: Team[];
+    zones?: Zone[];                             // je Zeile
+    forms?: Map<string, ('W' | 'L' | null)[]>;  // letzte Spiele je Team
+    showPlayers?: boolean;
+    showDifference?: boolean;
+}>(), { showDifference: true });
 const emit = defineEmits<{ select: [teamId: string] }>();
+defineSlots<{ default?: () => unknown }>();
 const { toggle } = useInfoBubble();
 
-const rows = computed(() => {
-    const table = getLeagueTable(props, props.games);
-    const zones = table.map((_, index) => (props.slots ? getZone(index, table.length, props.slots) : null));
-    return table.map((row, index) => ({
-        ...row,
-        team: props.teams.find(({ id }) => id === row.teamId)!,
-        difference: row.hits - row.hitsAgainst,
-        form: getRecentForm(props.games, row.teamId),
-        zone: zones[index],
-        isZoneEnd: index < table.length - 1 && zones[index] !== zones[index + 1],
-    }));
-});
-const COLUMNS = [{ long: 'Spiele', short: 'SP' }, { long: 'Siege', short: 'S', isStrong: true }, { long: 'Niederlagen', short: 'N' }, { long: 'Differenz', short: 'Diff' }];
+const entries = computed(() => props.rows.map((row, index) => ({
+    ...row,
+    team: props.teams.find(({ id }) => id === row.teamId)!,
+    difference: row.hits - row.hitsAgainst,
+    form: props.forms?.get(row.teamId),
+    zone: props.zones?.[index],
+    isZoneEnd: index < props.rows.length - 1 && props.zones?.[index] !== props.zones?.[index + 1],
+})));
+const columns = computed(() => [
+    { long: 'Spiele', short: 'SP' }, { long: 'Siege', short: 'S', isStrong: true }, { long: 'Niederlagen', short: 'N' },
+    ...props.showDifference ? [{ long: 'Differenz', short: 'Diff' }] : [],
+]);
 </script>
 
 <template>
-    <div class="LeagueTable">
+    <div class="StandingsTable">
         <table>
             <thead>
                 <tr>
                     <th scope="col">#</th>
                     <th scope="col" class="team">Team</th>
-                    <th v-for="{ long, short, isStrong } in COLUMNS" :key="short" scope="col" :class="{ strong: isStrong }">
+                    <th v-for="{ long, short, isStrong } in columns" :key="short" scope="col" :class="{ strong: isStrong }">
                         <InfoWord term="tableColumns"><span class="long">{{ long }}</span><span class="short">{{ short }}</span></InfoWord>
                     </th>
-                    <th scope="col"><InfoWord term="tableColumns">Trend</InfoWord></th>
+                    <th v-if="forms" scope="col"><InfoWord term="tableColumns">Trend</InfoWord></th>
                 </tr>
             </thead>
             <tbody>
-                <tr v-for="({ team, zone, form, difference, ...row }, index) in rows" :key="team.id" :class="{ 'is-zone-end': row.isZoneEnd, 'is-withdrawn': row.withdrawn }" @click="row.withdrawn || emit('select', team.id)">
+                <tr v-for="({ team, zone, form, difference, ...row }, index) in entries" :key="team.id" :class="{ 'is-zone-end': row.isZoneEnd, 'is-withdrawn': row.withdrawn }" @click="row.withdrawn || emit('select', team.id)">
                     <td><span class="rank" :class="zone && `bp-zone-${zone}`">{{ index + 1 }}</span></td>
                     <td class="team">
                         <component :is="row.withdrawn ? 'div' : 'button'" :type="row.withdrawn ? undefined : 'button'" class="team-cell">
                             <PlayerAvatar isTeam :name="team.name" :imageId="team.logoId" />
-                            <span class="name">{{ team.shortName ?? team.name }}<small v-if="row.withdrawn">zurückgezogen</small></span>
+                            <span class="name">{{ team.shortName ?? team.name }}<small v-if="row.withdrawn">zurückgezogen</small><small v-else-if="showPlayers">{{ team.players.map(({ name }) => name).join(' & ') }}</small></span>
                         </component>
                     </td>
-                    <template v-if="row.withdrawn"><td>–</td><td class="strong">–</td><td>–</td><td>–</td><td /></template>
+                    <template v-if="row.withdrawn"><td>–</td><td class="strong">–</td><td>–</td><td v-if="showDifference">–</td><td v-if="forms" /></template>
                     <template v-else>
                         <td>{{ row.games }}</td>
                         <td class="strong">{{ row.wins }}</td>
                         <td>{{ row.losses }}</td>
-                        <td>
+                        <td v-if="showDifference">
                             <button type="button" class="difference" :class="difference > 0 ? 'bp-value-up' : difference < 0 ? 'bp-value-down' : ''" @click.stop="toggle($event, `${formatScore(row.hits)} : ${formatScore(row.hitsAgainst)} Treffer`)">{{ difference > 0 ? '+' : '' }}{{ formatScore(difference) }}</button>
                         </td>
-                        <td>
+                        <td v-if="form">
                             <span class="form">
                                 <span v-for="(result, slot) in form" :key="slot" :class="result && `is-${result}`" :title="result ? (result === 'W' ? 'Sieg' : 'Niederlage') : undefined">{{ result ? (result === 'W' ? 'S' : 'N') : '' }}</span>
                             </span>
@@ -60,16 +67,12 @@ const COLUMNS = [{ long: 'Spiele', short: 'SP' }, { long: 'Siege', short: 'S', i
                 </tr>
             </tbody>
         </table>
-        <div v-if="slots && (slots.promotionSlots || slots.highlightTopSlots || slots.relegationSlots)" class="legend">
-            <span v-if="slots.promotionSlots" class="bp-zone-promotion">Aufstieg in die 1. Liga</span>
-            <span v-if="slots.highlightTopSlots > slots.promotionSlots" class="bp-zone-qualify">Final 4</span>
-            <span v-if="slots.relegationSlots" class="bp-zone-relegation">Abstieg in die 2. Liga</span>
-        </div>
+        <div v-if="$slots.default" class="bp-legend"><slot /></div>
     </div>
 </template>
 
 <style scoped>
-.LeagueTable{
+.StandingsTable{
     overflow: hidden;
     border: 1px solid var(--bp-border);
     border-radius: 14px;
@@ -193,21 +196,6 @@ th:last-child, td:last-child{
 }
 .form .is-W{ background: #1F9D55; }
 .form .is-L{ background: #D64545; }
-
-.legend{
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 16px;
-    padding: 8px 12px;
-    border-top: 1px solid var(--bp-border);
-    color: var(--bp-text-subtle);
-    font-size: 12px;
-}
-.legend span::before{
-    content: var(--zone-marker);
-    margin-right: 4px;
-    color: var(--zone-color);
-}
 
 /* Handy: alle Spalten passen ohne Wischen, lange Namen brechen um */
 @media (width <= 900px){

@@ -2,22 +2,26 @@
 import type { Game } from '@bipo/shared';
 
 // Ein gespieltes Spiel mit den Aktionen, die der Angemeldete darf
-const props = withDefaults(defineProps<{ game: Game; showChip?: boolean; timestamp?: 'date' | 'clock' }>(), { timestamp: 'date' });
+const props = withDefaults(defineProps<{ game: Game; showChip?: boolean; timestamp?: 'date' | 'clock' | 'none' }>(), { timestamp: 'date' });
 const emit = defineEmits<{ changed: [] }>();
 const { can } = useViewer();
 const { openEntry, openTransfer, hideGame, restoreGame } = useGameSheets();
 const isOpen = ref(false);
+const slots = defineSlots<{ meta?: () => unknown }>();
+const hasActions = computed(() => can('game.edit') || can('game.delete'));
+// Ohne Inhalt keinen leeren Kopf zeigen
+const hasMeta = computed(() => hasActions.value || !!slots.meta || (props.showChip && !!props.game.stage));
 const done = () => emit('changed');
 // Turnierspiele gehoeren fest zu ihrer Paarung
 const canTransfer = computed(() => can('game.edit') && props.game.competition?.type !== 'tournament' && props.game.sides.every(({ players }) => players.length === 1));
 </script>
 
 <template>
-    <MatchElement :match="game" :showChip="showChip" :timestamp="timestamp" compact>
-        <template #meta>
+    <MatchElement :match="game" :showChip="showChip" :timestamp="timestamp === 'none' ? undefined : timestamp" compact>
+        <template v-if="hasMeta" #meta>
             <slot name="meta" />
             <span v-if="showChip && game.stage" class="stage">{{ game.stage.name }}</span>
-            <button v-if="can('game.edit') || can('game.delete')" type="button" class="menu" :aria-expanded="isOpen" aria-label="Aktionen" @click="isOpen = !isOpen"><i class="pi pi-ellipsis-h" /></button>
+            <button v-if="hasActions" type="button" class="menu" :aria-expanded="isOpen" aria-label="Aktionen" @click="isOpen = !isOpen"><i class="pi pi-ellipsis-h" /></button>
         </template>
         <template v-if="isOpen" #bottom>
             <div class="actions">

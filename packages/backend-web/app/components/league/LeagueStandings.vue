@@ -15,6 +15,10 @@ const games = computed(() => (!hasSecondRound.value || round.value === 'all' ? s
 const isTotal = computed(() => games.value === seasonGames.value);
 const teams = computed(() => (isTotal.value ? props.data.detail.teams : getActiveTeams(props.data.detail.teams)));
 
+const rows = computed(() => getLeagueTable({ teams: teams.value }, games.value));
+const zones = computed(() => (isTotal.value ? rows.value.map((_, index) => getZone(index, rows.value.length, props.slots)) : undefined));
+const forms = computed(() => new Map(teams.value.map(({ id }) => [id, getRecentForm(games.value, id)])));
+
 const teamId = ref<string>();
 const isTeamOpen = ref(false);
 const openTeam = (id: string) => {
@@ -26,7 +30,13 @@ const openTeam = (id: string) => {
 <template>
     <div>
         <ChipTabs v-if="hasSecondRound" v-model="round" :options="ROUNDS" label="Runde" class="rounds" />
-        <LeagueTable :teams="teams" :games="games" :slots="isTotal ? slots : undefined" class="table" :class="{ 'table--first': !hasSecondRound }" @select="openTeam" />
+        <StandingsTable :rows="rows" :teams="teams" :zones="zones" :forms="forms" class="table" :class="{ 'table--first': !hasSecondRound }" @select="openTeam">
+            <template v-if="isTotal && (slots.promotionSlots || slots.highlightTopSlots || slots.relegationSlots)" #default>
+                <span v-if="slots.promotionSlots" class="bp-zone-promotion">Aufstieg in die 1. Liga</span>
+                <span v-if="slots.highlightTopSlots > slots.promotionSlots" class="bp-zone-qualify">Final 4</span>
+                <span v-if="slots.relegationSlots" class="bp-zone-relegation">Abstieg in die 2. Liga</span>
+            </template>
+        </StandingsTable>
         <LeagueTeamSheet v-model:visible="isTeamOpen" :data="data" :teamId="teamId" @changed="emit('changed')" />
     </div>
 </template>

@@ -103,3 +103,17 @@ body.bp-gray-page{
 .bp-zone-relegation{ --zone-color: var(--bp-danger); --zone-marker: '▼'; }
 .bp-value-up{ color: var(--bp-success); }
 .bp-value-down{ color: var(--bp-danger); }
+.bp-legend{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 16px;
+	padding: 8px 12px;
+	border-top: 1px solid var(--bp-border);
+	color: var(--bp-text-subtle);
+	font-size: 12px;
+}
+.bp-legend [class^="bp-zone-"]::before{
+	content: var(--zone-marker);
+	margin-right: 4px;
+	color: var(--zone-color);
+}

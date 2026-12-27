@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { getMediaUrl, type Game } from '@bipo/shared';
+import type { Game } from '@bipo/shared';
 
 const visible = defineModel<boolean>('visible', { required: true });
 const props = defineProps<{ data: CompetitionData; teamId?: string }>();
@@ -27,32 +27,13 @@ const opponents = computed(() => table.value.filter(({ teamId }) => teamId !== p
 const playedPerLeg = computed(() => [0, 1].map(leg => opponents.value.filter(({ legs }) => legs[leg]).length));
 
 const openId = ref<string>();
-const isLogoOpen = ref(false);
 watch(() => props.teamId, () => { openId.value = undefined; });
-watch(visible, () => { isLogoOpen.value = false; });
-// Escape schliesst erst nur das grosse Logo
-const onKeydown = (event: KeyboardEvent) => {
-    if (!isLogoOpen.value || event.key !== 'Escape') return;
-    event.stopImmediatePropagation();
-    isLogoOpen.value = false;
-};
-onMounted(() => document.addEventListener('keydown', onKeydown, true));
-onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown, true));
 </script>
 
 <template>
     <BottomSheet v-model:visible="visible">
         <template #header>
-            <div v-if="team" class="head">
-                <!-- pointerdown.stop: sonst startet der Kopf das Ziehen des Fensters -->
-                <component :is="team.logoId ? 'button' : 'span'" :type="team.logoId ? 'button' : undefined" class="logo" :aria-label="team.logoId ? `Logo von ${team.name} groß anzeigen` : undefined" @pointerdown.stop @click="isLogoOpen = !!team.logoId">
-                    <PlayerAvatar isTeam :name="team.name" :imageId="team.logoId" />
-                </component>
-                <div>
-                    <h2 class="title">{{ team.name }}</h2>
-                    <p class="bp-subtitle">{{ subtitle }}</p>
-                </div>
-            </div>
+            <TeamSheetHead v-if="team" :team="team">{{ subtitle }}</TeamSheetHead>
         </template>
 
         <template v-if="team">
@@ -83,42 +64,9 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown, true));
             </template>
         </template>
     </BottomSheet>
-
-    <!-- Logo gross ueber dem Fenster, Antippen schliesst -->
-    <Teleport to="body">
-        <Transition name="zoom">
-            <div v-if="isLogoOpen && team?.logoId" class="logo-overlay" role="dialog" aria-modal="true" :aria-label="`Logo von ${team.name}`" @click="isLogoOpen = false">
-                <img :src="getMediaUrl(team.logoId)" alt="">
-                <b>{{ team.name }}</b>
-            </div>
-        </Transition>
-    </Teleport>
 </template>
 
 <style scoped>
-.head{
-    display: flex;
-    align-items: center;
-    gap: 14px;
-}
-.logo{
-    flex-shrink: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    line-height: 0;
-    --avatar-size: 100px;
-}
-button.logo{
-    cursor: zoom-in;
-}
-.title{
-    color: var(--bp-text-strong);
-    font-size: 22px;
-    font-weight: 800;
-    line-height: 1.2;
-    overflow-wrap: anywhere;
-}
 
 .progress-text{
     display: flex;
@@ -228,44 +176,5 @@ button.logo{
 }
 .games .bp-help{
     margin-bottom: 4px;
-}
-
-.logo-overlay{
-    position: fixed;
-    z-index: 3000;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 18px;
-    padding: 24px 16px;
-    background: rgba(0, 0, 0, .8);
-    color: white;
-    font-size: 20px;
-    text-align: center;
-    cursor: zoom-out;
-}
-.logo-overlay img{
-    width: min(80vw, 60vh, 420px);
-    height: min(80vw, 60vh, 420px);
-    object-fit: contain;
-}
-.zoom-enter-active, .zoom-leave-active{
-    transition: opacity .18s ease;
-}
-.zoom-enter-from, .zoom-leave-to{
-    opacity: 0;
-}
-.zoom-enter-active img{
-    animation: pop .38s cubic-bezier(.34, 1.56, .64, 1);
-}
-@keyframes pop{
-    from{ transform: scale(.25); }
-}
-@media (prefers-reduced-motion: reduce){
-    .zoom-enter-active img{
-        animation: none;
-    }
 }
 </style>
