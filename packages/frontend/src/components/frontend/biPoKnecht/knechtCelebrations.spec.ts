@@ -61,7 +61,7 @@ describe('Reihenfolge der Animationen', () => {
         expect(matchOf([hit(0, 1), miss(1), hit(0, 2), miss(1)])).toBeNull();
 
         const state = replay(DUO, []).state;
-        const withHit = (first: number[], second: number[]) => ({ ...state, racks: [{ ...state.racks[0], hit: first }, { ...state.racks[1], hit: second }] });
+        const withHit = (first: number[], second: number[]) => ({ ...state, racks: [{ ...state.racks[0], hit: first }, { ...state.racks[1], hit: second }] as typeof state.racks });
         const same = withHit([1], [2]);
         expect(getCelebrations(state, same, { type: 'reRack', time: 0 }).matchFormation).toBeNull();
         expect(getCelebrations(state, same, miss(0)).matchFormation).toBe('mirror-match');
