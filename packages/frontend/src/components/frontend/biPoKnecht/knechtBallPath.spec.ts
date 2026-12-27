@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { addContact, contactPoint, cupAt, getPathEdge, getPathSpot, rimContact, tableContact, type BallContact } from './knechtBallPath';
+import { addContact, contactPoint, cupAt, dragContact, getPathEdge, getPathSpot, rimContact, tableContact, type BallContact } from './knechtBallPath';
 import type { RackGeometry } from './knechtEdges';
 
 // Becher wie auf dem Bildschirm: Spitze (Becher 1) unten, Radius 20 px, Abstand 45,6 px
@@ -24,6 +24,20 @@ describe('Ball unterwegs: Halten auf Becher und Tisch', () => {
         expect(cupAt({ x: 200, y: centers[0].y + 23 }, upright, 1)).toBeNull();
         expect(cupAt({ x: 200, y: centers[0].y + 40 }, upright)).toBeNull();
         expect(cupAt(centers[0], { ...upright, standing: [1, 2] })).toBeNull();
+    });
+
+    it('gezogener Ball rastet am Rand ein und loest sich wieder, ohne an der Grenze zu flackern', () => {
+        const at = (offset: number, current: BallContact) => dragContact({ x: centers[0].x, y: centers[0].y + offset }, upright, current);
+        expect(at(32, table()).kind).toBe('table');
+        expect(at(27, table())).toMatchObject({ kind: 'rim', cup: 0, angle: 0 });
+        expect(at(32, rim(0))).toMatchObject({ kind: 'rim', cup: 0 });
+        expect(at(36, rim(0)).kind).toBe('table');
+        // Zwischen zwei Bechern: bleibt am bisherigen, bis der andere deutlich naeher ist
+        const between = (share: number) => dragContact({ x: centers[4].x + STEP * share, y: centers[4].y }, upright, rim(4));
+        expect(between(.52)).toMatchObject({ kind: 'rim', cup: 4 });
+        expect(between(.6)).toMatchObject({ kind: 'rim', cup: 5 });
+        // Abgeraeumte Becher halten nichts
+        expect(dragContact(centers[0], { ...upright, standing: [6] }, table()).kind).toBe('table');
     });
 
     it('klebt an der Kante des Bechers, auch wenn der Finger weit weg ist', () => {

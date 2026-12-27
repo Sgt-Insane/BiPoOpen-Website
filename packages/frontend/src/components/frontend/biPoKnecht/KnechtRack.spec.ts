@@ -106,14 +106,14 @@ describe('KnechtRack: Tippen und Halten', () => {
         expect(game.actions.value).toHaveLength(0);
     });
 
-    it('Halten auf einen Becher: Ball klebt an genau dieser Kante, auch weit daneben', async () => {
+    it('Halten auf einen Becher: Ball rastet an seiner Kante ein, nie im Becher', async () => {
         const { x, y } = centerOf(4);
         fire('pointerdown', x + 5, y);
         vi.advanceTimersByTime(210);
-        fire('pointermove', x + 150, y);
+        fire('pointermove', x + 12, y);
         await nextTick();
         expect(document.querySelector('.kbp-loupe-label')?.textContent).toBe('Kante 5');
-        fire('pointerup', x + 150, y);
+        fire('pointerup', x + 12, y);
         click();
         expect(game.pendingBall.value).toMatchObject({ player: 0, time: 1_000_000, path: [{ kind: 'rim', cup: 4, angle: 90 }] });
         expect(game.actions.value).toHaveLength(0);
@@ -121,6 +121,28 @@ describe('KnechtRack: Tippen und Halten', () => {
         expect(document.querySelector('.kbp-ring-time--running')).not.toBeNull();
         tap(centerOf(8).x, centerOf(8).y);
         expect(game.actions.value).toMatchObject([{ outcome: 'hit', cup: 8, edge: { cup: 4, angle: 90 } }]);
+    });
+
+    it('gehalten ziehen: Tisch, Becher, Nachbarbecher und wieder Tisch, es zaehlt die Stelle beim Loslassen', () => {
+        const [a, b] = [7, 8].map(centerOf);
+        const moves = [{ x: 60, y: 350 }, a, b, { x: 60, y: 350 }];
+        const drag = (count: number) => {
+            fire('pointerdown', moves[0].x, moves[0].y);
+            vi.advanceTimersByTime(210);
+            moves.slice(1, count).forEach(({ x, y }) => fire('pointermove', x, y));
+            fire('pointerup', moves[count - 1].x, moves[count - 1].y);
+            click();
+            const path = game.pendingBall.value?.path;
+            game.undo();
+            return path;
+        };
+        expect(drag(2)).toMatchObject([{ kind: 'rim', cup: 7 }]);
+        expect(drag(3)).toMatchObject([{ kind: 'rim', cup: 8 }]);
+        expect(drag(4)).toMatchObject([{ kind: 'table' }]);
+        // Auf einem Becher angefangen: loest sich genauso
+        hold(a.x, a.y, { x: 60, y: 350 });
+        expect(game.pendingBall.value?.path).toMatchObject([{ kind: 'table' }]);
+        expect(game.actions.value).toHaveLength(0);
     });
 
     it('Ball bleibt kurz an der getippten Stelle liegen und geht auch ohne Animationsende wieder weg', async () => {

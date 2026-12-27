@@ -41,6 +41,24 @@ export const rimContact = (point: Point, cup: number, geometry: RackGeometry, fa
 
 export const tableContact = (point: Point, geometry: RackGeometry): TableContact => ({ kind: 'table', spot: getSpot(point, geometry) });
 
+// ─── Ball mit dem Finger ziehen ───
+// Er rastet am Rand des naechsten stehenden Bechers ein (nie im Becher) und loest sich, wenn der Finger weiterzieht: auf den
+// Tisch oder an den naechsten Becher. Loesen braucht etwas mehr Weg als Einrasten, sonst flackert er an der Grenze.
+const SNAP_REACH = 1.42;        // Ball beruehrt den Becher (in Becherradien)
+const RELEASE_REACH = 1.7;
+const SWITCH_LEAD = .15;        // so viel naeher muss der Nachbarbecher sein
+
+export const dragContact = (point: Point, geometry: RackGeometry, current: BallContact): BallContact => {
+    const distanceTo = (cup: number) => Math.hypot(point.x - geometry.centers[cup].x, point.y - geometry.centers[cup].y) / geometry.radius;
+    const nearest = geometry.standing.reduce<number | null>((best, cup) => best === null || distanceTo(cup) < distanceTo(best) ? cup : best, null);
+    if (nearest === null) return tableContact(point, geometry);
+    if (current.kind === 'rim' && geometry.standing.includes(current.cup)) {
+        const switches = nearest !== current.cup && distanceTo(nearest) < distanceTo(current.cup) - SWITCH_LEAD;
+        if (!switches && distanceTo(current.cup) <= RELEASE_REACH) return rimContact(point, current.cup, geometry, current.angle);
+    }
+    return distanceTo(nearest) <= SNAP_REACH ? rimContact(point, nearest, geometry) : tableContact(point, geometry);
+};
+
 // Bildschirmpunkt einer Stelle in der aktuellen Lage der Becher
 export const contactPoint = (contact: BallContact, geometry: RackGeometry): Point => {
     const { right, front } = getAxes(geometry);

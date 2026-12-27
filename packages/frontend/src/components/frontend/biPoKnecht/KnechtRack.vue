@@ -81,7 +81,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vu
 import KnechtIcon from './KnechtIcon.vue';
 import KnechtBallPath from './KnechtBallPath.vue';
 import Avatar from '@/components/shared/Avatar.vue';
-import { HOLD_MS, addContact, contactPoint, cupAt, rimContact, tableContact, type BallContact } from './knechtBallPath';
+import { HOLD_MS, addContact, contactPoint, cupAt, dragContact, rimContact, tableContact, type BallContact } from './knechtBallPath';
 import type { CupRemoval } from './knechtCupOwners';
 import { getSpot, type RackGeometry } from './knechtEdges';
 import { vibrate } from './knechtHaptics';
@@ -274,7 +274,7 @@ const startHold = () => {
     const field = getGeometry();
     if (!field || !props.isTarget || props.game.pick.value) return;
     geometry.value = field;
-    // Der Becher unter dem Finger beim Aufsetzen gilt, der Ball bleibt an ihm (auch wenn der Finger ihn verlaesst)
+    // Der Becher unter dem Finger beim Aufsetzen gilt, bis der Finger weiterzieht (siehe dragContact)
     const cup = cupAt(press.start, field, CUP_REACH);
     holdContact.value = cup === null ? tableContact(clampToRack(press.at), field) : rimContact(press.at, cup, field);
     vibrate(cup === null ? 'table' : 'edge');
@@ -300,9 +300,10 @@ const onPointerMove = (event: PointerEvent) => {
     press.at = { x: event.clientX, y: event.clientY };
     const contact = holdContact.value;
     if (!contact || !geometry.value) return;
-    holdContact.value = contact.kind === 'rim'
-        ? rimContact(press.at, contact.cup, geometry.value, contact.angle)
-        : tableContact(clampToRack(press.at), geometry.value);
+    const next = dragContact(clampToRack(press.at), geometry.value, contact);
+    // Einrasten und Loesen spuert man
+    if (next.kind !== contact.kind || (next.kind === 'rim' && contact.kind === 'rim' && next.cup !== contact.cup)) vibrate(next.kind === 'rim' ? 'edge' : 'table');
+    holdContact.value = next;
 };
 
 const onPointerUp = (event: PointerEvent) => {
