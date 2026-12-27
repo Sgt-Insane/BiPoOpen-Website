@@ -10,7 +10,7 @@ export type EntrySide = { teamId: string | null; score: number | null; players: 
 // Endstand einer Seite, null = noch nicht vollstaendig
 export const getEntryScore = ({ score, players }: EntrySide, hasPlayerScores: boolean): number | null => {
     if (!hasPlayerScores) return score;
-    return players.some(player => player.score === null) ? null : players.reduce((sum, player) => sum + player.score!, 0);
+    return !players.length || players.some(player => player.score === null) ? null : players.reduce((sum, player) => sum + player.score!, 0);
 };
 
 // datetime-local rechnet in der Zeit des Geraets, ohne Zeitzone

@@ -104,6 +104,14 @@ describe('Turnier verwalten', () => {
         await ok(manage().matchups({ matchupId: final!.id }).put({ team1Id: a, team2Id: c }));
         await play(detail, 'Spiel um Platz 3', 'D', 'C');
         expect(getPairs(await reload(detail), 'Finale')).toEqual([['A', 'C']]);
+
+        // Der Sieger steht erst nach dem Finale in der Liste
+        const getWinner = async () => (await ok(admin.competitions.get())).find(({ id }) => id === detail.competition.id)?.winnerName;
+        expect(await getWinner()).toBeNull();
+        detail = await reload(detail);
+        const { id } = await play(detail, 'Finale', 'A', 'C');
+        expect(await getWinner()).toBe('A');
+        await ok(admin.games({ id }).delete());
         const [semiFinal] = getStage(detail, 'Halbfinale').matchups;
         await expect(ok(manage().matchups({ matchupId: semiFinal!.id }).put({ team1Id: a, team2Id: c }))).rejects.toThrow('409');
     });
@@ -118,7 +126,7 @@ describe('Turnier verwalten', () => {
         expect(getPairs(detail, 'Gruppe A')).toEqual([['A neu', 'B']]);
 
         // Gruppe und Halbfinale wandern zum neuen Spieler mit
-        expect(await db.gamePlayer.count({ where: { player: { name: 'Ersatz' } } })).toBe(2);
+        expect(await db.gamePlayer.count({ where: { player: { name: 'Ersatz' }, game: { deletedAt: null } } })).toBe(2);
         await expect(ok(manage().teams({ teamId: newTeam.id }).put({ name: 'A neu', players: ['A Eins'] }))).rejects.toThrow('409');
 
         // Zurueck zum alten Team: Das neue wird nicht mehr gebraucht

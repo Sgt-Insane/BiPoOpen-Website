@@ -34,15 +34,6 @@
 				<i v-if="isActive(year)" class="pi pi-check tp-check"></i>
 				<i v-else class="pi pi-angle-right tp-chevron" aria-hidden="true"></i>
 			</div>
-
-			<!-- Alle Sieger auf einen Blick -->
-			<div class="tp-row" role="button" tabindex="0" @click="goTo('/Hall-of-Fame')" @keydown.enter="goTo('/Hall-of-Fame')">
-				<div>
-					<div class="tp-year">🏆 Hall of Fame</div>
-					<div class="tp-sub">Alle Sieger und Rekorde</div>
-				</div>
-				<i class="pi pi-angle-right tp-chevron" aria-hidden="true"></i>
-			</div>
 		</div>
 	</BottomSheet>
 </template>

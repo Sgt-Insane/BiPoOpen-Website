@@ -11,6 +11,11 @@ server {
     absolute_redirect off;
     client_max_body_size 10m;
 
+    gzip on;
+    gzip_min_length 1024;
+    gzip_vary on;
+    gzip_types application/json application/javascript text/javascript text/css image/svg+xml;
+
     # Die Ziele stehen in Variablen: nginx startet so auch, wenn ein Dienst gerade fehlt,
     # und findet Container nach einem Neustart unter ihrer neuen Adresse wieder.
     resolver ${DNS_RESOLVER} valid=5s;

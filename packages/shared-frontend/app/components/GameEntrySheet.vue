@@ -2,7 +2,8 @@
 import type { GameUpdate } from '@bipo/shared';
 
 const visible = defineModel<boolean>('visible', { required: true });
-const props = defineProps<{ entry: GameEntry }>();
+// isWaiting: Die Seite laesst oben erst noch etwas auswaehlen, z.B. die Paarung im Pokal
+const props = defineProps<{ entry: GameEntry; isWaiting?: boolean }>();
 const emit = defineEmits<{ saved: [] }>();
 
 const api = useApi();
@@ -27,8 +28,8 @@ const setTeam = (side: 0 | 1, teamId: string | null) => {
     sides.value[side] = { teamId, score: null, players: team?.players.map(({ name }) => ({ name, score: null })) ?? [] };
 };
 
-watch(visible, (isVisible) => {
-    if (!isVisible) return;
+watch([visible, () => props.entry], () => {
+    if (!visible.value) return;
     newId = crypto.randomUUID();
     const { detail, matchup } = props.entry;
     if (game.value) {
@@ -98,7 +99,8 @@ const save = async () => {
             </div>
         </template>
 
-        <form class="GameEntrySheet" @submit.prevent="save">
+        <div v-if="$slots.top" class="ge-top"><slot name="top" /></div>
+        <form v-if="!isWaiting" class="GameEntrySheet" @submit.prevent="save">
             <section v-for="side in ([0, 1] as const)" :key="side" class="ge-side" :class="{ 'ge-side--winner': isWinner(side) }">
                 <header class="ge-side-header">
                     <template v-if="!isOpenGame && !canPickTeams">
@@ -154,6 +156,12 @@ const save = async () => {
 </template>
 
 <style scoped>
+.ge-top{
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 12px;
+}
 .GameEntrySheet{
     --avatar-size: 32px;
     display: flex;

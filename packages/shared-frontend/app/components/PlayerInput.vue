@@ -25,7 +25,8 @@ const isNew = computed(() => !!name.value.trim() && !!players.value.length && !g
             :minLength="1"
             :placeholder="placeholder ?? 'Spieler suchen …'"
             :disabled="disabled"
-            :inputProps="{ autocomplete: 'off', autocapitalize: 'words', 'aria-label': label ?? 'Spieler' }"
+            :inputProps="{ autocomplete: 'off', autocapitalize: 'words' }"
+            :ariaLabel="label ?? 'Spieler'"
             inputClass="bp-input"
             fluid
             @update:modelValue="name = $event ?? ''"

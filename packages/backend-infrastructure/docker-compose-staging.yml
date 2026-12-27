@@ -10,6 +10,8 @@ x-nuxt: &nuxt
   <<: *service
   environment:
     NUXT_API_URL: http://api:3000
+    # Uhrzeiten im gelieferten HTML wie im Browser der Besucher
+    TZ: Europe/Berlin
 
 services:
   proxy:

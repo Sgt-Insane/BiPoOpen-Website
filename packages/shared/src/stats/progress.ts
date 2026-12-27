@@ -1,4 +1,5 @@
-import { FINAL_STAGE_NAME, THIRD_PLACE_STAGE_NAME, type CompetitionDetail } from '../competition';
+import type { CompetitionDetail } from '../competition';
+import { FINAL_STAGE_NAME, THIRD_PLACE_STAGE_NAME } from './stageNames';
 import { getStandings } from './standings';
 import type { Pair, StatGame } from './statGame';
 

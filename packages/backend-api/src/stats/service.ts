@@ -32,6 +32,13 @@ export const getCompetitionStandings = ({ competitions, games }: StatsData, slug
     return getStandings(detail, games);
 };
 
+// Sieger eines Wettbewerbs, sobald das Finale entschieden ist
+export const getWinnerName = ({ competitions, games }: StatsData, competitionId: string) => {
+    const detail = competitions.find(({ competition }) => competition.id === competitionId);
+    const winnerId = detail && getStandings(detail, games).ranking[0];
+    return detail?.teams.find(({ id }) => id === winnerId)?.name ?? null;
+};
+
 const getPlayerCompetitions = ({ competitions, games }: StatsData, playerId: string): PlayerProfile['competitions'] =>
     competitions.flatMap((detail) => {
         const team = detail.teams.find(({ players }) => players.some(({ id }) => id === playerId));

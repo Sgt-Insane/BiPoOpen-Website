@@ -25,10 +25,6 @@ export const competitionTypeSchema = z.enum(['tournament', 'league', 'cup']);
 export type CompetitionType = z.infer<typeof competitionTypeSchema>;
 export const stageTypeSchema = z.enum(['group', 'ko', 'season', 'final_four', 'cup_round']);
 
-// An diesen Namen erkennt die Auswertung, welche Runde ueber die ersten Plaetze entscheidet
-export const FINAL_STAGE_NAME = 'Finale';
-export const THIRD_PLACE_STAGE_NAME = 'Spiel um Platz 3';
-
 const teamSchema = z.object({
     id: z.uuid(),
     name: z.string(),
@@ -69,6 +65,9 @@ export const competitionSchema = z.discriminatedUnion('type', [
     competitionFields.extend({ type: z.literal('league'), settings: leagueSettingsSchema }),
     competitionFields.extend({ type: z.literal('cup'), settings: cupSettingsSchema }),
 ]);
+
+// winnerName: leer, solange das Finale nicht entschieden ist
+export const competitionListSchema = z.array(competitionSchema.and(z.object({ winnerName: z.string().nullable() })));
 
 export const competitionDetailSchema = z.object({
     competition: competitionSchema,

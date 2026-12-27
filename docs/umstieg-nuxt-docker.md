@@ -172,6 +172,9 @@ Die alte Seite läuft auf Vercel weiter, bis Schritt 9 abgeschlossen ist.
    - Fertig: Spiele suchen, eintragen, bearbeiten, übertragen, löschen und wiederherstellen, Wettbewerbe mit Teams, Logos, Auslosung und Pokalrunden, Spieler umbenennen, zusammenführen und Bilder.
    - Noch nicht dabei: Ort eines Spiels ändern (er bleibt beim Bearbeiten erhalten).
 6. **`backend-web`:** Seiten umziehen, Server-Rendering, Link-Vorschauen. Damit ist auch #91 erledigt.
+   - Steht: Kopf, Navigation und Fuß, Spielersuche, Turnierauswahl, Eintragen (offen, Liga, Cup), Weltrangliste, Ergebnisse, Regeln, Impressum. Titel und Vorschautext kommen je Seite vom Server (`usePageMeta`).
+   - Offen: Startseite, Liga und Cup, Turniere, Spielerprofil, Vergleich, Karte, Shots, Nackte Meilen, Neuigkeiten, Wrapped, gezeichnete Vorschaubilder (#91), Elo-Vorschau und Ort beim Eintragen, Winter-Design, Installation als App.
+   - Die Hall of Fame ist komplett entfernt und kommt mit #89 neu.
 7. **`backend-knecht`:** Knecht, Lobby, Aufnahme.
 8. **Staging:** Server, CI, HTTPS, Backup samt Wiederherstellung testen, ein paar Tage mit echten Handys spielen.
 9. **Umstellung:** Schreibsperre auf der alten Seite, letzter Import, Prüfbericht, DNS umstellen. Der Weg zurück bleibt offen: Die alte Seite bleibt stehen.

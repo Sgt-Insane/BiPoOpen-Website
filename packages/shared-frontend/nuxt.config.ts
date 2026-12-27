@@ -17,6 +17,10 @@ export default defineNuxtConfig({
         },
     },
     css: ['primeicons/primeicons.css', fileURLToPath(new URL('./app/assets/base.css', import.meta.url))],
+    // Sonst gibt es PrimeVue auf dem Server doppelt, und useToast findet den Dienst der anderen Fassung nicht
+    build: { transpile: ['primevue', /@prime(vue|uix)/] },
+    // Mit pnpm schreibt Nitro sonst einen Pfad zu Zod, den es im Container nicht gibt
+    nitro: { externals: { inline: ['zod'] } },
     runtimeConfig: {
         // Beim Server-Rendering spricht Nuxt direkt mit dem API-Container (NUXT_API_URL), der Browser geht ueber den Proxy
         apiUrl: 'http://localhost:8080',

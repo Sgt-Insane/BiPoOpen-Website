@@ -68,15 +68,6 @@ const routes = [
 		}
 	},
 
-	{
-		path: '/Hall-of-Fame',
-		name: 'Hall Of Fame',
-		component: () => import('@/components/frontend/_HallOfFame.vue'),
-		meta: {
-			title: 'Weck BiPo Open - Hall of Fame',
-			description: 'Hall of Fame'
-		}
-	},
 
 		{
 		path: '/Knecht',
@@ -384,15 +375,6 @@ const routes = [
 		}
 	},
 
-	{
-		path: '/Hall-of-Fame-SCW',
-		name: 'Hall Of Fame SCW',
-		component: () => import('@/components/frontend/_HallOfFameSCW.vue'),
-		meta: {
-			title: 'Weck BiPo Open - Hall of Fame SCW',
-			description: 'Hall of Fame SCW'
-		}
-	}
 
 ];
 

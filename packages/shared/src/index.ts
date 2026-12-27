@@ -6,6 +6,7 @@ export * from './gameEvent';
 export * from './health';
 export * from './location';
 export * from './media';
+export * from './mediaFile';
 export * from './names';
 export * from './permissions';
 export * from './player';

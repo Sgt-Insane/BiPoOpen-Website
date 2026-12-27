@@ -9,13 +9,11 @@ const DESCRIPTION = 'Professionelles Bierpong Turnier seit 2020';
 const PATH_TITLES: Record<string, string> = {
   'Regeln': 'Regeln',
   'Offene-Spiele': 'Offene Spiele',
-  'Hall-of-Fame': 'Hall of Fame',
   'BiPo-Knecht': 'BiPo Knecht',
   'Knecht': 'BiPo Knecht',
   'BiPo-League': 'BiPo League',
   'League': 'BiPo League',
   'Impressum': 'Impressum',
-  'Hall-of-Fame-SCW': 'Hall of Fame SCW',
 };
 
 function getPageTitle(path: string): string {

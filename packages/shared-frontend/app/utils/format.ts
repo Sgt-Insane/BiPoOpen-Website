@@ -11,6 +11,15 @@ export const formatGameTime = (date: Date, now = new Date()) => {
     return `${day}, ${formatClock(date)}`;
 };
 
+const WEEKDAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+export const formatWeekday = (date: Date) => WEEKDAYS[date.getDay()]!;
+// "Fr, 31.10." bzw. "Fr, 31.10.2025"
+export const formatDay = (date: Date) =>
+    `${formatWeekday(date).slice(0, 2)}, ${date.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })}`;
+
+// Veraenderung des Ratings: "+12", "−8", "±0"
+export const formatDelta = (delta: number) => (delta > 0 ? `+${delta}` : delta < 0 ? `−${-delta}` : '±0');
+
 // 6.5 -> "6,5"
 export const formatScore = (score: number) => score.toLocaleString('de-DE');
 

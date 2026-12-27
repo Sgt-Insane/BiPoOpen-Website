@@ -105,6 +105,11 @@ describe('Anmeldung', () => {
 });
 
 describe('Lesen', () => {
+    it('laesst Turniere auf Wunsch weg', async () => {
+        const total = async (query: object) => (await guest.games.get({ query: { limit: 1, ...query } })).data!.total;
+        expect(await total({ withoutTournaments: true })).toBe(await total({}) - await total({ kind: 'tournament' }));
+    });
+
     it('filtert nach Art und Spieler', async () => {
         const count = async (query: GameQuery) => (await guest.games.get({ query })).data?.total;
         expect(await count({ kind: 'league' })).toBe(1);

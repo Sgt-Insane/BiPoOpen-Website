@@ -1,3 +1,8 @@
 <template>
-    <ServiceStatus title="Weck BiPo Open" />
+    <NuxtLoadingIndicator color="var(--main-color)" />
+    <NuxtLayout>
+        <NuxtPage />
+    </NuxtLayout>
+    <AppToast />
+    <AppConfirm />
 </template>

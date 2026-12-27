@@ -1,12 +1,12 @@
 import {
-    competitionCreateSchema, competitionDetailSchema, competitionSchema, competitionUpdateSchema, cupRoundInputSchema, groupsInputSchema, matchupInputSchema, standingsSchema, teamInputSchema,
+    competitionCreateSchema, competitionDetailSchema, competitionListSchema, competitionUpdateSchema, cupRoundInputSchema, groupsInputSchema, matchupInputSchema, standingsSchema, teamInputSchema,
 } from '@bipo/shared';
 import type { Db } from '@bipo/shared-db';
 import { Elysia } from 'elysia';
 import { z } from 'zod';
 import { authPlugin } from '../auth/plugin';
 import type { Media } from '../media/store';
-import { getCompetitionStandings } from '../stats/service';
+import { getCompetitionStandings, getWinnerName } from '../stats/service';
 import type { Stats } from '../stats/store';
 import { getCompetition, listCompetitions } from './service';
 import { addCupRound, addTeam, createCompetition, deleteCompetition, removeCupRound, removeTeam, setGroups, setMatchup, updateCompetition, updateTeam } from './write';
@@ -23,7 +23,10 @@ export const competitionRoutes = (db: Db, stats: Stats, media: Media) => {
     const manage = { permission: 'competition.manage', response: competitionDetailSchema } as const;
     return new Elysia()
         .use(authPlugin(db))
-        .get('/competitions', () => listCompetitions(db), { response: z.array(competitionSchema) })
+        .get('/competitions', async () => {
+            const [competitions, data] = await Promise.all([listCompetitions(db), stats.get()]);
+            return competitions.map(competition => ({ ...competition, winnerName: getWinnerName(data, competition.id) }));
+        }, { response: competitionListSchema })
         .get('/competitions/:slug', ({ params }) => getCompetition(db, params.slug), { response: competitionDetailSchema })
         .get('/competitions/:slug/standings', async ({ params }) => getCompetitionStandings(await stats.get(), params.slug), { response: standingsSchema })
         .group('/manage/competitions', group => group

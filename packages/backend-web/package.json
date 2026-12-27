@@ -6,15 +6,19 @@
     "scripts": {
         "build": "nuxt build",
         "dev": "nuxt dev --host 0.0.0.0 --port 3001",
-        "typecheck": "nuxt typecheck"
+        "typecheck": "nuxt typecheck",
+        "test": "vitest run"
     },
     "dependencies": {
+        "@bipo/shared": "workspace:*",
         "@bipo/shared-frontend": "workspace:*",
         "nuxt": "catalog:",
+        "primevue": "^4.5.4",
         "vue": "catalog:"
     },
     "devDependencies": {
         "typescript": "catalog:",
-        "vue-tsc": "catalog:"
+        "vue-tsc": "catalog:",
+        "vitest": "^5.1.2"
     }
 }
