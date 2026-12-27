@@ -1325,6 +1325,7 @@ onUnmounted(() => {
     width: 32px;
     height: 26px;
 }
+.kn-menu-list .kn-menu-button > .kn-live-dot{ flex: none; margin: 0 9px; }
 /* Sonderaktion: grosse Knoepfe mit kurzer Erklaerung darunter */
 .kn-special-button{
     min-height: 60px;
