@@ -7,6 +7,7 @@
                 <KnechtPlayers :game="field" :teamIndex="teamIndex" :compact="isTarget(teamIndex)" readonly />
                 <div class="lf-rack">
                     <KnechtRack :game="field" :teamIndex="teamIndex" :direction="teamIndex === 0 ? 'left' : 'right'" :isTarget="isTarget(teamIndex)" :owners="owners.racks[teamIndex]" showDrinkers readonly />
+                    <span v-if="formations[teamIndex]" class="lf-formation">{{ formations[teamIndex]!.name }}</span>
                 </div>
             </div>
         </template>
@@ -14,6 +15,7 @@
             <KnechtPlayers :game="field" :teamIndex="1" :compact="isTarget(1)" readonly />
             <div v-for="teamIndex in [1, 0]" :key="teamIndex" class="lf-rack" :class="{ 'lf-rack--target': isTarget(teamIndex) }">
                 <KnechtRack :game="field" :teamIndex="teamIndex" :direction="teamIndex === 1 ? 'up' : 'down'" :isTarget="isTarget(teamIndex)" :owners="owners.racks[teamIndex]" showDrinkers readonly />
+                <span v-if="formations[teamIndex]" class="lf-formation">{{ formations[teamIndex]!.name }}</span>
             </div>
             <KnechtPlayers :game="field" :teamIndex="0" :compact="isTarget(0)" readonly />
         </template>
@@ -30,6 +32,7 @@ import { animationMode } from '@/components/frontend/biPoKnecht/knechtAnimations
 import { getCupOwners } from '@/components/frontend/biPoKnecht/knechtCupOwners';
 import type { LiveGame } from '@/components/frontend/biPoKnecht/knechtLive';
 import { useBiPoKnecht } from '@/components/frontend/biPoKnecht/useBiPoKnecht';
+import { getRackFormation } from './liveView';
 
 const props = defineProps<{ game: LiveGame }>();
 // Der neue Stand passt nicht zum angezeigten Spiel: Feld neu aufbauen
@@ -40,6 +43,8 @@ const field = useBiPoKnecht(props.game.match, props.game.startTeamIndex, props.g
 watch(() => props.game.actions, (actions) => { if (field.syncActions(actions, true)) emit('reset'); });
 
 const owners = computed(() => getCupOwners(field.state.value));
+// Name bleibt stehen, solange die Becher so stehen
+const formations = computed(() => [0, 1].map(teamIndex => getRackFormation(field.state.value, teamIndex)));
 const isTarget = (teamIndex: number) => field.state.value.status === 'playing' && field.state.value.activeTeamIndex !== teamIndex;
 
 animationMode.value = 'player';
@@ -67,7 +72,24 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWideChange));
     flex-direction: row;
     height: 340px;
 }
+/* Name der Formation in der Ecke neben den Bechern */
+.lf-formation{
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    z-index: 2;
+    max-width: calc(100% - 16px);
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--bp-surface);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .18);
+    color: var(--bp-text-strong);
+    font-size: 12px;
+    font-weight: 700;
+    pointer-events: none;
+}
 .lf-rack{
+    position: relative;
     flex: 2 1 0;
     min-width: 0;
     min-height: 0;
