@@ -4,7 +4,7 @@ import { getCountdown, getHomeSlides } from '../app/utils/home';
 import { NEXT_TOURNAMENT } from '../app/utils/links';
 
 const team = (name: string, place: number) => ({ name, logoId: null, place, wins: 3, losses: 1, difference: 4 });
-const empty: Highlights = { leagues: [], cup: null, month: null, tournament: null };
+const empty: Highlights = { leagues: [], cup: null, month: null, tournament: null, miles: null };
 const cup: NonNullable<Highlights['cup']> = { season: '2026-27', round: '2. Runde', bestOf: 1, decided: 1, total: 8, winnerName: null, lastGame: null };
 const later = NEXT_TOURNAMENT.startsAt;
 const getTitles = (highlights: Partial<Highlights>) => getHomeSlides({ ...empty, ...highlights }, later).map(({ title }) => title);
@@ -29,6 +29,11 @@ describe('Kacheln der Startseite', () => {
         const podium = [{ name: 'A', players: ['Anna', 'Ben'] }, { name: 'B', players: [] }];
         expect(getHomeSlides({ ...empty, tournament: { name: 'Weck BiPo Open 2026', slug: 'weck-bipo-open-2026', podium } }, later))
             .toMatchObject([{ kicker: 'BiPo Open 2026', title: 'A holt den Titel', subtitle: 'Anna & Ben', others: ['B'], link: { to: '/2026/Fotos' } }]);
+    });
+    it('zeigt den Stand der nackten Meilen', () => {
+        const miles = { open: 1, done: 2, top: null, lastRun: null };
+        expect(getTitles({ miles })).toEqual(['1 Meile noch offen']);
+        expect(getTitles({ miles: { ...miles, open: 0 } })).toEqual(['Alle Meilen gelaufen']);
     });
     it('zaehlt herunter', () => {
         expect(getCountdown((((2 * 24 + 3) * 60 + 4) * 60 + 5) * 1000).map(({ value }) => value)).toEqual([2, 3, 4, 5]);

@@ -1,0 +1,13 @@
+{
+    "games": [
+        { "gameId": "68aa17a002608bee9cc83c3a", "completedAt": "2025-08-23" },
+        { "gameId": "6a19c18adb067206212a65d0", "completedAt": "2026-05-29" },
+        { "gameId": "6779b105c8962cfa56f74847", "completedAt": "2026-05-29" },
+        { "gameId": "694721edb49c327da2268200", "completedAt": "2026-05-29" },
+        { "gameId": "6a7f86a880132170ad914a3a", "completedAt": "2026-08-14" }
+    ],
+    "withoutGame": [
+        { "name": "Simon Weck", "completedAt": "2026-05-31" },
+        { "name": "Simon Weck", "completedAt": "2026-05-21" }
+    ]
+}

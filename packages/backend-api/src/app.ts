@@ -8,6 +8,7 @@ import { ApiError } from './errors';
 import { gameRoutes } from './games/routes';
 import { mediaRoutes } from './media/routes';
 import { createMedia } from './media/store';
+import { mileRoutes } from './miles/routes';
 import { placeRoutes } from './places/routes';
 import { playerRoutes } from './players/routes';
 import { shotRoutes } from './shots/routes';
@@ -38,6 +39,7 @@ export const createApp = ({ db, mediaFolder, stats = createStats(db) }: { db: Db
         .use(statsRoutes(stats))
         .use(competitionRoutes(db, stats, media))
         .use(gameRoutes(db, stats))
+        .use(mileRoutes(db, stats))
         .use(placeRoutes(db, stats))
         .use(shotRoutes(db, stats))
         .use(mediaRoutes(db, stats, media));

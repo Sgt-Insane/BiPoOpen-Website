@@ -17,6 +17,9 @@ export const formatWeekday = (date: Date) => WEEKDAYS[date.getDay()]!;
 export const formatDay = (date: Date) =>
     `${formatWeekday(date).slice(0, 2)}, ${date.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })}`;
 
+// "24.12.26", immer nach deutscher Zeit
+export const formatShortDate = (date: Date) => date.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit', timeZone: 'Europe/Berlin' });
+
 // Veraenderung des Ratings: "+12", "−8", "±0"
 export const formatDelta = (delta: number) => (delta > 0 ? `+${delta}` : delta < 0 ? `−${-delta}` : '±0');
 

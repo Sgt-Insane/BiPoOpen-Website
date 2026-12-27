@@ -1,4 +1,5 @@
 import { getStandings, getWinner, type CompetitionDetail, type Highlights, type StatGame } from '@bipo/shared';
+import { getMilesHighlight } from './miles';
 import { getPlayer } from './service';
 import type { StatsData } from './store';
 
@@ -94,5 +95,6 @@ export const getHighlights = (data: StatsData, now: Date): Highlights => {
         cup: getCup(current.find(({ competition }) => competition.type === 'cup'), games),
         month: getMonth(data, now),
         tournament: getTournament(competitions, games),
+        miles: getMilesHighlight(data),
     };
 };

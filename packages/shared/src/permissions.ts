@@ -6,6 +6,7 @@ export const permissionSchema = z.enum([
     'game.edit',
     'game.delete',          // ausblenden, wiederherstellen und ausgeblendete Spiele sehen
     'shot.write',           // Shots eintragen und abhaken
+    'mile.write',           // gelaufene nackte Meilen eintragen
     'player.image',         // Profilbilder aendern
     'player.manage',        // Spieler umbenennen und zusammenfuehren
     'competition.manage',   // Turniere, Ligen und Pokale verwalten, Turnierergebnisse eintragen

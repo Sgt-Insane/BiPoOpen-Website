@@ -55,6 +55,7 @@ export const listGames = async (db: Db, stats: Stats, { limit = 50, offset = 0, 
     if (query.competitionId) conditions.push(Prisma.sql`c.id = ${query.competitionId}::uuid`);
     if (query.playerId) conditions.push(Prisma.sql`EXISTS (SELECT 1 FROM game_players p WHERE p.game_id = g.id AND p.player_id = ${query.playerId}::uuid)`);
     if (query.locationId) conditions.push(Prisma.sql`COALESCE(g.location_id, c.location_id) = ${query.locationId}::uuid`);
+    if (query.ids) conditions.push(query.ids.length ? Prisma.sql`g.id IN (${Prisma.join(query.ids.map(id => Prisma.sql`${id}::uuid`))})` : Prisma.sql`false`);
     if (query.search) {
         const pattern = `%${query.search.replace(/[\\%_]/g, '\\$&')}%`;
         conditions.push(Prisma.sql`(EXISTS (SELECT 1 FROM game_players gp JOIN players p ON p.id = gp.player_id WHERE gp.game_id = g.id AND p.name ILIKE ${pattern})

@@ -173,5 +173,11 @@ export const highlightsSchema = z.object({
         top: z.array(z.object({ player: playerSchema, games: z.number(), wins: z.number() })),
     }).nullable(),
     tournament: z.object({ name: z.string(), slug: z.string(), podium: z.array(z.object({ name: z.string(), players: z.array(z.string()) })) }).nullable(),
+    miles: z.object({                       // nackte Meilen
+        open: z.number(),
+        done: z.number(),
+        top: z.object({ player: playerSchema, count: z.number() }).nullable(),
+        lastRun: z.object({ player: playerSchema, completedAt: z.date() }).nullable(),
+    }).nullable(),
 });
 export type Highlights = z.infer<typeof highlightsSchema>;

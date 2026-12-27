@@ -9,6 +9,7 @@ const LINKS = [
     { to: '/wettbewerbe', label: 'Wettbewerbe', icon: 'pi-trophy' },
     { to: '/spieler', label: 'Spieler', icon: 'pi-users' },
     { to: '/orte', label: 'Orte', icon: 'pi-map-marker' },
+    { to: '/meilen', label: 'Meilen', icon: 'pi-flag' },
 ];
 const route = useRoute();
 const isActive = (to: string) => (to === '/' ? route.path === '/' : route.path.startsWith(to));

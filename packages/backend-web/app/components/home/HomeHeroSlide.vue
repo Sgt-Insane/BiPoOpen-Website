@@ -35,6 +35,18 @@ defineProps<{ slide: HomeSlide }>();
                 </NuxtLink>
             </div>
         </div>
+        <div v-else-if="slide.kind === 'miles'" class="body">
+            <div class="progress miles-progress"><div :style="{ width: `${slide.miles.done / (slide.miles.done + slide.miles.open) * 100}%` }" /></div>
+            <p class="subtitle miles-text">{{ slide.miles.done }} von {{ slide.miles.done + slide.miles.open }} gelaufen</p>
+            <div class="miles">
+                <NuxtLink v-if="slide.miles.top" :to="getPlayerPath(slide.miles.top.player)" class="box mile" draggable="false">
+                    <span class="label">Größte Schuld</span><b v-fit-text>{{ slide.miles.top.player.name }}</b><span>{{ formatCount(slide.miles.top.count, 'Meile', 'Meilen') }} offen</span>
+                </NuxtLink>
+                <NuxtLink v-if="slide.miles.lastRun" :to="getPlayerPath(slide.miles.lastRun.player)" class="box mile" draggable="false">
+                    <span class="label">Zuletzt gelaufen</span><b v-fit-text>{{ slide.miles.lastRun.player.name }}</b><span>am {{ formatShortDate(slide.miles.lastRun.completedAt) }}</span>
+                </NuxtLink>
+            </div>
+        </div>
         <div v-else-if="slide.kind === 'tournament' && slide.others.length" class="others">
             <span v-for="(name, index) in slide.others" :key="name" class="box"><b>{{ index + 2 }}.</b> {{ name }}</span>
         </div>
@@ -182,6 +194,37 @@ defineProps<{ slide: HomeSlide }>();
 .games{
     color: rgba(255, 255, 255, .75);
     font-size: 11px;
+}
+.miles-progress{
+    margin-bottom: 0;
+}
+.miles-text{
+    margin-bottom: 12px;
+    font-size: 13px;
+}
+.miles{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+.mile{
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 10px 12px;
+    color: white;
+    font-size: 13px;
+    line-height: 1.35;
+    text-decoration: none;
+    transition: background .2s;
+}
+.mile:hover{
+    background: rgba(255, 255, 255, .22);
+}
+.mile b{
+    overflow: hidden;
+    font-size: 15px;
+    white-space: nowrap;
 }
 .others{
     display: flex;

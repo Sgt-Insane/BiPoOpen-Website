@@ -1,3 +1,4 @@
+import { getMileDebtors } from '../mile';
 import { addToPlaceTally, getPlaceRanking, type PlaceTally } from './placeStats';
 import { getSideFormations, getThrowStats, type GameEvents } from './throwStats';
 import { getWinner, type StatGame } from './statGame';
@@ -78,8 +79,8 @@ const createTracker = () => {
         const isSize = (size: number) => game.sides.every(({ players }) => players.length === size);
         if (game.hasPlayerHits && isSize(1)) raise('most-hits-1v1', hits);
         if (game.hasPlayerHits && isSize(2)) raise('most-hits-2v2', hits);
-        // Gegner ohne Treffer schulden eine nackte Meile, ausser im Turnier. Im Doppel zaehlt sie fuer beide Sieger
-        if (game.kind !== 'tournament') values['miles-caused'].value += others.filter(player => player.id && !player.hits).length;
+        // Im Doppel zaehlt sie fuer beide Sieger
+        values['miles-caused'].value += getMileDebtors(game.kind, others).length;
 
         const stats = throwsInGame?.[side]![position];
         if (!stats) return;

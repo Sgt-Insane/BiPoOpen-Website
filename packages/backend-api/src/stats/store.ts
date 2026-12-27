@@ -75,7 +75,8 @@ const getGameElo = (games: StatGame[], elo: Map<string, EloEntry>) => {
 };
 
 const load = async (db: Db) => {
-    const [games, events, players, competitions, aliases, locations] = await Promise.all([loadGames(db), loadEvents(db), listPlayers(db), listCompetitionDetails(db), db.playerAlias.findMany(), db.location.findMany()]);
+    const [games, events, players, competitions, aliases, locations, mileRuns] = await Promise.all([loadGames(db), loadEvents(db), listPlayers(db), listCompetitionDetails(db), db.playerAlias.findMany(), db.location.findMany(),
+        db.mileRun.findMany({ orderBy: [{ completedAt: 'desc' }, { id: 'desc' }] })]);
     const playerElo = computeElo(games, 'players');
     const gameCounts = new Map<string, number>();
     for (const { isRanked, sides } of games)
@@ -89,6 +90,7 @@ const load = async (db: Db) => {
         aliases: new Map(aliases.map(({ key, playerId }) => [toSlug(key), playerId])),
         competitions,
         locations,
+        mileRuns,
         playerElo,
         teamElo: computeElo(games, 'teams'),
         gameElo: getGameElo(games, playerElo),

@@ -27,6 +27,7 @@ model Player {
   pushFollows PushFollow[]
   user        User?
   aliases     PlayerAlias[]
+  mileRuns    MileRun[]
 
   @@map("players")
 }
@@ -231,6 +232,7 @@ model Game {
   players   GamePlayer[]
   events    GameEvent[]
   recording GameRecording?
+  mileRuns  MileRun[]
 
   @@index([playedAt(sort: Desc)])
   @@index([stageId])
@@ -311,6 +313,20 @@ model Location {
   competitions Competition[]
 
   @@map("locations")
+}
+
+// Gelaufene nackte Meilen. Offene stehen nirgends: Sie ergeben sich aus den Spielen ohne Treffer
+model MileRun {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  playerId    String   @map("player_id") @db.Uuid
+  gameId      String?  @map("game_id") @db.Uuid
+  completedAt DateTime @map("completed_at") @db.Date
+
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  game   Game?  @relation(fields: [gameId], references: [id], onDelete: SetNull)
+
+  @@unique([playerId, gameId])
+  @@map("mile_runs")
 }
 
 // Offener Shot aus dem Knecht

@@ -9,6 +9,7 @@ export type HomeSlide = { key: string; kicker: string; title: string; subtitle?:
     | { kind: 'cup'; cup: NonNullable<Highlights['cup']> }
     | { kind: 'month'; players: NonNullable<Highlights['month']>['top'] }
     | { kind: 'tournament'; others: string[] }
+    | { kind: 'miles'; miles: NonNullable<Highlights['miles']> }
 );
 
 const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
@@ -21,7 +22,7 @@ const getCupSlideTitle = ({ winnerName, decided, total, bestOf }: NonNullable<Hi
     winnerName ? `${winnerName} holt den Cup` : `${decided} von ${total} ${bestOf === 1 ? 'Spielen gespielt' : 'Duellen entschieden'}`;
 
 // Die grossen Kacheln oben auf der Startseite. Jede erscheint nur, wenn es etwas zu zeigen gibt
-export const getHomeSlides = ({ leagues, cup, month, tournament }: Highlights, now: number): HomeSlide[] => [
+export const getHomeSlides = ({ leagues, cup, month, tournament, miles }: Highlights, now: number): HomeSlide[] => [
     ...now < NEXT_TOURNAMENT.startsAt ? [{
         kind: 'countdown' as const, key: 'countdown', kicker: `BiPo Open ${NEXT_TOURNAMENT.year}`, title: 'Countdown läuft', startsAt: NEXT_TOURNAMENT.startsAt,
         subtitle: `${new Date(NEXT_TOURNAMENT.startsAt).toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' })} · 14:00 Uhr`,
@@ -41,6 +42,11 @@ export const getHomeSlides = ({ leagues, cup, month, tournament }: Highlights, n
         kind: 'tournament' as const, key: 'tournament', kicker: tournament.name.replace(/^Weck /, ''), title: `${tournament.podium[0].name} holt den Titel`,
         subtitle: tournament.podium[0].players.join(' & '), others: tournament.podium.slice(1).map(({ name }) => name),
         link: hasPhotos(tournament.slug) ? { to: `${getTournamentPath(tournament.slug)}/Fotos`, label: 'Fotos ansehen' } : { to: getTournamentPath(tournament.slug), label: 'Zum Turnier' },
+    }] : [],
+    ...miles ? [{
+        kind: 'miles' as const, key: 'miles', kicker: 'Nackte Meilen', miles,
+        title: miles.open ? `${miles.open} ${miles.open === 1 ? 'Meile' : 'Meilen'} noch offen` : 'Alle Meilen gelaufen',
+        link: { to: '/Nackte-Meilen', label: 'Wer schuldet was?' },
     }] : [],
 ];
 

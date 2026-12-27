@@ -1,0 +1,41 @@
+/* Seiten "Nackte Meilen" und "Offene Shots" */
+.debts{
+    max-width: 720px;
+    margin: 0 auto;
+    padding-top: 8px;
+}
+.hint{
+    margin: 12px 0 0;
+    color: var(--bp-text-muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+.hint a{
+    color: var(--bp-text-strong);
+    font-weight: 700;
+    text-decoration: none;
+}
+.hint .pi{
+    font-size: 11px;
+}
+section{
+    margin-top: 24px;
+}
+.done{
+    padding: 0 12px;
+}
+.done :deep(.group + .group){
+    border-top: 1px solid var(--bp-border);
+}
+.bp-section-head button{
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: var(--main-color);
+    font-size: 13px;
+    font-weight: 700;
+}
+.bp-section-head .pi{
+    margin-left: 2px;
+    font-size: 11px;
+}

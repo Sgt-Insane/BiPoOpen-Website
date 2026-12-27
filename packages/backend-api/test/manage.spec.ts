@@ -347,3 +347,29 @@ describe('Orte verwalten', () => {
         expect((await db.game.findUniqueOrThrow({ where: { id: game.id } })).locationId).toBeNull();
     });
 });
+
+describe('Nackte Meilen', () => {
+    it('ergeben sich aus Spielen ohne Treffer und werden als gelaufen eingetragen', async () => {
+        const create = (score: number) => ok(guest.games.post({ playedAt: new Date(), cupColors: [], sides: [{ score: 10, players: [{ name: 'Meilen Sieger', score: 10 }] }, { score, players: [{ name: 'Meilen Läufer', score }] }] }));
+        const [first, second] = [await create(0), await create(0)];
+        await create(1);
+        const getOpen = async () => (await ok(guest.miles.get())).open.find(({ player }) => player.name === 'Meilen Läufer');
+        const { player, gameIds } = (await getOpen())!;
+        expect(gameIds).toEqual([second.id, first.id]);
+        expect((await ok(guest.games.get({ query: { ids: gameIds } }))).games.map(({ id }) => id).sort()).toEqual([...gameIds].sort());
+        expect((await ok(guest.games.get({ query: { ids: [first.id] } }))).total).toBe(1);
+
+        const run = { playerId: player.id, gameId: first.id, completedAt: '2026-12-24' };
+        expect((await guest.manage.miles.post(run)).status).toBe(401);
+        await expect(ok(admin.manage.miles.post({ ...run, completedAt: '2999-01-01' }))).rejects.toThrow('400');
+        const { runs } = await ok(admin.manage.miles.post(run));
+        expect(runs[0]).toMatchObject({ player: { name: 'Meilen Läufer' }, gameId: first.id, completedAt: new Date('2026-12-24') });
+        await expect(ok(admin.manage.miles.post(run))).rejects.toThrow('409');
+        expect((await getOpen())!.gameIds).toEqual([second.id]);
+        await ok(guest.shots.post({ shots: [{ name: 'Meilen Läufer' }], isDrunk: false }));
+        expect(await ok(guest.players({ slug: player.slug }).debts.get())).toEqual({ miles: 1, shots: 1 });
+        expect((await ok(guest.highlights.get())).miles).toMatchObject({ done: 1, lastRun: { player: { name: 'Meilen Läufer' } } });
+        await ok(admin.manage.miles({ id: runs[0]!.id }).delete());
+        expect((await getOpen())!.gameIds).toHaveLength(2);
+    });
+});

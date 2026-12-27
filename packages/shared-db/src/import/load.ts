@@ -18,4 +18,5 @@ export const load = (db: Db, rows: Rows) => db.$transaction(async (tx) => {
     await tx.gamePlayer.createMany({ data: rows.gamePlayers });
     await tx.gameEvent.createMany({ data: rows.gameEvents });
     await tx.shot.createMany({ data: rows.shots });
+    await tx.mileRun.createMany({ data: rows.mileRuns });
 }, { timeout: 120_000, maxWait: 10_000 });

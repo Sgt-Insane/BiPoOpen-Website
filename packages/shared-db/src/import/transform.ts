@@ -5,6 +5,7 @@ import {
 import type { Prisma, StageType } from '../generated/client';
 import fixedPlacesJson from './fixed-places.json';
 import seasons from './league-seasons.json';
+import mileRunsJson from './mile-runs.json';
 import type { LegacyData, LegacyGame, LegacyLocation, LegacySide, LegacyTournament, LegacyTournamentMatch } from './legacy';
 import { stableId } from './stableId';
 
@@ -45,6 +46,7 @@ export type Rows = {
     gamePlayers: Prisma.GamePlayerCreateManyInput[];
     gameEvents: Prisma.GameEventCreateManyInput[];
     shots: Prisma.ShotCreateManyInput[];
+    mileRuns: Prisma.MileRunCreateManyInput[];
 };
 
 export const getTeamId = (name: string, players: string[]) => stableId('team', normalize(name), ...players.map(getPlayerKey).sort());
@@ -74,7 +76,7 @@ export const getEvents = (game: LegacyGame): GameEvent[] => {
 export const transform = (data: LegacyData): Rows => {
     const rows: Rows = {
         players: [], teams: [], teamMembers: [], competitions: [], competitionTeams: [], stages: [], stageTeams: [],
-        matchups: [], locations: [], games: [], gameSides: [], gamePlayers: [], gameEvents: [], shots: [],
+        matchups: [], locations: [], games: [], gameSides: [], gamePlayers: [], gameEvents: [], shots: [], mileRuns: [],
     };
     const tournaments = data.tournaments.filter(tournament => !SKIPPED_TOURNAMENTS.includes(tournament.name));
 
@@ -376,6 +378,15 @@ export const transform = (data: LegacyData): Rows => {
         createdAt: new Date(shot.createdAt),
         drunkAt: toDate(shot.drunkAt),
     }));
+
+    // ─── Gelaufene nackte Meilen: standen im Code der alten Seite ───
+    for (const { gameId: legacyId, completedAt } of mileRunsJson.games) {
+        const gameId = stableId('game', legacyId);
+        for (const { playerId, score } of rows.gamePlayers.filter(player => player.gameId === gameId))
+            if (playerId && !score) rows.mileRuns.push({ id: stableId('mile', gameId, playerId), playerId, gameId, completedAt: new Date(completedAt) });
+    }
+    for (const { name, completedAt } of mileRunsJson.withoutGame)
+        rows.mileRuns.push({ id: stableId('mile', name, completedAt), playerId: getPlayer(name), completedAt: new Date(completedAt) });
 
     return rows;
 };
