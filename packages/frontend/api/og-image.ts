@@ -44,6 +44,9 @@ type TournamentData = {
   koPhase?: { matches?: TournamentMatch[][] };
   settings?: { trackPlayerShots?: boolean };
 };
+// Halbe Treffer mit Komma: "1,5"
+const formatHits = (hits: number) => String(hits).replace('.', ',');
+
 type ModeStats = { matches: number; wins: number; losses: number; winrate: number; totalHits: number; averageHits: number };
 
 function computeGameStats(games: GameMatch[], playerName: string): { matches: number; wins: number; hits: number } {
@@ -198,8 +201,8 @@ function statCard(label: string, stats: ModeStats) {
           props: {
             style: { display: 'flex', gap: 12, fontSize: 22, fontWeight: 600, color: '#FFE7EA' },
             children: [
-              { type: 'div' as const, props: { children: `∅ ${stats.averageHits} Treffer` } },
-              { type: 'div' as const, props: { children: `· ${stats.totalHits} gesamt` } },
+              { type: 'div' as const, props: { children: `∅ ${formatHits(stats.averageHits)} Treffer` } },
+              { type: 'div' as const, props: { children: `· ${formatHits(stats.totalHits)} gesamt` } },
             ],
           },
         },

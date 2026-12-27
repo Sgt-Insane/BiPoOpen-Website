@@ -27,6 +27,9 @@ interface GameTeam {
     players: { name: string, score?: number }[];
 }
 
+// Halbe Treffer mit Komma: "1,5"
+export const formatScore = (score: number) => String(score).replace('.', ',');
+
 const teamLabel = (team: GameTeam) => team.players.map((player) => player.name).join(" & ");
 const teamScore = (team: GameTeam) => team.players.reduce((acc, player) => acc + (player.score ?? 0), 0);
 
@@ -41,7 +44,7 @@ export const describeResult = (team1: GameTeam, team2: GameTeam, useTeamNames = 
     const isDraw = teamScore(team1) === teamScore(team2);
     const [winner, loser] = teamScore(team1) >= teamScore(team2) ? [team1, team2] : [team2, team1];
     const label = (team: GameTeam) => (useTeamNames && team.name) || teamLabel(team);
-    const score = `${teamScore(winner)} : ${teamScore(loser)}`;
+    const score = `${formatScore(teamScore(winner))} : ${formatScore(teamScore(loser))}`;
 
     let title = `${label(winner)} ${score} ${label(loser)}`;
     if (!useTeamNames && !isDraw)

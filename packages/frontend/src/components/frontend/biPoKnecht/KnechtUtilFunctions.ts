@@ -4,6 +4,7 @@ import { CUP_URL_SEGMENT } from '../league/cup/LeagueCupUtilFunctions';
 import { clearGameDataCache } from '@/util/gameDataCache';
 import { addDemoGame, isDemoMode } from '@/util/demoGames';
 import { formatEdge, formatHitEdge } from './knechtEdges';
+import { formatHits } from '@/util/formatHits';
 import { useAddGame } from '@/components/shared/GameEntry/useAddGame';
 import { getFinalPlayerPoints, isHitTurnType, isTrickshotAirball, isTrickshotThrow, type KnechtState } from './knechtEngine';
 import { getAccuracy, getTurnStats, type KnechtPlayerStats } from './knechtStats';
@@ -60,7 +61,7 @@ export const normalizeTeams = (match: Match): Match => {
     return { ...match, team1: normalize(match.team1), team2: normalize(match.team2) };
 };
 
-// Fertiges Spiel fuer die Datenbank: ganzzahlige Punkte aus dem Regelwerk, Verlauf, Schiedsrichter
+// Fertiges Spiel fuer die Datenbank: Punkte aus dem Regelwerk (auch halbe), Verlauf, Schiedsrichter
 export const buildKnechtMatch = (match: Match, state: KnechtState, referee?: string): Match => {
     const points = getFinalPlayerPoints(state);
     const withScores = (team: Team, teamIndex: number): Team => ({
@@ -156,8 +157,7 @@ export const getTurnLabel = (turn: Turn, match?: Match, previous?: Turn) => {
     return ['Treffer', ...kinds].join(' · ') + (cups > 1 ? ` (${cups} Becher)` : '');
 };
 
-export const formatPoints = (points: number) =>
-    Number.isInteger(points) ? String(points) : points.toFixed(2).replace(/0$/, '').replace('.', ',');
+export const formatPoints = formatHits;
 
 export const formatDuration = (startTime?: number, endTime?: number) => {
     if (!startTime || !endTime) return '';

@@ -148,7 +148,7 @@
                         </template>
                     </div>
                     <span class="mtl-score">
-                        <span :class="{ 'mtl-score--changed': row.scoringTeam === 0 }">{{ row.score[0] }}</span>:<span :class="{ 'mtl-score--changed': row.scoringTeam === 1 }">{{ row.score[1] }}</span>
+                        <span :class="{ 'mtl-score--changed': row.scoringTeam === 0 }">{{ formatPoints(row.score[0]) }}</span>:<span :class="{ 'mtl-score--changed': row.scoringTeam === 1 }">{{ formatPoints(row.score[1]) }}</span>
                     </span>
                     </template>
                 </div>
@@ -171,7 +171,7 @@ import GlossaryText from '@/components/shared/GlossaryText.vue';
 import KnechtIcon from '@/components/frontend/biPoKnecht/KnechtIcon.vue';
 import { getTurnIcon, type KnechtIconName } from '@/components/frontend/biPoKnecht/knechtIcons';
 import { isHitTurnType, isTrickshotAirball } from '@/components/frontend/biPoKnecht/knechtEngine';
-import { getAccuracy, getScoringTeam, getTurnCups, getTurnStats } from '@/components/frontend/biPoKnecht/knechtStats';
+import { getAccuracy, getScoringTeam, getTurnHits, getTurnStats } from '@/components/frontend/biPoKnecht/knechtStats';
 import { getEloPlayerKey } from '@/components/frontend/worldRanking/eloRating';
 import { formatEdgeKind, formatHitEdge } from '@/components/frontend/biPoKnecht/knechtEdges';
 import { formatSeconds, getThrowTimes } from '@/components/frontend/biPoKnecht/knechtThrowTimes';
@@ -258,7 +258,7 @@ const getLabel = (turn: Turn, previous: Turn | undefined, cups: number) => {
     ].filter(Boolean);
     // Balls Back, On Fire, Bouncer und Trickshot sind Folgen eines Treffers: "Treffer · Balls Back"
     const label = !kinds.length ? 'Treffer' : HIT_FOLLOW_UPS.has(turn.type) ? `Treffer · ${kinds.join(' · ')}` : kinds.join(' · ');
-    return cups > 1 && turn.type !== 'owncup' && turn.type !== 'penalty' ? `${label} +${cups}` : label;
+    return cups && cups !== 1 && turn.type !== 'owncup' && turn.type !== 'penalty' ? `${label} +${formatPoints(cups)}` : label;
 };
 
 // Werfer (Kurzname), beim Trickshot-Fang dazu der Faenger
@@ -283,9 +283,10 @@ const formatClock = (time: number | undefined) => {
 const rows = computed<Row[]>(() => {
     const score: [number, number] = [0, 0];
     const list: Row[] = [];
+    const turnHits = getTurnHits(turns.value);      // Bombe: 1,5 je Werfer
 
     turns.value.forEach((turn, index) => {
-        const cups = getTurnCups(turn);
+        const cups = turnHits[index];
         const quiet = !cups && !isHitTurnType(turn.type);
         const scoringTeam = getScoringTeam(turn);
         score[scoringTeam] += cups;
@@ -896,7 +897,7 @@ onBeforeUnmount(() => resizeObserver?.disconnect());
 }
 .mtl-list{
     /* Spalten: Spielzeit | Team 1 | Stand | Team 2 */
-    --mtl-columns: 34px minmax(0, 1fr) 44px minmax(0, 1fr);
+    --mtl-columns: 34px minmax(0, 1fr) 50px minmax(0, 1fr);
     display: flex;
     flex-direction: column;
 }

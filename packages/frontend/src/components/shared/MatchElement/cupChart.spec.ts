@@ -129,6 +129,16 @@ describe('Becherverlauf: Auslegung', () => {
         expect(new Set(chart.dots.filter(dot => dot.teamIndex === 0).map(dot => dot.x)).size).toBe(1);
     });
 
+    it('zaehlt eine Bombe je Werfer mit 1,5 Treffern, der Endstand bleibt ganz', () => {
+        const chart = buildCupChart(makeMatch([
+            turn('hit', 0, 0, 10, { cupIndex: 4 }), turn('bomb', 0, 1, 20, { cupIndex1: 4, cupIndex2: 1, cupIndex3: 2 }),
+        ]), 360, measure)!;
+        const heights = chart.dots.map(dot => (1 - dot.y / CUP_CHART.plotHeight) * 10);
+        expect(heights[0]).toBeCloseTo(1.5);
+        expect(heights[1]).toBeCloseTo(3);
+        expect(chart.ends.find(end => end.teamIndex === 0)!.score).toBe('3');
+    });
+
     it('nennt im Doppel den Spieler in der Fahne', () => {
         const chart = buildCupChart(makeMatch([turn('bomb', 0, 1, 30, { cupIndex1: 0, cupIndex2: 1 })]), 360, measure)!;
         expect(chart.notes[0].label).toBe('Bombe · Leon');

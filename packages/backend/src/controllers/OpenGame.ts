@@ -3,9 +3,12 @@ import mongoose from "mongoose";
 import OpenGame from "../models/OpenGame";
 import { cardTeam, describeResult, gamePlayerNames, notify, playerProfilePath, pushEndpointOf, resultImageUrl } from "../util/notify";
 import { cleanLocation, withCleanLocation } from "../util/gameLocation";
+import { hasValidScores } from "../util/gameScores";
 
 const createOpenGame = (req: Request, res: Response, next: NextFunction) => {
     const { team1, team2, time, turns, endTime, referee, events, cupColors, location } = req.body;
+
+    if (!hasValidScores(req.body)) return res.status(400).json({ message: 'Invalid score' });
 
     const openGame = new OpenGame({
         _id: new mongoose.Types.ObjectId(),
@@ -78,6 +81,7 @@ const updateOpenGame = (req: Request, res: Response, next: NextFunction) => {
     OpenGame.findById(openGameId)
         .then((openGame) => {
             if (openGame) {
+                if (!hasValidScores(req.body, openGame)) return res.status(400).json({ message: 'Invalid score' });
                 openGame.set(withCleanLocation(req.body));
 
                 openGame

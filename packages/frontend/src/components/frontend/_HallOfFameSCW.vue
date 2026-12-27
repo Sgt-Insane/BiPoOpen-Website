@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import Column from 'primevue/column';
+import { formatHits } from "@/util/formatHits";
 import { getTournamentByName } from "@/util/tournamentFunctions";
 import { getPlayersWithStats } from "@/util/tournamentPlayerFunctions";
 import SkeletonList from '@/components/shared/SkeletonList.vue';
@@ -146,7 +147,7 @@ let trophyIcon = new URL(`/src/assets/icons/trophy.png`, import.meta.url).href;
                 <Column field="ammountOfMatches" sortable :header="labels.games"/>
                 <Column field="averageHits" sortable :header="labels.hitRate">
                     <template #body="slotProps">
-                        {{ slotProps.data.hits ? slotProps.data.averageHits : "/" }}
+                        {{ slotProps.data.hits ? formatHits(slotProps.data.averageHits) : "/" }}
                     </template>
                 </Column>
             </DataTable>

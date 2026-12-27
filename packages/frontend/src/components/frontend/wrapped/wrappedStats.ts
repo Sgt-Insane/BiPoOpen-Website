@@ -370,8 +370,7 @@ export const getRecords = (data: GameData): WrappedRecord[] => {
         { key: 'streak-record', icon: '🔥', label: 'LÄNGSTE SIEGESSERIE', title: 'längste Siegesserie', unit: 'in Folge', ...records['streak-record'] },
         { key: 'loss-streak-record', icon: '🥀', label: 'LÄNGSTE PLEITE', title: 'längste Pleite', unit: 'in Folge', muted: true, ...records['loss-streak-record'] },
     ];
-    // In den Daten gibt es halbe Becher, angezeigt werden ganze
-    return list.filter(record => record.holder && record.value > 0).map(record => ({ ...record, value: Math.round(record.value) }));
+    return list.filter(record => record.holder && record.value > 0);
 };
 
 ////////////////////////
@@ -724,7 +723,7 @@ export const getWrappedPlayer = (data: GameData, year: number, name: string): Wr
     if (rank && rank > 1 && rank <= 10) achievements.push({ icon: '🌍', text: `Platz ${rank} der Weltrangliste` });
     if (bestStreak >= 3) achievements.push({ icon: '🔥', text: `${bestStreak} Siege am Stück` });
     const maxHits = Math.max(0, ...history.filter(entry => entry.hitsTracked).map(entry => entry.hits));
-    if (maxHits > 0) achievements.push({ icon: '🎯', text: `${maxHits} Treffer in einem Spiel` });
+    if (maxHits > 0) achievements.push({ icon: '🎯', text: `${formatNumber(maxHits)} Treffer in einem Spiel` });
 
     return {
         name,
@@ -732,7 +731,7 @@ export const getWrappedPlayer = (data: GameData, year: number, name: string): Wr
         games: metrics.games,
         wins: metrics.wins,
         winrate: metrics.winrate,
-        hits: Math.round(history.reduce((sum, entry) => sum + entry.hits, 0)),
+        hits: history.reduce((sum, entry) => sum + entry.hits, 0),
         avgHits: metrics.avgHits,
         days: days.length,
         heatmap,

@@ -26,6 +26,12 @@ export const getSideScore = (side: GameEntrySide) =>
         ? side.players.reduce((sum, player) => sum + (player.score ?? 0), 0)
         : null;
 
+// ─── Halbe Treffer ───
+// Bombe und eigene Becher zaehlen je Werfer halbe Treffer, die Seitensumme ist aber immer eine ganze Zahl.
+// true = ein halber Treffer fehlt noch. Unveraenderte alte Spiele mit halber Summe bleiben speicherbar.
+export const isHalfOpen = (total: number | null, initialTotal: number | null = null) =>
+    total !== null && !Number.isInteger(total) && total !== initialTotal;
+
 // ─── Unmoegliche Spielstaende ───
 // Gespielt wird bis 10. Mehr als 10 gibt es nur in der Verlaengerung (je 3 Becher): Dann hat auch der
 // Verlierer alle 10 getroffen und liegt hoechstens 3 Becher hinter dem Sieger. Bewusst grosszuegig, damit
@@ -79,6 +85,7 @@ const binomial = (k: number, n: number, p: number) => {
 
 // Wahrscheinlichkeit je Trefferwert (Index = Treffer). Bekannte Mitspieler werden von der Seitensumme abgezogen,
 // den Rest teilen sich der Spieler und seine noch offenen Mitspieler gleichmaessig (1v1: genau der Rest).
+// Halber Rest (Mitspieler hat 1,5): der ganze Wert darunter, den halben Treffer gibt es dazu.
 export const getScoreChances = (sides: GameEntrySide[], sideIndex: number, playerIndex: number, maxScore: number): number[] => {
     const teammates = sides[sideIndex].players.filter((_, index) => index !== playerIndex);
     const knownSum = teammates.reduce((sum, player) => sum + (player.score ?? 0), 0);
@@ -87,7 +94,7 @@ export const getScoreChances = (sides: GameEntrySide[], sideIndex: number, playe
 
     return Array.from({ length: maxScore + 1 }, (_, score) => {
         let chance = 0;
-        totalChances.forEach((totalChance, total) => chance += totalChance * binomial(score, Math.round(total - knownSum), 1 / openCount));
+        totalChances.forEach((totalChance, total) => chance += totalChance * binomial(score, Math.floor(total - knownSum), 1 / openCount));
         return chance;
     });
 }

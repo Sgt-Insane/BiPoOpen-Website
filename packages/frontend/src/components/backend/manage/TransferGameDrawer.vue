@@ -62,7 +62,7 @@
                 <div class="tg-side-header">
                     <span class="tg-side-label">Team {{ sideIndex + 1 }}</span>
                     <span v-if="winnerIndex === sideIndex" class="tg-win-badge">Sieg</span>
-                    <span class="tg-side-score" :class="{ 'tg-side-score--empty': side.score === null }">{{ side.score ?? '—' }}</span>
+                    <span class="tg-side-score" :class="{ 'tg-side-score--empty': side.score === null }">{{ side.score === null ? '—' : formatHits(side.score) }}</span>
                 </div>
 
                 <div class="tg-from">
@@ -156,6 +156,7 @@ import { CURRENT_SEASON_SLUG, getSeason, toLeaguePlayers } from '@/components/fr
 import { getLeagueTeamLogo, getPlayerForLeagueTeam } from '@/components/frontend/league/LeaguePlayersData';
 import { getLeagueCup, getPlannedRoundNames } from '@/components/frontend/league/cup/LeagueCupUtilFunctions';
 import { formatResultDay, type GameType, type ResultEntry } from '@/components/frontend/results/resultsUtil';
+import { formatHits } from '@/util/formatHits';
 import { formatGameClock } from '@/util/util';
 
 const TARGETS: { label: string; value: GameType }[] = [
@@ -339,6 +340,7 @@ const getOtherNames = (sideIndex: number) =>
 
 // ─── Pruefung ───
 const scores = computed(() => sides.value.map(side => side.score));
+const scoresLabel = computed(() => scores.value.map(score => formatHits(score ?? 0)).join(' : '));
 const hasAllNames = computed(() => sides.value.every(side => side.name.trim()));
 const hasAllScores = computed(() => scores.value.every(score => score !== null));
 const isDraw = computed(() => hasAllScores.value && scores.value[0] === scores.value[1]);
@@ -366,13 +368,13 @@ const blocker = computed(() => {
     if (!hasAllNames.value) return target.value === 'open' ? 'Spieler wählen' : 'Teams wählen';
     if (sameName(sides.value[0].name, sides.value[1].name)) return 'Doppelt gewählt';
     if (!hasAllScores.value) return 'Treffer wählen';
-    if (isImpossible.value) return `Unmöglicher Spielstand · ${scores.value[0]} : ${scores.value[1]}`;
+    if (isImpossible.value) return `Unmöglicher Spielstand · ${scoresLabel.value}`;
     if (isDraw.value && target.value === 'cup') return 'Kein Unentschieden möglich';
     if (isPairingMissing.value) return 'Keine Paarung dieser Runde';
     return null;
 });
 
-const saveLabel = computed(() => blocker.value ?? `${SAVE_LABELS[target.value]} · ${scores.value[0]} : ${scores.value[1]}`);
+const saveLabel = computed(() => blocker.value ?? `${SAVE_LABELS[target.value]} · ${scoresLabel.value}`);
 
 // ─── Speichern ───
 const buildMatch = (): Match => {

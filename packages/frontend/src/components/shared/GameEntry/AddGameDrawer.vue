@@ -107,6 +107,7 @@ import { getUnlockedBadges } from '@/components/frontend/playerProfile/PlayerPro
 import { clearGameDataCache, getGameData } from '@/util/gameDataCache';
 import { useKnechtLaunch } from '@/components/frontend/biPoKnecht/useKnechtLaunch';
 import { runningGameTitle } from '@/components/frontend/biPoKnecht/knechtStorage';
+import { formatHits } from '@/util/formatHits';
 import { isFeatureOn } from '@/util/featureFlags';
 import { useMultiplayerSession } from '@/components/frontend/multiplayer/useMultiplayerSession';
 import { requestBumpPermission } from '@/components/frontend/multiplayer/useBump';
@@ -279,7 +280,7 @@ const save = async (sides: GameEntrySide[], location?: GameLocation | null) => {
         // Erst den Cache leeren, damit die Seiten beim Neuladen frische Daten bekommen
         clearGameDataCache();
         notifyGameSaved();
-        if (badgesBefore) showNewAwards(badgesBefore, names, sides.map(getSideScore).join(' : '));
+        if (badgesBefore) showNewAwards(badgesBefore, names, sides.map(side => formatHits(getSideScore(side) ?? 0)).join(' : '));
     }
     return success;
 };

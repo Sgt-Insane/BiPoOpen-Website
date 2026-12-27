@@ -1,5 +1,5 @@
 import { isHitTurnType } from '@/components/frontend/biPoKnecht/knechtEngine';
-import { getScoringTeam, getTurnCups } from '@/components/frontend/biPoKnecht/knechtStats';
+import { getScoringTeam, getTurnCups, getTurnHits } from '@/components/frontend/biPoKnecht/knechtStats';
 import { formatPoints, getShortPlayerName, getTeam, getTeamName } from '@/components/frontend/biPoKnecht/KnechtUtilFunctions';
 import type { KnechtIconName } from '@/components/frontend/biPoKnecht/knechtIcons';
 import { getFormationMoments } from './cupHistory';
@@ -193,10 +193,11 @@ const LEGEND_FONT = 12;
 // logos: Team-Logos in der Legende (aus im Story-Overlay: das SVG-Bild kann keine fremden Bilder nachladen)
 export const buildCupChart = (match: Match, width: number, measure: MeasureText, live = false, logos = true): CupChartLayout | null => {
     const turns = match.turns ?? [];
-    // Stand nach jedem Turn
+    // Stand nach jedem Turn, eine Bombe zaehlt je zur Haelfte fuer beide Werfer
+    const turnHits = getTurnHits(turns);
     const running: [number, number] = [0, 0];
-    const scores = turns.map(turn => {
-        const cups = getTurnCups(turn);
+    const scores = turns.map((turn, index) => {
+        const cups = turnHits[index];
         running[getScoringTeam(turn)] += cups;
         return { turn, cups, score: [running[0], running[1]] as [number, number] };
     });

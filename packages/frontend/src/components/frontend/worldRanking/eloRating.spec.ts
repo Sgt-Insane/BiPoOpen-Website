@@ -42,6 +42,18 @@ describe('Elo-Formel', () => {
         expect(deltas(ELO_MIN_GAMES)).toEqual([[8], [-8]]);
     });
 
+    it('Doppel: halbe Treffer verschieben nur die Verteilung im Team um hoechstens einen Punkt, nicht die Teamsumme', () => {
+        const sides = [[established(), established()], [established(), established()]];
+        for (let loser = 0; loser < 10; loser++) {
+            for (let first = 0.5; first < 10; first++) {
+                const deltas = (own: number) => getEloDeltas(sides, { winner: 0, scores: [10, loser], hits: [[own, 10 - own], [loser, 0]] })[0];
+                const [half, rounded] = [deltas(first), deltas(first + 0.5)];
+                half.forEach((delta, index) => expect(Math.abs(delta - rounded[index])).toBeLessThanOrEqual(1));
+                expect(Math.abs(half[0] + half[1] - rounded[0] - rounded[1])).toBeLessThanOrEqual(1);
+            }
+        }
+    });
+
     it('Doppel: Punkte nach Treffern verteilt, ohne Treffer gleich', () => {
         const sides = [[established(), established()], [established(), established()]];
         // 10:8 = 9,33 Punkte je Spieler

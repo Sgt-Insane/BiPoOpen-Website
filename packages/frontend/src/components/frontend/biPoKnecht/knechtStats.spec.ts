@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getKnechtCareerStats, getTurnCups, getTurnStats } from './knechtStats';
+import { getKnechtCareerStats, getTurnCups, getTurnHits, getTurnStats } from './knechtStats';
 import { countAirballs, isTrickshotAirball } from './knechtEngine';
 
 const turn = (teamIndex: number, playerIndex: number, type: Turn['type'], data: Record<string, unknown> = {}): Turn =>
@@ -59,6 +59,18 @@ describe('Knecht-Statistik', () => {
         const stats = getKnechtCareerStats([game], 'Alice')!;
         expect(stats).toMatchObject({ games: 1, wins: 1, throws: 3, hits: 1, misses: 1, airballs: 1, lastCups: 1 });
         expect(game.turns!.map(getTurnCups)).toEqual([0, 0, 0, 1, 1]);
+    });
+
+    it('teilt eine Bombe je zur Haelfte auf beide Werfer auf', () => {
+        const bomb = (first: Turn, second: Turn, between: Turn[] = []) => getTurnHits([turn(1, 0, 'miss'), first, ...between, second]);
+        expect(bomb(turn(0, 0, 'hit', { cupIndex: 4 }), turn(0, 1, 'bomb', { cupIndex1: 4, cupIndex2: 1, cupIndex3: 2 }))).toEqual([0, 1.5, 1.5]);
+        // Bouncer-Becher extra geht an den, der gebounct hat
+        expect(bomb(turn(0, 0, 'hit', { cupIndex: 4 }), turn(0, 1, 'bomb', { cupIndex1: 4, cupIndex2: 1, cupIndex3: 2, cupIndex4: 5, bouncer: true }))).toEqual([0, 1.5, 2.5]);
+        expect(bomb(turn(0, 0, 'bouncer', { cupIndex1: 4, cupIndex2: 3 }), turn(0, 1, 'bomb', { cupIndex1: 4, cupIndex2: 1, cupIndex3: 2 }))).toEqual([0, 2.5, 1.5]);
+        // Eigener Becher des Gegners zwischen den Baellen
+        expect(bomb(turn(0, 0, 'hit', { cupIndex: 4 }), turn(0, 1, 'bomb', { cupIndex1: 4, cupIndex2: 1, cupIndex3: 2 }), [turn(1, 1, 'owncup', { cups: [7] })])).toEqual([0, 1.5, 1, 1.5]);
+        // Erster Ball nicht im Verlauf: Becher wie bisher
+        expect(getTurnHits([turn(0, 1, 'bomb', { cupIndex1: 4, cupIndex2: 1, cupIndex3: 2 })])).toEqual([2]);
     });
 
     it('merkt sich die laengste Serie eigener Wuerfe ohne Treffer', () => {

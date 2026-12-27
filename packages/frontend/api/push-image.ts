@@ -39,6 +39,9 @@ const WINNER_AVATAR_COLORS = [
 ];
 const LOSER_AVATAR_COLOR = { background: '#EE8F99', color: '#FFE7EA' };
 
+// Halbe Treffer mit Komma: "1,5"
+const formatScore = (score: number) => String(score).replace('.', ',');
+
 type CardTeam = { players: string[]; score: number; name: string };
 
 const getPlayerInitials = (name: string): string => {
@@ -231,7 +234,7 @@ export default async function handler(req: Request) {
                   type: 'div',
                   props: {
                     style: { display: 'flex', fontSize: SCORE_SIZE, fontWeight: 700, color: 'white', lineHeight: 1 },
-                    children: `${winner.score} : ${loser.score}`,
+                    children: `${formatScore(winner.score)} : ${formatScore(loser.score)}`,
                   },
                 },
                 label && {

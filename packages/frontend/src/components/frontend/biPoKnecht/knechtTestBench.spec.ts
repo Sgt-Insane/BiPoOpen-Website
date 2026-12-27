@@ -11,10 +11,10 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import {
     applyAction, canReRack, createInitialState, getActionIndexOfTurn, getAllowedThrowers, getBombTargets, getHittableCups, getStandingCups,
-    getTeamPoints, getPlayerPoints, previewHit, replay, CUP_COUNT, RE_RACKS_PER_TEAM,
+    getTeamPoints, getPlayerPoints, getFinalPlayerPoints, getTurnPoints, previewHit, replay, CUP_COUNT, RE_RACKS_PER_TEAM,
     type KnechtAction, type KnechtConfig, type KnechtState,
 } from './knechtEngine';
-import { getScoringTeam, getTurnCups } from './knechtStats';
+import { getScoringTeam, getTurnCups, getTurnHits } from './knechtStats';
 
 const networkCalls: string[] = [];
 vi.mock('axios', () => {
@@ -104,12 +104,23 @@ const checkInvariants = (state: KnechtState, previous: KnechtState | null, actio
         expect(points[team], `Punkte Team ${team} ${context()}`).toBeCloseTo(cupsPerTeam[team] + bonus, 6);
     });
     expect(getPlayerPoints(state).flat().every(value => value >= 0), context()).toBe(true);
+    // 2b. Treffer je Eintrag auf der Webseite = Gutschrift im Regelwerk (der Siegpunkt haengt am letzten Eintrag)
+    getTurnHits(state.turns).forEach((hits, index) => {
+        const bonus = index === state.turns.length - 1 ? state.victoryBonus : 0;
+        expect(getTurnPoints(state, index), `Treffer je Eintrag ${context()}`).toBeCloseTo(hits + bonus, 2);
+    });
 
     // 3. Ende: immer ein Sieger, der mehr Punkte hat
     if (state.status === 'over') {
         expect(state.winnerTeamIndex === 0 || state.winnerTeamIndex === 1, context()).toBe(true);
         expect(points[state.winnerTeamIndex!], `Sieger vorne ${context()}`).toBeGreaterThan(points[1 - state.winnerTeamIndex!]);
         expect(state.racks.every(rack => rack.pending.length === 0), context()).toBe(true);
+        // 3b. Gespeicherte Treffer: ganze oder halbe je Spieler, Teamsumme ganz und unveraendert, bis 2 Spieler exakt
+        getFinalPlayerPoints(state).forEach((team, teamIndex) => {
+            expect(team.every(value => Number.isInteger(value * 2)), context()).toBe(true);
+            expect(team.reduce((sum, value) => sum + value, 0), context()).toBe(Math.round(points[teamIndex]));
+            if (team.length <= 2) expect(team, context()).toEqual(getPlayerPoints(state)[teamIndex]);
+        });
     } else {
         // 4. Kein Stillstand: es gibt immer jemanden, der werfen darf
         expect(getAllowedThrowers(state).length, `niemand darf werfen ${context()}`).toBeGreaterThan(0);
@@ -400,12 +411,13 @@ describe('BiPo Knecht Simulation', () => {
         return { _id: 'placeholder', team1: team('Rot', config.playerCounts[0]), team2: team('Blau', config.playerCounts[1]), time: 1 };
     };
 
-    // Fertiges Spiel fuer die Datenbank: ganze Treffer, Teamsumme unveraendert, Sieger vorne
+    // Fertiges Spiel fuer die Datenbank: ganze oder halbe Treffer, Teamsumme ganz und unveraendert, Sieger vorne
     const checkMatch = (config: KnechtConfig, state: KnechtState) => {
         const match = buildKnechtMatch(placeholderMatch(config), state);
         const sums = [match.team1, match.team2].map(team => team.players.reduce((sum, player) => sum + player.score, 0));
         const teamPoints = getTeamPoints(state);
-        [match.team1, match.team2].forEach(team => team.players.forEach(player => expect(Number.isInteger(player.score), 'ganze Treffer').toBe(true)));
+        [match.team1, match.team2].forEach(team => team.players.forEach(player => expect(Number.isInteger(player.score * 2), 'ganze oder halbe Treffer').toBe(true)));
+        expect(sums.every(Number.isInteger), 'ganze Teamsumme').toBe(true);
         expect(sums[0]).toBeCloseTo(teamPoints[0], 6);
         expect(sums[1]).toBeCloseTo(teamPoints[1], 6);
         expect(sums[state.winnerTeamIndex!]).toBeGreaterThan(sums[1 - state.winnerTeamIndex!]);

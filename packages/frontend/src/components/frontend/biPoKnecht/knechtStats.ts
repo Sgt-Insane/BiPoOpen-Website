@@ -1,4 +1,4 @@
-import { isHitTurnType, isTrickshotAirball } from './knechtEngine';
+import { isHitTurnType, isTrickshotAirball, splitBomb } from './knechtEngine';
 
 // Statistik aus dem Wurfverlauf (Turns) eines Spiels: fuer den Spielende-Bildschirm und das Spielerprofil.
 // Rein, ohne Vue und ohne Netzwerk.
@@ -113,6 +113,36 @@ export const getTurnCups = (turn: Turn) => {
     if (turn.type === 'lastCup' && !cupKeys) return 1;          // alte Knecht-Spiele: letzter Becher ohne data
     if (isHitTurnType(turn.type) || turn.type === 'trickshot') return cupKeys;
     return 0;
+};
+
+// Erster Ball einer Bombe: der letzte Treffer desselben Zugs in den Bombenbecher (eigene Becher und Karten liegen dazwischen)
+const findBombPartner = (turns: Turn[], bombIndex: number) => {
+    const bomb = turns[bombIndex];
+    const cup = ((bomb.data ?? {}) as Record<string, unknown>).cupIndex1;
+    for (let index = bombIndex - 1; index >= 0; index--) {
+        const turn = turns[index];
+        if (turn.type === 'owncup' || turn.type === 'penalty') continue;
+        if (turn.teamIndex !== bomb.teamIndex) return -1;
+        const data = (turn.data ?? {}) as Record<string, unknown>;
+        if (turn.type !== 'bomb' && isHitTurnType(turn.type) && cup !== undefined && (data.cupIndex ?? data.cupIndex1) === cup) return index;
+    }
+    return -1;
+};
+
+// Treffer je Eintrag, wie das Regelwerk sie gutschreibt: wie getTurnCups, aber die Becher einer Bombe zaehlen je zur
+// Haelfte fuer beide Werfer (1,5 + 1,5). Die Summe bleibt gleich. Findet sich der erste Ball nicht, zaehlen die Becher.
+export const getTurnHits = (turns: Turn[]): number[] => {
+    const hits = turns.map(getTurnCups);
+    const isBouncer = (turn: Turn) => turn.type === 'bouncer' || !!((turn.data ?? {}) as Record<string, unknown>).bouncer;
+    turns.forEach((turn, index) => {
+        if (turn.type !== 'bomb') return;
+        const partner = findBombPartner(turns, index);
+        if (partner < 0) return;
+        const share = splitBomb(hits[partner] + hits[index], isBouncer(turns[partner]), isBouncer(turn));
+        hits[partner] = share.first;
+        hits[index] = share.second;
+    });
+    return hits;
 };
 
 // ─── Spielerprofil: alle mit dem Knecht gezaehlten Spiele eines Spielers ───

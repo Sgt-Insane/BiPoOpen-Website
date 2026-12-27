@@ -3,9 +3,12 @@ import mongoose from "mongoose";
 import LeagueGame from "../models/LeagueGame";
 import { cardTeam, describeResult, gamePlayerNames, notify, pushEndpointOf, resultImageUrl } from "../util/notify";
 import { cleanLocation, withCleanLocation } from "../util/gameLocation";
+import { hasValidScores } from "../util/gameScores";
 
 const createLeagueGame = (req: Request, res: Response, next: NextFunction) => {
     const { team1, team2, time, turns, endTime, season, league, cupId, cupRound, referee, events, cupColors, location } = req.body;
+
+    if (!hasValidScores(req.body)) return res.status(400).json({ message: 'Invalid score' });
 
     const leagueGame = new LeagueGame({
         _id: new mongoose.Types.ObjectId(),
@@ -63,6 +66,7 @@ const updateLeagueGame = (req: Request, res: Response, next: NextFunction) => {
     LeagueGame.findById(leagueGameId)
         .then((leagueGame) => {
             if (leagueGame) {
+                if (!hasValidScores(req.body, leagueGame)) return res.status(400).json({ message: 'Invalid score' });
                 leagueGame.set(withCleanLocation(req.body));
 
                 leagueGame

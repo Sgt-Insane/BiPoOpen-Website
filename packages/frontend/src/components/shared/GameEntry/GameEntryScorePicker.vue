@@ -8,9 +8,9 @@
             type="button"
             role="radio"
             class="gs-cell"
-            :class="{ 'gs-selected': score === modelValue }"
+            :class="{ 'gs-selected': score === wholeValue }"
             :style="{ '--gs-weight': weights[score] }"
-            :aria-checked="score === modelValue"
+            :aria-checked="score === wholeValue"
             :aria-label="`${score} ${label}`"
             :disabled="disabled"
             @click="emit('update:modelValue', score)"
@@ -19,6 +19,10 @@
         <button v-if="hasNextPage" type="button" class="gs-cell gs-nav" :disabled="disabled" aria-label="Mehr Treffer" @click="page++">
             <i class="pi pi-plus"></i>
         </button>
+
+        <!-- Halber Treffer dazu (Bombe, eigene Becher): erst die Zahl, dann ½ -->
+        <button v-if="showHalf" type="button" class="gs-cell gs-nav gs-half" :class="{ 'gs-selected': hasHalf }" :aria-pressed="hasHalf"
+            :disabled="disabled || modelValue === null || (!hasHalf && modelValue >= max)" aria-label="Halber Treffer dazu" @click="toggleHalf()">½</button>
     </div>
 </template>
 
@@ -40,12 +44,20 @@ const props = withDefaults(defineProps<{
     chances?: number[];     // Wahrscheinlichkeit je Trefferwert (Index = Treffer), siehe getScoreChances
     disabled?: boolean;
     label?: string;
+    allowHalf?: boolean;    // halbe Treffer waehlbar (Teams), ein vorhandener halber Wert ist immer zu sehen
 }>(), {
     max: 21,
     label: 'Treffer',
 });
 
 const emit = defineEmits<{ 'update:modelValue': [value: number] }>();
+
+const wholeValue = computed(() => props.modelValue === null ? null : Math.floor(props.modelValue));
+const hasHalf = computed(() => props.modelValue !== null && !Number.isInteger(props.modelValue));
+const showHalf = computed(() => props.allowHalf || hasHalf.value);
+const toggleHalf = () => {
+    if (wholeValue.value !== null) emit('update:modelValue', wholeValue.value + (hasHalf.value ? 0 : .5));
+};
 
 // Vorbelegte hohe Werte (Bearbeiten) direkt auf ihrer Seite oeffnen.
 const page = ref(Math.floor((props.modelValue ?? 0) / PAGE_SIZE));
@@ -71,6 +83,7 @@ const gridStyle = computed(() => {
         ...(page.value > 0 ? [MIN_SIZE] : []),
         ...pageScores.value.map(score => MIN_SIZE + (MAX_SIZE - MIN_SIZE) * weights.value[score]),
         ...(hasNextPage.value ? [MIN_SIZE] : []),
+        ...(showHalf.value ? [MIN_SIZE] : []),
     ];
     return { gridTemplateColumns: sizes.map(size => `minmax(0, ${size}fr)`).join(' ') };
 });

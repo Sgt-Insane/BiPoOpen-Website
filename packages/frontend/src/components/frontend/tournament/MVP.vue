@@ -36,12 +36,16 @@
                 <!-- Trefferquote -->
                 <Column field="averageHits" sortable :header="labels.hitRate" class="bp-col-strong">
                     <template #body="slotProps">
-                        {{ slotProps.data.averageHits.toFixed(2) }}
+                        {{ formatAverage(slotProps.data.averageHits) }}
                     </template>
                 </Column>
 
                 <!-- Treffer -->
-                <Column field="hits" sortable :header="labels.hits"/>
+                <Column field="hits" sortable :header="labels.hits">
+                    <template #body="slotProps">
+                        {{ formatHits(slotProps.data.hits) }}
+                    </template>
+                </Column>
 
                 <!-- Spiele -->
                 <Column field="ammountOfMatches" sortable :header="labels.games"/>
@@ -58,6 +62,7 @@ import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
 import Avatar from '@/components/shared/Avatar.vue';
 import { useTableLabels } from '@/components/shared/table';
+import { formatAverage, formatHits } from '@/util/formatHits';
 import { getMVPList } from "@/util/tournamentPlayerFunctions";
 
 let props = defineProps({
