@@ -43,7 +43,7 @@
             </g>
         </g>
 
-        <!-- Friedrich Merz von oben: Haarkranz hinten und an den Seiten, vorne die einzelne Insel (Becher 1) -->
+        <!-- Friedrich von oben: Haarkranz hinten und an den Seiten, vorne die einzelne Insel (Becher 1) -->
         <g v-else-if="formation.effect === 'hair'" class="kc-head">
             <ellipse cx="-13" cy="98" rx="8" ry="15" fill="#D98E6B" />
             <ellipse cx="197" cy="98" rx="8" ry="15" fill="#D98E6B" />

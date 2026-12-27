@@ -309,7 +309,7 @@ import KnechtSheet from './KnechtSheet.vue';
 import KnechtScoreboard from './KnechtScoreboard.vue';
 import KnechtTimeline from './KnechtTimeline.vue';
 import KnechtTurnEditor from './KnechtTurnEditor.vue';
-import { getCupOwners } from './knechtCupOwners';
+import { getCupOwners, getDrinkText } from './knechtCupOwners';
 import KnechtLivePanel, { type KnechtLiveAction, type KnechtLiveInfo } from './KnechtLivePanel.vue';
 import { canDeviceEnter, getTeamDevice, getTrackerDevice, type LiveDeviceBinding } from './liveDevices';
 import { deviceName } from './useKnechtLiveSync';
@@ -476,7 +476,7 @@ const isPortrait = ref(orientationQuery.matches);
 const onOrientationChange = (event: MediaQueryListEvent) => { isPortrait.value = event.matches; };
 // Zwei Handys gehen nur im Spielermodus (jedes Handy liegt an einem Tischende)
 const mode = computed<KnechtMode>(() => twoPhone.value ? 'player' : modeSetting.value === 'auto' ? (isPortrait.value ? 'player' : 'referee') : modeSetting.value);
-// Animationen sind je Modus eingestellt (Spieler: alle, Schiri: nur besondere)
+// Animationen sind je Modus eingestellt (Standard: nur besondere)
 watch(mode, value => { animationMode.value = value; }, { immediate: true });
 // Schiri im Hochformat: Feld oben/unten, nichts gedreht (frueher wurde das Querformat-Feld um 90 Grad gedreht)
 const uprightField = computed(() => mode.value === 'referee' && isPortrait.value);
@@ -563,9 +563,7 @@ watch(() => cupOwners.value.removals, (removals) => {
     if (!fresh.length || !game.isStarted.value) return;
     const team = getTeam(game.match, phoneSide.value!);
     const me = myPlayer.value !== null && fresh.some(removal => removal.drinker === myPlayer.value);
-    const names = [...new Set(fresh.map(removal => removal.drinker === myPlayer.value ? 'Du' : team.players[removal.drinker]?.name ?? ''))];
-    const cups = fresh.length === 1 ? 'den Becher' : `${fresh.length} Becher`;
-    drinkNotice.value = { id: Date.now(), me, text: `🍺 ${names.join(' & ')} ${names.length === 1 && names[0] === 'Du' ? 'trinkst' : names.length > 1 ? 'trinken' : 'trinkt'} ${cups}` };
+    drinkNotice.value = { id: Date.now(), me, text: `🍺 ${getDrinkText(fresh.map(removal => team.players[removal.drinker]?.name ?? ''))}` };
     if (me) navigator.vibrate?.([120, 60, 120]);
     if (drinkTimer) clearTimeout(drinkTimer);
     drinkTimer = setTimeout(() => { drinkNotice.value = null; }, 4500);

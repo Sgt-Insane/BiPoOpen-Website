@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyAction, createInitialState, type KnechtAction } from './knechtEngine';
-import { getCupOwners } from './knechtCupOwners';
+import { getCupOwners, getDrinkText } from './knechtCupOwners';
 
 const play = (playerCounts: [number, number], actions: Omit<KnechtAction, 'time'>[]) => {
     let state = createInitialState({ playerCounts, startTeamIndex: 0 });
@@ -37,5 +37,11 @@ describe('Becher: Werfer und Trinker', () => {
         // Die Felder 0-3 sind wieder besetzt, die vier Werfer stehen auf den freien Feldern 6-9
         expect([...rack.keys()].sort()).toEqual([6, 7, 8, 9]);
         expect([...rack.values()].map(removal => removal.cup).sort()).toEqual([0, 1, 2, 3]);
+    });
+
+    it('nennt im Hinweis immer die Namen der Trinker', () => {
+        expect(getDrinkText(['Janine'])).toBe('Janine trinkt den Becher');
+        expect(getDrinkText(['Janine', 'Janine'])).toBe('Janine trinkt 2 Becher');
+        expect(getDrinkText(['Janine', 'Simon', 'Janine'])).toBe('Janine & Simon trinken 3 Becher');
     });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { replay, type KnechtAction, type KnechtConfig } from './knechtEngine';
+import { getAllowedThrowers, getStandingCups, replay, type KnechtAction, type KnechtConfig } from './knechtEngine';
 import { findFormation } from './knechtFormations';
 import { getCelebrations } from './useBiPoKnecht';
 
@@ -61,6 +61,29 @@ describe('Reihenfolge der Animationen', () => {
         expect(result.throwKinds).toEqual(['equalizer']);
         // Erster Treffer ueberhaupt ist kein Ausgleich
         expect(celebrationsOf([hit(0, 0)]).throwKinds).toEqual(['hit']);
+    });
+
+    it('meldet beim letzten Becher weder Heaten Up noch On Fire (danach wirft niemand weiter)', () => {
+        const miss = (player: number): KnechtAction => ({ type: 'throw', player, outcome: 'miss', time: 0 });
+        // Team 1 raeumt ab, Spieler 0 trifft immer, Spieler 1 nie: seine Serie laeuft bis zum letzten Becher
+        const clear = (warmUp: KnechtAction[]) => {
+            const actions = [...warmUp];
+            for (let guard = 0; guard < 100; guard++) {
+                const { state } = replay(DUO, actions);
+                const standing = getStandingCups(state.racks[1]);
+                if (state.activeTeamIndex === 0 && standing.length === 1 && getAllowedThrowers(state).includes(0)) return [...actions, hit(0, standing[0])];
+                const thrower = getAllowedThrowers(state)[0];
+                actions.push(state.activeTeamIndex === 0 && thrower === 0 ? hit(0, standing[0]) : miss(thrower));
+            }
+            throw new Error('letzter Becher nicht erreicht');
+        };
+        const actions = clear([]);
+        const { state } = replay(DUO, actions);
+        expect(state.turns.at(-1)!.type).toBe('lastCup');
+        expect(state.streaks[0][0]).toBeGreaterThanOrEqual(3);
+        expect(state.events).not.toContain('on-fire');
+        expect(state.banner).not.toBe('on-fire');
+        expect(celebrationsOf(actions)).toMatchObject({ throwKinds: ['lastcup'], followUps: [] });
     });
 
     it('zeigt den Bouncer vor Heaten Up', () => {

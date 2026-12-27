@@ -19,10 +19,10 @@ describe('getPlayerFormations', () => {
     });
 
     it('zaehlt die Formation fuer beide Partner, egal wer sie wirft, aber nicht fuer die Gegner', () => {
-        // Becher 5 fehlt: Arschlochbecher. Danach 2 und 3: Friedrich Merz
+        // Becher 5 fehlt: Arschlochbecher. Danach 2 und 3: Friedrich
         const match = game([turn(0, 0, 'hit', { cupIndex: 4 }), turn(0, 1, 'hit', { cupIndex: 1 }), turn(0, 1, 'hit', { cupIndex: 2 })]);
-        expect(thrown([match, match], 'anna')).toEqual({ 'Arschlochbecher': 2, 'Friedrich Merz': 2 });
-        expect(thrown([match], 'Cleo')).toEqual({ 'Arschlochbecher': 1, 'Friedrich Merz': 1 });
+        expect(thrown([match, match], 'anna')).toEqual({ 'Arschlochbecher': 2, 'Friedrich': 2 });
+        expect(thrown([match], 'Cleo')).toEqual({ 'Arschlochbecher': 1, 'Friedrich': 1 });
         expect(thrown([match], 'Ben')).toEqual({});
     });
 

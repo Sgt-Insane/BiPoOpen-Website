@@ -20,6 +20,13 @@ export type CupOwners = {
     removals: CupRemoval[];                                        // alle Becher in Reihenfolge
 };
 
+// Hinweis fuer das getroffene Team, ein Name je Becher: "Janine trinkt den Becher". Immer Namen, nie "Du": mit ein
+// oder zwei Handys haelt jeder das Handy mal in der Hand (erst wenn alle ein eigenes haben, Issue #33).
+export const getDrinkText = (drinkers: string[]) => {
+    const names = [...new Set(drinkers)];
+    return `${names.join(' & ')} ${names.length > 1 ? 'trinken' : 'trinkt'} ${drinkers.length === 1 ? 'den Becher' : `${drinkers.length} Becher`}`;
+};
+
 const cupsOfTurn = (turn: Turn): { rackTeam: number; cups: number[] } | null => {
     const data = (turn.data ?? {}) as Record<string, unknown>;
     const enemy = 1 - turn.teamIndex;

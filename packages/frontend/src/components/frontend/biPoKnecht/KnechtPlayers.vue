@@ -112,7 +112,8 @@ const canTake = (playerIndex: number) => !props.readonly && isActive.value && pr
 const getBall = (playerIndex: number) => isActive.value ? props.game.heldBalls.value.find(ball => ball.player === playerIndex) : undefined;
 
 const getFire = (playerIndex: number) => {
-    if (!isOnFireEnabled(state.value, props.teamIndex)) return 'normal';
+    // Alle Becher geraeumt: die Serie bringt nichts mehr, "On Fire" waere irrefuehrend
+    if (!isOnFireEnabled(state.value, props.teamIndex) || state.value.cleared[props.teamIndex]) return 'normal';
     const streak = state.value.streaks[props.teamIndex][playerIndex] ?? 0;
     return streak >= 3 ? 'on-fire' : streak === 2 ? 'heating-up' : 'normal';
 };
