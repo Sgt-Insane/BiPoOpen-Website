@@ -127,7 +127,7 @@
                     <template v-if="launch">
                         <button type="button" class="ge-button ge-button-save" :class="{ 'ge-button--inactive': !canSave }" :aria-disabled="!canSave" :disabled="loading" @click="canSave ? onSave() : showMissing(saveLabel)">
                             <i v-if="loading" class="pi pi-spin pi-spinner"></i>
-                            <span v-else>{{ hasAllScores ? `Eintragen · ${totalsLabel}` : 'Eintragen' }}</span>
+                            <span v-else>{{ hasAllScores ? `Eintragen · ${totals[0]} : ${totals[1]}` : 'Eintragen' }}</span>
                         </button>
                         <button type="button" class="ge-button ge-button-save" :class="{ 'ge-button--inactive': !canLaunch }" :aria-disabled="!canLaunch" :disabled="loading" @click="canLaunch ? onLaunch() : showMissing()">
                             Live tracken
@@ -301,7 +301,6 @@ const hasAllNames = computed(() => filledSides.value.every(side => side.players.
 const hasDuplicateNames = computed(() =>
     new Set(allNames.value.map(name => name.toLowerCase())).size !== allNames.value.length
 );
-const totalsLabel = computed(() => `${totals.value[0]} : ${totals.value[1]}`);
 const hasAllScores = computed(() => totals.value.every(total => total !== null));
 const isDraw = computed(() => hasAllScores.value && totals.value[0] === totals.value[1]);
 
