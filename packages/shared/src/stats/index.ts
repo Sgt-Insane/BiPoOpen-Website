@@ -11,3 +11,4 @@ export * from './stageNames';
 export * from './standings';
 export * from './statGame';
 export * from './throwStats';
+export * from './wrapped';

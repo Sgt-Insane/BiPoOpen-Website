@@ -53,6 +53,8 @@ const getAchievements = (data: StatsData) => {
     return result;
 };
 
+export const getRecordHistories = (data: StatsData) => getAchievements(data).records;
+
 const getFormations = ({ games, events }: StatsData, playerId: string) => {
     const counts = new Map<string, number>();
     for (const game of games) {

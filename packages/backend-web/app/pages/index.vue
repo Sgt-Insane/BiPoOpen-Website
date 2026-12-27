@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { getWrappedYear, isWrappedSeason } from '@bipo/shared';
+
 definePageMeta({ isGray: true });
 usePageMeta('Weck BiPo Open', 'Ergebnisse, Liga, Turniere und Weltrangliste rund ums BiPo');
 
@@ -26,6 +28,7 @@ const slides = computed(() => (highlights.value ? getHomeSlides(highlights.value
         <HomeRegistrations v-if="highlights" :registrations="highlights.registrations" />
         <HomeRecentGames />
         <HomePlacesCard />
+        <HomeWrapped v-if="isWrappedSeason(startedAt)" :year="getWrappedYear(startedAt)" />
         <HomePhotos :ids="photoIds.slice(HERO_PHOTO_COUNT)" />
     </div>
 </template>

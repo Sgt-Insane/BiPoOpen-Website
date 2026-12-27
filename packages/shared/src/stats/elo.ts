@@ -171,7 +171,7 @@ const RECENT_GAMES = 4;
 export const getEloPeak = ({ points }: EloEntry) => Math.max(ELO_START, ...points.map(point => point.rating));
 
 // Stand zu einem Zeitpunkt, null = damals noch kein Spiel
-const getStateAt = ({ points }: EloEntry, time: number) => {
+export const getEloStateAt = ({ points }: EloEntry, time: number) => {
     const count = points.filter(point => point.time <= time).length;
     return count ? { rating: points[count - 1]!.rating, games: count, lastTime: points[count - 1]!.time } : null;
 };
@@ -188,9 +188,10 @@ const getRanks = (keys: string[], ratings: Map<string, number>) => {
     return ranks;
 };
 
-const rankAt = (entries: EloEntry[], now: number) => {
+// Plaetze zu einem Zeitpunkt, bester zuerst
+export const getEloRanks = (entries: EloEntry[], now: number) => {
     const states = entries.flatMap((entry) => {
-        const state = getStateAt(entry, now);
+        const state = getEloStateAt(entry, now);
         return state && state.games >= ELO_MIN_GAMES && isActive(state.lastTime, now) ? [{ key: entry.key, rating: state.rating }] : [];
     }).sort((a, b) => b.rating - a.rating);
     return getRanks(states.map(({ key }) => key), new Map(states.map(({ key, rating }) => [key, rating])));
@@ -200,8 +201,8 @@ const rankAt = (entries: EloEntry[], now: number) => {
 export const getEloRanking = (elo: Map<string, EloEntry>, now: number, getName: (playerIds: string[]) => string) => {
     const trendTime = now - ELO_TREND_DAYS * DAY_MS;
     const entries = [...elo.values()];
-    const ranks = rankAt(entries, now);
-    const previousRanks = rankAt(entries, trendTime);
+    const ranks = getEloRanks(entries, now);
+    const previousRanks = getEloRanks(entries, trendTime);
 
     const ranking = entries.filter(entry => entry.points.length >= ELO_MIN_GAMES).map((entry): EloRankingEntry => {
         const { key, points, partners, playerIds } = entry;
@@ -213,7 +214,7 @@ export const getEloRanking = (elo: Map<string, EloEntry>, now: number, getName: 
             rank,
             trend: rank === null || previousRank === undefined ? null : previousRank - rank,
             rating: last.rating,
-            ratingChange: last.rating - (getStateAt(entry, trendTime)?.rating ?? ELO_START),
+            ratingChange: last.rating - (getEloStateAt(entry, trendTime)?.rating ?? ELO_START),
             peak: getEloPeak(entry),
             games: points.length,
             wins: points.filter(point => point.won).length,

@@ -411,3 +411,34 @@ describe('Wettbewerbe', () => {
         expect((await create(game, admin)).stage?.type).toBe('group');
     });
 });
+
+describe('Wrapped', () => {
+    const time = new Date(2022, 2, 5, 23);
+    const play = (own: string, other: string, score: number, minutes: number) => create({
+        playedAt: new Date(time.getTime() + minutes * 60_000), cupColors: [],
+        sides: [{ score: 10, players: [{ name: own, score: 10 }] }, { score, players: [{ name: other, score }] }],
+    }, admin);
+
+    it('fasst das Jahr eines Spielers zusammen', async () => {
+        for (let index = 0; index < 12; index++) await play('Wrapped Sieger', 'Wrapped Gegner', index ? 9 : 0, index * 20);
+        const { data: all } = await guest.wrapped({ year: 2022 }).get();
+        // Nach Mitternacht zaehlt noch zum selben Abend
+        expect(all!.numbers).toMatchObject({ games: 12, players: 2, newPlayers: 2, milesDue: 1, milesDone: 0, peakDay: { games: 12 } });
+        expect(all!.numbers.peakDay!.label).toBe('Sa, 5. März');
+
+        const { data: winner } = await guest.wrapped({ year: 2022 })({ slug: 'wrapped-sieger' }).get();
+        expect(winner).toMatchObject({
+            games: 12, wins: 12, bestStreak: 12, days: 1, dayStreak: 1, activeMonth: 2, favoriteWeekday: 6, miles: { open: 0 }, partner: null,
+            biggestWin: { score: '10:0', players: [{ name: 'Wrapped Gegner' }] }, favoriteOpponent: { wins: 12, losses: 0 }, nemesis: null,
+        });
+        expect(winner!.heatmap.length % 7).toBe(0);
+        expect(winner!.heatmap.filter(games => games >= 0)).toHaveLength(365);
+        expect(winner!.type).not.toBeNull();
+        const { data: loser } = await guest.wrapped({ year: 2022 })({ slug: 'wrapped-gegner' }).get();
+        expect(loser).toMatchObject({ wins: 0, bestStreak: 0, biggestWin: null, miles: { open: 1 }, nemesis: { losses: 12 } });
+    });
+    it('kennt nur Jahre und Spieler mit Spielen', async () => {
+        expect((await guest.wrapped({ year: 2021 }).get()).status).toBe(404);
+        expect((await guest.wrapped({ year: 2022 })({ slug: 'niemand' }).get()).status).toBe(404);
+    });
+});
