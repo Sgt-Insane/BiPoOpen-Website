@@ -230,13 +230,22 @@ importers:
       '@bipo/shared':
         specifier: workspace:*
         version: link:../shared
+      '@bipo/shared-db':
+        specifier: workspace:*
+        version: link:../shared-db
       '@elysiajs/node':
         specifier: 1.4.5
         version: 1.4.5(elysia@1.4.34(@sinclair/typebox@0.34.52)(exact-mirror@0.2.9(@sinclair/typebox@0.34.52))(file-type@22.4.0(supports-color@10.2.2))(openapi-types@13.1.1)(typescript@5.9.3))
       elysia:
         specifier: 1.4.34
         version: 1.4.34(@sinclair/typebox@0.34.52)(exact-mirror@0.2.9(@sinclair/typebox@0.34.52))(file-type@22.4.0(supports-color@10.2.2))(openapi-types@13.1.1)(typescript@5.9.3)
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
+      '@elysiajs/eden':
+        specifier: 1.4.9
+        version: 1.4.9(elysia@1.4.34(@sinclair/typebox@0.34.52)(exact-mirror@0.2.9(@sinclair/typebox@0.34.52))(file-type@22.4.0(supports-color@10.2.2))(openapi-types@13.1.1)(typescript@5.9.3))
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -246,6 +255,9 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16))
 
   packages/backend-infrastructure:
     dependencies:

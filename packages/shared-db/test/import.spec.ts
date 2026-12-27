@@ -1,13 +1,10 @@
-import { fileURLToPath } from 'node:url';
-import { PGlite } from '@electric-sql/pglite';
-import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createDb, type Db } from '../src/index';
+import { hashPassword, verifyPassword, type Db } from '../src/index';
 import type { LegacyData, LegacyGame } from '../src/import/legacy';
-import { load } from '../src/import/load';
 import { report } from '../src/import/report';
 import { getEvents, transform } from '../src/import/transform';
 import { migrate } from '../src/migrate';
+import { createTestDb, migrationsFolder, startTestServer } from '../src/testing';
 
 const game = (id: string, names: [string[], string[]], scores: [number[], number[]], extra: Partial<LegacyGame> = {}): LegacyGame => ({
     _id: id,
@@ -86,24 +83,27 @@ describe('transform', () => {
     });
 });
 
+it('spielt jede Migration nur einmal ein', async () => {
+    const { url, stop } = await startTestServer();
+    expect(await migrate(url, migrationsFolder)).not.toHaveLength(0);
+    expect(await migrate(url, migrationsFolder)).toHaveLength(0);
+    await stop();
+}, 15_000);
+
 describe('Datenbank', () => {
-    let server: PGLiteSocketServer;
+    let testDb: Awaited<ReturnType<typeof createTestDb>>;
     let db: Db;
 
     beforeAll(async () => {
-        const postgres = await PGlite.create();
-        server = new PGLiteSocketServer({ db: postgres, port: 0, host: '127.0.0.1' });
-        await server.start();
-        const url = `postgresql://postgres:postgres@${server.getServerConn()}/postgres?sslmode=disable`;
-        const folder = fileURLToPath(new URL('../prisma/migrations', import.meta.url));
-        expect(await migrate(url, folder)).not.toHaveLength(0);
-        expect(await migrate(url, folder)).toHaveLength(0);
-        db = createDb(url, 1);
-        await load(db, transform(data));
+        testDb = await createTestDb(data);
+        db = testDb.db;
     });
-    afterAll(async () => {
-        await db?.$disconnect();
-        await server?.stop();
+    afterAll(() => testDb?.close());
+
+    it('prueft Passwoerter', async () => {
+        const hash = await hashPassword('geheim');
+        expect(hash).not.toContain('geheim');
+        expect([await verifyPassword('geheim', hash), await verifyPassword('Geheim', hash)]).toEqual([true, false]);
     });
 
     it('stimmt mit den alten Daten ueberein', async () => {

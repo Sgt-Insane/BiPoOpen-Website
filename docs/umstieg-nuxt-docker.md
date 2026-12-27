@@ -1,6 +1,6 @@
 # Umstieg auf Nuxt, Elysia, PostgreSQL und Docker (#93)
 
-Grober Umsetzungsplan, Stand 27.12.2026. Schritt 1 und der Kern von Schritt 3 sind gebaut und laufen im lokalen Docker-Stack.
+Grober Umsetzungsplan, Stand 27.12.2026. Schritt 1 und der Kern von Schritt 3 sind gebaut und laufen im lokalen Docker-Stack. Von Schritt 4 stehen Anmeldung, Spieler, Wettbewerbe (nur lesen) und Spiele.
 
 ## 1. Zielbild
 
@@ -118,6 +118,8 @@ competitions                 „Weck BiPo Open 2026“
 - Turnier-Anmeldungen sind vorerst nicht dabei.
 
 ### Konten und Rechte
+Das erste Admin-Konto entsteht beim Hochfahren aus `ADMIN_NAME` und `ADMIN_PASSWORD`, aber nur, solange es kein Konto gibt. Lokal: `admin` / `admin`.
+
 Der Admin-Login ist kein Sonderfall, sondern das erste Stück des späteren Kontosystems (#29):
 - Ein Admin ist ein normales Konto mit der Rolle `admin`. Neue Rollen brauchen keinen Umbau.
 - Rechte wie `game.create`, `game.edit`, `game.delete` oder `tournament.manage` stehen in `shared`, dazu welche Rolle welche Rechte hat. Die API prüft immer das Recht, nie die Rolle.
@@ -159,6 +161,8 @@ Die alte Seite läuft auf Vercel weiter, bis Schritt 9 abgeschlossen ist.
 2. **`shared`:** Zod-Schemas, Engine und Statistik mit bestehenden Tests umziehen.
 3. **`shared-db`:** Schema, Migrationen, Import, Prüfbericht, Seed. *Fertig, wenn alt und neu übereinstimmen.*
 4. **`backend-api`:** Endpunkte, Bilder, Push, WebSocket, Anmeldung für den Admin.
+   - Fertig: `/api/auth`, `/api/players`, `/api/competitions` (lesen), `/api/games` (lesen, eintragen, bearbeiten, ausblenden, wiederherstellen).
+   - Offen: Wettbewerbe verwalten, Bilder, Shots, Push, Lobby und Live-Spiel über WebSocket, Statistik, Tabellen und Elo.
 5. **`backend-admin`:** kleinste App, testet das Zusammenspiel.
 6. **`backend-web`:** Seiten umziehen, Server-Rendering, Link-Vorschauen. Damit ist auch #91 erledigt.
 7. **`backend-knecht`:** Knecht, Lobby, Aufnahme.

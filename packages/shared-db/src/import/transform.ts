@@ -1,11 +1,12 @@
 import {
-    cupSettingsSchema, gameEventSchema, leagueSettingsSchema, tournamentSettingsSchema, type GameEvent,
+    cupSettingsSchema, DEFAULT_PLACE_RADIUS, findPlace, gameEventSchema, getPlayerKey, getPlayerName, leagueSettingsSchema, normalize,
+    toSlug, tournamentSettingsSchema, type GameEvent,
 } from '@bipo/shared';
 import type { Prisma, StageType } from '../generated/client';
-import fixedPlaces from './fixed-places.json';
+import fixedPlacesJson from './fixed-places.json';
 import seasons from './league-seasons.json';
 import type { LegacyData, LegacyGame, LegacyLocation, LegacySide, LegacyTournament, LegacyTournamentMatch } from './legacy';
-import { getPlayerKey, getPlayerName, normalize, stableId, toSlug } from './names';
+import { stableId } from './stableId';
 
 // Baut aus den alten Daten die Zeilen der neuen Tabellen. Rechnet nur, liest und schreibt nichts.
 
@@ -24,7 +25,6 @@ const SKIPPED_TOURNAMENTS = ['Weck BiPo Open 2026 Test'];
 const LEGACY_SEASON = '2025-26';
 const LEGACY_LEAGUE = 1;
 
-const DEFAULT_RADIUS = 60;
 const KO_ROUND_NAMES: Record<number, string> = { 8: 'Achtelfinale', 4: 'Viertelfinale', 2: 'Halbfinale' };
 
 export type Rows = {
@@ -45,12 +45,6 @@ export type Rows = {
 };
 
 export const getSideScore = (side: LegacySide) => side.players.reduce((sum, player) => sum + player.score, 0);
-
-const getDistance = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
-    const rad = Math.PI / 180;
-    const x = (b.lng - a.lng) * rad * Math.cos((a.lat + b.lat) / 2 * rad);
-    return Math.hypot(x, (b.lat - a.lat) * rad) * 6371000;
-};
 
 const toDate = (time: number | null | undefined) => time ? new Date(time) : null;
 
@@ -127,18 +121,15 @@ export const transform = (data: LegacyData): Rows => {
     };
 
     // ─── Orte ───
-    const findFixedPlace = (location: LegacyLocation) => fixedPlaces
-        .map(place => ({ place, distance: getDistance(location, place) }))
-        .filter(({ place, distance }) => distance <= ((place as { radius?: number }).radius ?? DEFAULT_RADIUS))
-        .sort((a, b) => a.distance - b.distance)[0]?.place;
+    const fixedPlaces: { name: string; address: string; lat: number; lng: number; radius?: number }[] = fixedPlacesJson;
     fixedPlaces.forEach(place => rows.locations.push({
         id: stableId('location', place.name), name: place.name, address: place.address, lat: place.lat, lng: place.lng,
-        isFixed: true, radius: (place as { radius?: number }).radius ?? DEFAULT_RADIUS,
+        isFixed: true, radius: place.radius ?? DEFAULT_PLACE_RADIUS,
     }));
     const locationIds = new Set<string>();
     const getLocation = (location: LegacyLocation | null | undefined) => {
         if (!location) return null;
-        const fixed = location.approx ? undefined : findFixedPlace(location);
+        const fixed = location.approx ? undefined : findPlace(location, fixedPlaces);
         if (fixed) return stableId('location', fixed.name);
         const id = stableId('location', location.name, location.address ?? '', location.lat, location.lng, String(!!location.approx));
         if (!locationIds.has(id)) {

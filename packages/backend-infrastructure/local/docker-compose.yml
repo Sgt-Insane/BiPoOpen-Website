@@ -61,6 +61,9 @@ services:
     environment:
       DATABASE_URL: postgresql://bipo:bipo@db:5432/bipo
       SEED_FILE: /seed/live.json
+      # Zugang zum Admin, nur fuer den lokalen Stack
+      ADMIN_NAME: admin
+      ADMIN_PASSWORD: admin
     volumes:
       - ./apps/db:/app:ro
       - ./seed:/seed:ro

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { dateTimeSchema } from './date';
 
 // Wuerfe und Ereignisse aus dem BiPo Knecht. Je Art ein eigenes Schema fuer "data".
 
@@ -54,7 +55,7 @@ const markerSchemas = [
 export const gameEventSchema = z.discriminatedUnion('type', [...throwSchemas, ...markerSchemas]).and(z.object({
     side: z.union([z.literal(0), z.literal(1)]),
     position: z.number().int().min(0).nullable(),   // Platz des Werfers im Team, null bei Ereignissen ohne Wurf
-    time: z.date().nullable(),
+    time: dateTimeSchema.nullable(),
 }));
 
 export type GameEvent = z.infer<typeof gameEventSchema>;

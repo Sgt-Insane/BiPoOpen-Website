@@ -11,6 +11,7 @@ export const buildOptions = {
     format: 'esm',
     target: 'node26',
     sourcemap: true,
+    external: ['pg-native'],
     // CommonJS-Pakete im Bundle rufen require() auf, das es in ES-Modulen nicht gibt
     banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
 };

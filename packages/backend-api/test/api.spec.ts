@@ -1,0 +1,307 @@
+import { createServer, type AddressInfo } from 'node:net';
+import type { GameCreate, Game } from '@bipo/shared';
+import { createAdmin, type Db } from '@bipo/shared-db';
+import { createTestDb, type LegacyData, type LegacyGame } from '@bipo/shared-db/testing';
+import { treaty } from '@elysiajs/eden';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createApp, type App } from '../src/app';
+
+const leagueGame = (id: string, team1: string, team2: string, extra: Partial<LegacyGame>): LegacyGame => ({
+    _id: id, time: 1_700_000_000_000, season: '2026-27', league: 1,
+    team1: { players: [{ name: team1, score: 10 }] }, team2: { players: [{ name: team2, score: 8 }] }, ...extra,
+});
+const data: LegacyData = {
+    openGames: [{ _id: 'o1', time: 1_600_000_000_000, team1: { players: [{ name: 'Rene Rot', score: 10 }] }, team2: { players: [{ name: 'René Rot', score: 4 }] } }],
+    leagueGames: [leagueGame('l1', '4Fisch', 'Hopfenstreife', {})],
+    leagueCups: [{
+        _id: 'c1', season: '2026-27', name: 'BiPo League Cup',
+        participants: ['Wonne', 'Ostgold', '4Fisch'].map(teamName => ({ teamName, league: 1 })),
+        rounds: [{ name: '1. Runde', bestOf: 1, pairings: [{ team1: 'Ostgold', team2: 'Wonne' }], byes: ['4Fisch'] }],
+    }],
+    tournaments: [{
+        _id: 't1', name: 'Weck BiPo Open 2020',
+        teams: [{ _id: 'a', name: 'A', players: ['Anna Alt', 'Ben Bunt'] }, { _id: 'b', name: 'B', players: ['Cem Blau', 'Rene Rot'] }],
+        groupPhase: {
+            groups: [{ teams: [{ teamID: 'a' }, { teamID: 'b' }] }],
+            matches: [[{ _id: 'm1', team1ID: 'a', team2ID: 'b', result: { team1Score: 10, team2Score: 7 } }, { _id: 'm2', team1ID: 'a', team2ID: 'b' }]],
+        },
+        koPhase: { matches: [] },
+        settings: { trackPlayerShots: true, fixedGroupAmmount: '1', advancingTeamsPerGroup: 2 },
+    }],
+    shots: [],
+};
+
+const openGame = (extra: Partial<GameCreate> = {}): GameCreate => ({
+    playedAt: new Date('2026-12-01T20:00:00Z'),
+    cupColors: [],
+    sides: [
+        { score: 10, players: [{ name: 'Anna Alt', score: 5.5 }, { name: 'Neu Ling', score: 4.5 }] },
+        { score: 7, players: [{ name: ' cem  BLAU ', score: 7 }] },
+    ],
+    ...extra,
+});
+
+let testDb: Awaited<ReturnType<typeof createTestDb>>;
+let db: Db;
+let app: App;
+let stopServer: (() => unknown) | undefined;
+let baseUrl: string;
+let sessionCookie: string;
+let guest: ReturnType<typeof treaty<App>>['api'];
+let admin: typeof guest;
+
+const logIn = (password: string, address = '1.1.1.1', headers = {}) => fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-real-ip': address, ...headers }, body: JSON.stringify({ name: 'Chef', password }),
+});
+
+beforeAll(async () => {
+    testDb = await createTestDb(data);
+    db = testDb.db;
+    await createAdmin(db, 'Chef', 'geheim');
+    app = createApp(db);
+    // Der Adapter verraet nicht, welchen Port er bei "0" bekommt: vorher einen freien suchen
+    const port = await new Promise<number>((resolve) => {
+        const probe = createServer().listen(0, '127.0.0.1', () => {
+            const { port } = probe.address() as AddressInfo;
+            probe.close(() => resolve(port));
+        });
+    });
+    await new Promise<void>((resolve) => {
+        app.listen({ port, hostname: '127.0.0.1' }, (server) => {
+            stopServer = () => server.stop();
+            resolve();
+        });
+    });
+    baseUrl = `http://127.0.0.1:${port}`;
+    guest = treaty<App>(baseUrl).api;
+    sessionCookie = (await logIn('geheim')).headers.get('set-cookie')!.split(';')[0]!;
+    admin = treaty<App>(baseUrl, { headers: { cookie: sessionCookie } }).api;
+});
+afterAll(async () => {
+    await stopServer?.();
+    await testDb?.close();
+});
+
+const create = async (game: GameCreate, api = guest) => {
+    const { data: created, error } = await api.games.post(game);
+    if (error) throw new Error(`${error.status}: ${(error.value as { message?: string }).message}`);
+    return created;
+};
+
+describe('Anmeldung', () => {
+    it('unterscheidet Gast und Admin', async () => {
+        expect((await guest.auth.me.get()).data).toEqual({ user: null, permissions: ['game.create'] });
+        const { data: me } = await admin.auth.me.get();
+        expect(me?.user?.name).toBe('Chef');
+        expect(me?.permissions).toContain('tournament.manage');
+    });
+
+    it('setzt ein sicheres Cookie und speichert nur den Hash', async () => {
+        const cookie = (await logIn('geheim', '1.1.1.1', { 'x-forwarded-proto': 'https' })).headers.get('set-cookie')!;
+        expect(cookie).toMatch(/HttpOnly/i);
+        expect(cookie).toMatch(/SameSite=Lax/i);
+        expect(cookie).toMatch(/Secure/i);
+        const token = cookie.split(';')[0]!.split('=')[1]!;
+        expect((await db.session.findMany()).map(session => session.tokenHash)).not.toContain(token);
+    });
+
+    it('lehnt falsche Passwoerter ab und bremst nach zehn Versuchen', async () => {
+        const statuses = [];
+        for (let i = 0; i < 11; i++) statuses.push((await logIn('falsch', '2.2.2.2')).status);
+        expect(statuses).toEqual([...Array(10).fill(401), 429]);
+        expect((await logIn('geheim', '3.3.3.3')).status).toBe(200);
+    });
+
+    it('beendet die Sitzung beim Abmelden, nach Ablauf und bei gesperrtem Konto', async () => {
+        const getMe = async (cookie: string) => (await (await fetch(`${baseUrl}/api/auth/me`, { headers: { cookie } })).json()).user;
+        const start = async () => (await logIn('geheim')).headers.get('set-cookie')!.split(';')[0]!;
+
+        const loggedOut = await start();
+        await fetch(`${baseUrl}/api/auth/logout`, { method: 'POST', headers: { cookie: loggedOut } });
+        expect(await getMe(loggedOut)).toBeNull();
+
+        const blocked = await start();
+        await db.user.updateMany({ data: { isActive: false } });
+        expect(await getMe(blocked)).toBeNull();
+        await db.user.updateMany({ data: { isActive: true } });
+        expect(await getMe(blocked)).not.toBeNull();
+
+        const [newest] = await db.session.findMany({ orderBy: { createdAt: 'desc' }, take: 1 });
+        await db.session.update({ where: { tokenHash: newest!.tokenHash }, data: { expiresAt: new Date(0) } });
+        expect(await getMe(blocked)).toBeNull();
+    });
+});
+
+describe('Lesen', () => {
+    it('filtert nach Art und Spieler', async () => {
+        const count = async (query: object) => (await guest.games.get({ query: query as never })).data?.total;
+        expect(await count({ kind: 'league' })).toBe(1);
+        expect(await count({ kind: 'tournament' })).toBe(1);
+        const { data: players } = await guest.players.get();
+        // Rene spielt offen und im Turnier, René nur offen
+        expect(await count({ playerId: players!.find(player => player.name === 'Rene Rot')!.id })).toBe(2);
+        expect(await count({ playerId: players!.find(player => player.name === 'René Rot')!.id })).toBe(1);
+    });
+
+    it('sortiert Turnierspiele ohne Uhrzeit nach dem Turniertag ein', async () => {
+        const { data: list } = await guest.games.get({ query: { limit: 200 } as never });
+        const dates = list!.games.map(game => game.playedAt ?? game.competition!.date!).map(Number);
+        expect(dates).toEqual([...dates].sort((a, b) => b - a));
+    });
+
+    it('liefert Wettbewerbe mit Teams und Paarungen', async () => {
+        const { data: competitions } = await guest.competitions.get();
+        expect(competitions!.map(competition => competition.slug)).toContain('cup-2026-27');
+        const { data: cup } = await guest.competitions({ slug: 'cup-2026-27' }).get();
+        expect(cup!.stages[0]!.matchups.map(matchup => matchup.isBye)).toEqual([false, true]);
+        expect(cup!.teams).toHaveLength(3);
+    });
+
+    it('meldet Unbekanntes und Ungueltiges verstaendlich', async () => {
+        const get = async (path: string) => { const response = await fetch(baseUrl + path); return [response.status, Object.keys(await response.json())]; };
+        expect(await get('/api/gibtsnicht')).toEqual([404, ['message']]);
+        expect(await get('/api/competitions/nix')).toEqual([404, ['message']]);
+        expect(await get('/api/games/abc')).toEqual([422, ['message']]);
+        expect(await get('/api/games?limit=9999')).toEqual([422, ['message']]);
+        expect((await (await fetch(`${baseUrl}/api/games?limit=9999`)).json()).message).toContain('limit');
+        const broken = await fetch(`${baseUrl}/api/games`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{' });
+        expect([broken.status, Object.keys(await broken.json())]).toEqual([400, ['message']]);
+        expect((await get('/api/games?deleted=true'))[0]).toBe(403);
+    });
+});
+
+describe('Offene Spiele', () => {
+    it('traegt ein, erkennt bekannte Spieler und legt neue an', async () => {
+        const before = await db.player.count();
+        const game = await create(openGame());
+        expect(await db.player.count()).toBe(before + 1);
+        expect(game.playedAt).toEqual(new Date('2026-12-01T20:00:00Z'));
+        expect(game.sides.map(side => side.players.map(({ player }) => player?.name))).toEqual([['Anna Alt', 'Neu Ling'], ['Cem Blau']]);
+    });
+
+    it('verwechselt aehnliche Namen nicht', async () => {
+        const before = await db.player.count();
+        const game = await create(openGame({ sides: [{ score: 1, players: [{ name: 'rené rot', score: 1 }] }, { score: 0, players: [{ name: 'RENE ROT', score: 0 }] }] }));
+        expect(game.sides.map(side => side.players[0]!.player!.name)).toEqual(['René Rot', 'Rene Rot']);
+        expect(await db.player.count()).toBe(before);
+    });
+
+    it('legt dieselbe Anfrage nur einmal an, auch gleichzeitig', async () => {
+        const id = crypto.randomUUID();
+        const before = await db.game.count();
+        await Promise.all([create(openGame({ id })), create(openGame({ id }))]);
+        await create(openGame({ id }));
+        expect(await db.game.count()).toBe(before + 1);
+    });
+
+    it('speichert Wuerfe und lehnt unpassende ab', async () => {
+        const hit = { type: 'hit' as const, data: { cupIndex: 3 }, side: 1 as const, position: 0, time: new Date('2026-12-01T20:05:00Z') };
+        const game = await create(openGame({ events: [hit], recording: { engineVersion: 1, actions: [{ any: 1 }] } }));
+        expect(game.events).toEqual([hit]);
+        expect(game.hasEvents).toBe(true);
+        await expect(create(openGame({ events: [{ ...hit, position: 1 }] }))).rejects.toThrow('400');
+        await expect(create(openGame({ events: [{ ...hit, data: { cupIndex: 42 } }] }))).rejects.toThrow('422');
+    });
+
+    it('lehnt widerspruechliche Eingaben ab, ohne etwas zu speichern', async () => {
+        const before = [await db.game.count(), await db.player.count()];
+        const side = (name: string, score: number, total = score) => ({ score: total, players: [{ name, score }] });
+        await expect(create(openGame({ sides: [side('X', 5, 6), side('Y', 1)] }))).rejects.toThrow('422');
+        await expect(create(openGame({ sides: [side('X', 0.3), side('Y', 1)] }))).rejects.toThrow('422');
+        await expect(create(openGame({ sides: [side('X', 5), side('x ', 1)] }))).rejects.toThrow('400');
+        await expect(create(openGame({ endedAt: new Date(0) }))).rejects.toThrow('400');
+        expect([await db.game.count(), await db.player.count()]).toEqual(before);
+    });
+
+    it('rundet ungefaehre Orte und erkennt feste Orte', async () => {
+        const approx = await create(openGame({ location: { name: 'Nord', address: null, lat: 51.123456, lng: 7.654321, approx: true } }));
+        expect(approx.location).toMatchObject({ lat: 51.12, lng: 7.65, approx: true });
+        const place = await db.location.findFirstOrThrow({ where: { isFixed: true } });
+        const fixed = await create(openGame({ location: { name: 'Handy', address: null, lat: place.lat, lng: place.lng, approx: false } }));
+        expect(fixed.location?.name).toBe(place.name);
+    });
+});
+
+describe('Bearbeiten und Loeschen', () => {
+    it('verlangt eine Anmeldung', async () => {
+        const { id } = await create(openGame());
+        expect((await guest.games({ id }).put(openGame())).status).toBe(401);
+        expect((await guest.games({ id }).delete()).status).toBe(401);
+        expect((await guest.games({ id }).restore.post()).status).toBe(401);
+    });
+
+    it('behaelt beim Bearbeiten die Wuerfe', async () => {
+        const hit = { type: 'hit' as const, data: { cupIndex: 3 }, side: 0 as const, position: 1, time: null };
+        const { id } = await create(openGame({ events: [hit] }));
+        const sides: GameCreate['sides'] = [{ score: 9, players: [{ name: 'Anna Alt', score: 5 }, { name: 'Ben Bunt', score: 4 }] }, { score: 10, players: [{ name: '', score: 10 }] }];
+        const { data: updated } = await admin.games({ id }).put(openGame({ sides }));
+        expect(updated!.sides.map(side => side.score)).toEqual([9, 10]);
+        expect(updated!.sides[1].players[0]!.player).toBeNull();
+        expect(updated!.events).toEqual([hit]);
+        // Der Werfer auf Platz 2 darf nicht verschwinden
+        const single: GameCreate['sides'] = [{ score: 9, players: [{ name: 'Anna Alt', score: 9 }] }, sides[1]];
+        expect((await admin.games({ id }).put(openGame({ sides: single }))).status).toBe(400);
+    });
+
+    it('blendet aus und stellt wieder her', async () => {
+        const { id } = await create(openGame());
+        const { data: deleted } = await admin.games({ id }).delete();
+        expect(deleted!.deletedAt).toBeInstanceOf(Date);
+        expect((await guest.games({ id }).get()).status).toBe(404);
+        const { data: hidden } = await admin.games.get({ query: { deleted: 'true' } as never });
+        expect(hidden!.games.map((game: Game) => game.id)).toEqual([id]);
+        await admin.games({ id }).restore.post();
+        expect((await guest.games({ id }).get()).status).toBe(200);
+    });
+});
+
+describe('Wettbewerbe', () => {
+    const getCup = async () => {
+        const { data: cup } = await guest.competitions({ slug: 'cup-2026-27' }).get();
+        const stage = cup!.stages[0]!;
+        const matchup = stage.matchups[0]!;
+        const sides = (score1: number, score2: number): GameCreate['sides'] => [
+            { teamId: matchup.team1Id, score: score1, players: [{ name: '', score: score1 }] },
+            { teamId: matchup.team2Id, score: score2, players: [{ name: '', score: score2 }] },
+        ];
+        return { stageId: stage.id, matchupId: matchup.id, sides };
+    };
+
+    it('nimmt je Paarung nur ein Ergebnis an, auch gleichzeitig', async () => {
+        const { sides, ...cup } = await getCup();
+        await expect(create(openGame({ ...cup, sides: sides(5, 5) }))).rejects.toThrow('400');
+        const results = await Promise.allSettled([create(openGame({ ...cup, sides: sides(10, 5) })), create(openGame({ ...cup, sides: sides(3, 10) }))]);
+        expect(results.map(result => result.status).sort()).toEqual(['fulfilled', 'rejected']);
+
+        const first = results.find(result => result.status === 'fulfilled')!.value;
+        expect(first.competition?.slug).toBe('cup-2026-27');
+        expect(first.sides[0].players[0]!.player).not.toBeNull();
+        // Nach dem Loeschen ist Platz fuer ein neues, dann laesst sich das alte nicht mehr wiederherstellen
+        await admin.games({ id: first.id }).delete();
+        await create(openGame({ ...cup, sides: sides(10, 1) }));
+        expect((await admin.games({ id: first.id }).restore.post()).status).toBe(409);
+    });
+
+    it('nimmt Ligaspiele nur von Teams der Liga an', async () => {
+        const { data: league } = await guest.competitions({ slug: 'league-2026-27-1' }).get();
+        const stageId = league!.stages[0]!.id;
+        const [team1, team2] = league!.teams;
+        const side = (teamId: string, score: number, name = '') => ({ teamId, score, players: [{ name, score }] });
+        const game = await create(openGame({ stageId, sides: [side(team1!.id, 10), side(team2!.id, 9)] }));
+        expect(game.sides[0].players[0]!.player!.name).toBe(team1!.players[0]!.name);
+        await expect(create(openGame({ stageId, sides: [side(team1!.id, 10, 'Fremd'), side(team2!.id, 9)] }))).rejects.toThrow('400');
+        const tournamentTeam = (await db.team.findFirstOrThrow({ where: { name: 'A' } })).id;
+        await expect(create(openGame({ stageId, sides: [side(team1!.id, 10), side(tournamentTeam, 9)] }))).rejects.toThrow('400');
+    });
+
+    it('laesst Turnierergebnisse nur mit Recht eintragen', async () => {
+        const matchup = await db.matchup.findFirstOrThrow({ where: { stage: { type: 'group' }, games: { none: {} } } });
+        const player = { name: '', score: null };
+        const game = openGame({
+            stageId: matchup.stageId, matchupId: matchup.id,
+            sides: [{ teamId: matchup.team1Id, score: 10, players: [player, player] }, { teamId: matchup.team2Id, score: 6, players: [player, player] }],
+        });
+        await expect(create(game)).rejects.toThrow('401');
+        expect((await create(game, admin)).stage?.type).toBe('group');
+    });
+});

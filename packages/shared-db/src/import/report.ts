@@ -1,7 +1,7 @@
 import type { Db } from '../index';
 import seasons from './league-seasons.json';
 import type { LegacyData, LegacyGame } from './legacy';
-import { getPlayerKey, normalize } from './names';
+import { getPlayerKey, normalize } from '@bipo/shared';
 
 // Vergleicht alt und neu. Die alte Seite wird direkt aus dem Abzug gezaehlt, nicht ueber transform.ts:
 // Sonst wuerde ein Fehler dort auf beiden Seiten gleich aussehen.
