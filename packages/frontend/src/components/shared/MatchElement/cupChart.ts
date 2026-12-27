@@ -2,7 +2,8 @@ import { isHitTurnType, KNECHT_RULES } from '@/components/frontend/biPoKnecht/kn
 import { getScoringTeam, getTurnCups, getTurnHits } from '@/components/frontend/biPoKnecht/knechtStats';
 import { formatPoints, getShortPlayerName, getTeam, getTeamName } from '@/components/frontend/biPoKnecht/KnechtUtilFunctions';
 import type { KnechtIconName } from '@/components/frontend/biPoKnecht/knechtIcons';
-import { getFormationMoments } from './cupHistory';
+import { MATCH_FORMATION_NAMES } from '@/components/frontend/biPoKnecht/knechtFormations';
+import { getFormationMoments, getMatchFormationMoments } from './cupHistory';
 
 // Becherverlauf eines Knecht-Spiels als fertig ausgelegte Grafik (Pixel bei gegebener Breite).
 // Dieselbe Auslegung zeichnet MatchCupChart.vue auf der Webseite und im Story-Overlay.
@@ -76,6 +77,14 @@ export const getCupChartMoments = (match: Match): CupChartMoment[] => {
         list.push({
             key: `${turnIndex}-f-${formation.name}`, rowKey: turnIndex, position: turnIndex + .25, teamIndex: 1 - ownerIndex, playerIndex: turn.playerIndex,
             scoreTeam: 1 - ownerIndex, icon: 'formation', title: formation.name, importance: 4, time: turn.time || null,
+        });
+    });
+    // Mirror Match und Symmetry Match: Fahne beim Team, dessen Wurf es ausgeloest hat
+    getMatchFormationMoments(match).forEach(({ turnIndex, kind }) => {
+        const turn = turns[turnIndex];
+        list.push({
+            key: `${turnIndex}-${kind}`, rowKey: turnIndex, position: turnIndex + .3, teamIndex: turn.teamIndex, playerIndex: turn.playerIndex,
+            scoreTeam: getScoringTeam(turn), icon: kind === 'mirror-match' ? 'mirrorMatch' : 'symmetryMatch', title: MATCH_FORMATION_NAMES[kind], importance: 4, time: turn.time || null,
         });
     });
     // Verlaengerung und Re-Rack (Fahne auf der Linie des Teams, das es verlangt hat)

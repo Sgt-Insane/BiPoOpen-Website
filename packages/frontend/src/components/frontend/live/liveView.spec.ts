@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getStandingCups, replay, type KnechtAction } from '@/components/frontend/biPoKnecht/knechtEngine';
 import type { LiveGame } from '@/components/frontend/biPoKnecht/knechtLive';
-import { getLiveView, getRackFormation } from './liveView';
+import { getLiveMatchFormation, getLiveView, getRackFormation } from './liveView';
 
 const team = (name: string): Team => ({ _id: 'placeholder', players: [{ _id: 'placeholder', name, score: 0 }] });
 // 1 gegen 1: Team 1 trifft die Becher der Reihe nach, je Zug einen, alles andere geht daneben
@@ -34,6 +34,13 @@ describe('Formation auf der Live-Seite', () => {
         game.actions.push({ type: 'reRack', time: 999 });
         expect(getStandingCups(game.state().racks[1])).toEqual([0, 1, 2, 4]);
         expect(getRackFormation(game.state(), 1)).toBeNull();
+    });
+
+    it('nennt Mirror Match nicht direkt nach einem Re-Rack', () => {
+        const base = play([]).state();
+        const state = { ...base, racks: base.racks.map(rack => ({ ...rack, hit: [3, 4, 5, 6, 7, 8, 9] })) as typeof base.racks };
+        expect(getLiveMatchFormation(state)).toBe('mirror-match');
+        expect(getLiveMatchFormation({ ...state, markers: [{ kind: 'reRack', teamIndex: 0, afterTurnIndex: 0, time: 0 }] })).toBeNull();
     });
 
     it('zaehlt die stehenden Becher fuer die Live-Karte', () => {

@@ -23,6 +23,7 @@
                 <div class="kc-content">
                     <!-- Formation: kleines Becher-Dreieck mit Nummern, stehende Becher ploppen auf -->
                     <KnechtFormationImage v-if="formation" :formation="formation" class="kc-formation-image" />
+                    <KnechtMatchFormation v-else-if="matchKind && celebration.racks" :kind="matchKind" v-bind="celebration.racks" />
                     <!-- Das Piktogramm der Aktion in gross, animiert -->
                     <div v-else class="kc-icon"><KnechtCelebrationIcon :name="look.icon" :kind="celebration.kind" /></div>
                     <div class="kc-title" :style="{ fontSize: titleSize }">{{ title }}</div>
@@ -38,6 +39,7 @@ import { computed } from 'vue';
 import KnechtCelebrationIcon from './KnechtCelebrationIcon.vue';
 import { CELEBRATION_LOOKS, type CelebrationLook } from './knechtCelebrationLooks';
 import KnechtFormationImage from './KnechtFormationImage.vue';
+import KnechtMatchFormation from './KnechtMatchFormation.vue';
 import { FORMATION_COLORS } from './knechtFormations';
 import type { KnechtCelebration } from './useBiPoKnecht';
 
@@ -45,6 +47,10 @@ import type { KnechtCelebration } from './useBiPoKnecht';
 const props = defineProps<{ celebration: KnechtCelebration | null; flipped?: boolean; guard?: boolean }>();     // guard: Tipps abfangen
 
 const formation = computed(() => props.celebration?.kind === 'formation' ? props.celebration.formation ?? null : null);
+const matchKind = computed(() => {
+    const kind = props.celebration?.kind;
+    return kind === 'mirror-match' || kind === 'symmetry-match' ? kind : null;
+});
 const look = computed<CelebrationLook>(() => {
     const base = CELEBRATION_LOOKS[props.celebration?.kind ?? 'bomb'];
     if (!formation.value) return base;

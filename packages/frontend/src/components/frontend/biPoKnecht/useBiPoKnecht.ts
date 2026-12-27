@@ -4,7 +4,7 @@ import {
     type BannerEvent, type KnechtAction, type KnechtConfig, type KnechtState, type ReplayResult,
 } from './knechtEngine';
 import { useBiPoSound } from './biPoSound';
-import { findFormation, type KnechtFormation } from './knechtFormations';
+import { cupNumber, findFormation, findMatchFormation, type KnechtFormation } from './knechtFormations';
 import { animationLevel, type AnimationLevel } from './knechtAnimations';
 import { nextActionTime, resetActionTimes } from './serverClock';
 import { AFTER_HOLD_GRACE_MS, AFTER_HOLD_MS, addContact, getPathEdge, getPathSpot, getPathTouches, type BallContact } from './knechtBallPath';
@@ -53,10 +53,11 @@ const CELEBRATION_GUARD = 600;
 export type KnechtCelebrationKind =
     | 'bomb' | 'on-fire' | 'heating-up' | 'ballsback' | 'deathcup' | 'nachwurf' | 'overtime'
     | 'bouncer' | 'rerack' | 'trickshot' | 'trickshot-hit' | 'lastcup' | 'formation' | 'yellow-card' | 'red-card' | 'hit'
-    | 'airball' | 'equalizer' | 'miss' | 'owncup';
+    | 'airball' | 'equalizer' | 'miss' | 'owncup' | 'mirror-match' | 'symmetry-match';
 // teamIndex: wem die Animation zugewandt ist (bei Formationen das Team, das auf diese Becher wirft)
 // note: Zusatz unter dem Namen (z.B. Grund einer Verwarnung)
-export type KnechtCelebration = { id: number; kind: KnechtCelebrationKind; player: string; teamIndex: number; formation?: KnechtFormation; note?: string };
+// racks: stehende Becher beider Tische (Mirror Match, Symmetry Match), Nummern 1-10
+export type KnechtCelebration = { id: number; kind: KnechtCelebrationKind; player: string; teamIndex: number; formation?: KnechtFormation; note?: string; racks?: { target: number[]; own: number[] } };
 
 // Neue benannte Formation der stehenden Becher, je Rack (Team, dem die Becher gehoeren)
 export const getNewFormations = (before: KnechtState, next: KnechtState) => [0, 1].flatMap(rackIndex => {
@@ -67,13 +68,22 @@ export const getNewFormations = (before: KnechtState, next: KnechtState) => [0, 
     return formation ? [{ rackIndex, formation }] : [];
 });
 
+// Beide Tische spiegeln sich, weil gerade ein Becher weg ist. Neu aufgestellte Becher (Re-Rack, Verlaengerung) zaehlen nicht
+export const getNewMatchFormation = (before: KnechtState, next: KnechtState, action: KnechtAction) => {
+    if (next.status !== 'playing' || action.type === 'reRack' || next.events.includes('overtime')) return null;
+    const racks = next.racks.map(getStandingCups);
+    if (racks.every((rack, index) => rack.join() === getStandingCups(before.racks[index]).join())) return null;
+    return findMatchFormation(racks);
+};
+
 // Folgen fuer den naechsten Ball/Zug: kommen nach dem Treffer und nach einer neuen Formation
 const FOLLOW_UP_EVENTS: KnechtCelebrationKind[] = ['heating-up', 'on-fire', 'ballsback', 'nachwurf', 'overtime'];
 
 // Animationen einer Aktion in der Reihenfolge, in der es am Tisch passiert:
 // 1. der Wurf selbst (letzter Becher, Bombe, Bouncer, Trickshot ...)
 // 2. neue benannte Formation der stehenden Becher
-// 3. was daraus fuer den naechsten Ball/Zug folgt (Heaten Up, On Fire, Balls Back, Nachwurf, Verlaengerung)
+// 3. Mirror Match oder Symmetry Match (beide Tische zusammen)
+// 4. was daraus fuer den naechsten Ball/Zug folgt (Heaten Up, On Fire, Balls Back, Nachwurf, Verlaengerung)
 export const getCelebrations = (before: KnechtState, next: KnechtState, action: KnechtAction, previous?: KnechtAction) => {
     const throwKinds: KnechtCelebrationKind[] = [];
     const newTurn = next.turns.length > before.turns.length ? next.turns[next.turns.length - 1] : null;
@@ -104,7 +114,7 @@ export const getCelebrations = (before: KnechtState, next: KnechtState, action: 
     // auch so aufgestellt gelten duerfen (nicht z.B. die Merkel-Raute)
     const formations = followUps.includes('overtime') ? []
         : getNewFormations(before, next).filter(entry => action.type !== 'reRack' || !entry.formation.onlyByThrows);
-    return { throwKinds, formations, followUps };
+    return { throwKinds, formations, matchFormation: getNewMatchFormation(before, next, action), followUps };
 };
 
 // Kurze Animationen (laufen oft, sollen beim schnellen Eintragen nicht bremsen)
@@ -429,12 +439,16 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
         const playerIndex = action.type === 'trickshot' ? action.catcher : action.type === 'throw' || action.type === 'deathcup' || action.type === 'elbow' || action.type === 'ownCup' ? action.player : null;
         const nameTeam = action.type === 'elbow' || action.type === 'ownCup' ? action.team : throwingTeam;
         const name = playerIndex === null ? '' : (nameTeam === 0 ? match.team1 : match.team2).players[playerIndex]?.name ?? '';
-        const { throwKinds, formations, followUps } = getCelebrations(before, next, action, previous);
+        const { throwKinds, formations, matchFormation, followUps } = getCelebrations(before, next, action, previous);
         const facing = action.type === 'elbow' ? 1 - action.team : action.type === 'ownCup' ? action.team : throwingTeam;
         const note = action.type === 'elbow' ? action.reason : undefined;
         return [
             ...throwKinds.map(kind => ({ kind, player: name, teamIndex: facing, ...(note && { note }) })),
             ...formations.map(({ rackIndex, formation }) => ({ kind: 'formation' as const, player: '', teamIndex: 1 - rackIndex, formation })),
+            ...(matchFormation ? [{
+                kind: matchFormation, player: '', teamIndex: throwingTeam,
+                racks: { target: getStandingCups(next.racks[1 - throwingTeam]).map(cupNumber), own: getStandingCups(next.racks[throwingTeam]).map(cupNumber) },
+            }] : []),
             ...followUps.map(kind => ({ kind, player: name, teamIndex: facing })),
         ];
     };

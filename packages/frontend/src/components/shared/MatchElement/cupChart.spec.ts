@@ -39,6 +39,14 @@ describe('Becherverlauf: besondere Momente', () => {
         expect(formations).toEqual([expect.objectContaining({ title: 'Berliner Mauer', rowKey: 5, teamIndex: 0, scoreTeam: 0, playerIndex: 1 })]);
     });
 
+    it('zeigt Mirror Match und Symmetry Match beim Werfer, der sie ausloest', () => {
+        const titles = (cup: number) => getCupChartMoments(makeMatch([turn('hit', 0, 0, 10, { cupIndex1: 1 }), turn('hit', 1, 1, 200, { cupIndex1: cup })]))
+            .filter(moment => moment.title.endsWith('Match')).map(moment => [moment.title, moment.teamIndex, moment.playerIndex]);
+        expect(titles(2)).toEqual([['Mirror Match', 1, 1]]);
+        expect(titles(1)).toEqual([['Symmetry Match', 1, 1]]);
+        expect(titles(3)).toEqual([]);
+    });
+
     it('zeigt keine Formation nach einem Re-Rack ohne Wurf', () => {
         // 4 Becher uebrig (nicht als Formation), Re-Rack stellt sie neu auf: keine Fahne fuer die neue Stellung
         const turns = [0, 2, 4, 6, 8, 9].map((cup, index) => turn('hit', 0, 0, 60 + index * 30, { cupIndex: cup }));
@@ -53,12 +61,12 @@ describe('Becherverlauf: besondere Momente', () => {
     });
 
     it('zeigt Re-Racks als Moment des Teams, das es verlangt hat', () => {
-        const match = makeMatch([turn('hit', 0, 0, 10), turn('hit', 1, 0, 20)], [{ kind: 'reRack', teamIndex: 1, afterTurnIndex: 1, time: START + 15_000 } as MatchEvent]);
+        const match = makeMatch([turn('hit', 0, 0, 10), turn('hit', 1, 0, 20, { cupIndex1: 3 })], [{ kind: 'reRack', teamIndex: 1, afterTurnIndex: 1, time: START + 15_000 } as MatchEvent]);
         expect(getCupChartMoments(match).map(moment => [moment.title, moment.teamIndex, moment.rowKey])).toEqual([['Re-Rack', 1, 0]]);
     });
 
     it('nimmt Nachwurf und Ausgleich nicht als Moment', () => {
-        const match = makeMatch([turn('hit', 0, 0, 10), turn('hit', 1, 0, 20)], [{ kind: 'nachwurf', teamIndex: 1, afterTurnIndex: 1 } as MatchEvent]);
+        const match = makeMatch([turn('hit', 0, 0, 10), turn('hit', 1, 0, 20, { cupIndex1: 3 })], [{ kind: 'nachwurf', teamIndex: 1, afterTurnIndex: 1 } as MatchEvent]);
         expect(getCupChartMoments(match)).toEqual([]);
     });
 });

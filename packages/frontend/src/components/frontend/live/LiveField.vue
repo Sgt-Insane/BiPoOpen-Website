@@ -19,6 +19,7 @@
             </div>
             <KnechtPlayers :game="field" :teamIndex="0" :compact="isTarget(0)" readonly />
         </template>
+        <span v-if="matchFormation" class="lf-formation lf-formation--match">{{ MATCH_FORMATION_NAMES[matchFormation] }}</span>
         <KnechtCelebration :celebration="field.celebration.value" class="lf-celebration" />
     </div>
 </template>
@@ -32,7 +33,8 @@ import { animationMode } from '@/components/frontend/biPoKnecht/knechtAnimations
 import { getCupOwners } from '@/components/frontend/biPoKnecht/knechtCupOwners';
 import type { LiveGame } from '@/components/frontend/biPoKnecht/knechtLive';
 import { useBiPoKnecht } from '@/components/frontend/biPoKnecht/useBiPoKnecht';
-import { getRackFormation } from './liveView';
+import { MATCH_FORMATION_NAMES } from '@/components/frontend/biPoKnecht/knechtFormations';
+import { getLiveMatchFormation, getRackFormation } from './liveView';
 
 const props = defineProps<{ game: LiveGame }>();
 // Der neue Stand passt nicht zum angezeigten Spiel: Feld neu aufbauen
@@ -45,6 +47,7 @@ watch(() => props.game.actions, (actions) => { if (field.syncActions(actions, tr
 const owners = computed(() => getCupOwners(field.state.value));
 // Name bleibt stehen, solange die Becher so stehen
 const formations = computed(() => [0, 1].map(teamIndex => getRackFormation(field.state.value, teamIndex)));
+const matchFormation = computed(() => getLiveMatchFormation(field.state.value));
 const isTarget = (teamIndex: number) => field.state.value.status === 'playing' && field.state.value.activeTeamIndex !== teamIndex;
 
 animationMode.value = 'player';
@@ -87,6 +90,14 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWideChange));
     font-size: 12px;
     font-weight: 700;
     pointer-events: none;
+}
+/* Beide Tische zusammen: mittig zwischen den Racks */
+.lf-formation--match{
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
 }
 .lf-rack{
     position: relative;

@@ -37,6 +37,8 @@ export const CELEBRATION_LOOKS: Record<KnechtCelebrationKind, CelebrationLook> =
     equalizer: { title: 'Ausgleich!', subtitle: player => player, icon: 'equalizer', color: '#3E63DD', dark: '#14245E', particle: 'spark', count: 12, rings: [1] },
     lastcup: { title: 'Letzter Becher!', subtitle: player => `${player} räumt ab`, icon: 'lastCup', color: '#E0A800', dark: '#5C4300', particle: 'star', count: 24, rings: [1, 2] },
     formation: { title: 'Formation', icon: 'formation', color: '#E5484D', dark: '#7A1418', particle: 'spark', count: 12, rings: [] },
+    'mirror-match': { title: 'Mirror Match!', subtitle: () => 'Beide Tische an der Mittellinie gespiegelt', icon: 'mirrorMatch', color: '#0E9AA7', dark: '#073B4C', particle: 'spark', count: 14, rings: [1] },
+    'symmetry-match': { title: 'Symmetry Match!', subtitle: () => 'Beide Tische um den Mittelpunkt gedreht', icon: 'symmetryMatch', color: '#7A5AF8', dark: '#2A1766', particle: 'spark', count: 14, rings: [1] },
     'yellow-card': { title: 'Verwarnung', subtitle: (player, note) => `${player} · ${note ?? 'Ellenbogen-Call'}`, icon: 'warning', color: '#F5C518', dark: '#5C4700', particle: null, count: 0, rings: [1] },
     'red-card': { title: 'Strafbier!', subtitle: (player, note) => `${player} · ${note ?? 'ein eigener Becher'}`, icon: 'penalty', color: '#E5484D', dark: '#5E0E12', particle: 'debris', count: 14, rings: [1, 2] },
     hit: { title: 'Treffer!', subtitle: player => player, icon: 'hit', color: '#2F9E44', dark: '#14532D', particle: 'spark', count: 8, rings: [1] },

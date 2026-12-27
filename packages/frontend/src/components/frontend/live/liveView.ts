@@ -1,6 +1,6 @@
 import { getKnechtConfig, getStandingCups, getTeamPoints, replay, type KnechtState } from '@/components/frontend/biPoKnecht/knechtEngine';
 import { getCupOwners } from '@/components/frontend/biPoKnecht/knechtCupOwners';
-import { findFormation, type KnechtFormation } from '@/components/frontend/biPoKnecht/knechtFormations';
+import { findFormation, findMatchFormation, type KnechtFormation, type MatchFormationKind } from '@/components/frontend/biPoKnecht/knechtFormations';
 import { buildKnechtMatch, formatPoints, getPlayerName, getTeamName, getTurnLabel } from '@/components/frontend/biPoKnecht/KnechtUtilFunctions';
 import { serverNow } from '@/components/frontend/biPoKnecht/serverClock';
 import type { LiveGame } from '@/components/frontend/biPoKnecht/knechtLive';
@@ -29,6 +29,16 @@ export const getRackFormation = (state: KnechtState, rackTeam: number): KnechtFo
     const reRack = state.markers.filter(marker => marker.kind === 'reRack' && marker.teamIndex === 1 - rackTeam).at(-1);
     const thrown = !reRack || getCupOwners(state).removals.some(removal => removal.rackTeam === rackTeam && removal.turnIndex >= reRack.afterTurnIndex);
     return thrown ? formation : null;
+};
+
+// Mirror Match oder Symmetry Match, solange beide Tische so stehen. Erst wenn nach dem letzten Aufstellen (Re-Rack, Verlaengerung)
+// wieder ein Becher gefallen ist.
+export const getLiveMatchFormation = (state: KnechtState): MatchFormationKind | null => {
+    if (state.status !== 'playing') return null;
+    const kind = findMatchFormation(state.racks.map(getStandingCups));
+    if (!kind) return null;
+    const placed = state.markers.filter(marker => marker.kind === 'reRack' || marker.kind === 'overtime').at(-1);
+    return !placed || getCupOwners(state).removals.some(removal => removal.turnIndex >= placed.afterTurnIndex) ? kind : null;
 };
 
 export const getLiveView = (live: LiveGame, now = serverNow()): LiveView => {

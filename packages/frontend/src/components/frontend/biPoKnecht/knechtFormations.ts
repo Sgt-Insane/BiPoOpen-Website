@@ -91,4 +91,21 @@ KNECHT_FORMATIONS.forEach(formation => {
 export const findFormation = (standingIndices: number[]): KnechtFormation | null =>
     FORMATION_BY_KEY.get(key(standingIndices.map(index => index + 1))) ?? null;
 
+// ─── Beide Tische zusammen ───
+// Nummern gelten je Rack aus Sicht seines Werfers, die beiden stehen sich gegenueber. Dieselben Nummern auf beiden Seiten
+// sind deshalb um den Mittelpunkt des Tischs gedreht (Symmetry Match), links-rechts vertauschte Nummern sind an der
+// Mittellinie gespiegelt (Mirror Match). Trifft beides zu (Racks in sich symmetrisch), ist es ein Mirror Match.
+export type MatchFormationKind = 'mirror-match' | 'symmetry-match';
+export const MATCH_FORMATION_NAMES: Record<MatchFormationKind, string> = { 'mirror-match': 'Mirror Match', 'symmetry-match': 'Symmetry Match' };
+// 10 gegen 10 ist der Anfang, 1 gegen 1 kaeme staendig
+const MATCH_FORMATION_CUPS = { min: 2, max: 9 };
+
+// Stehende Becher beider Racks als Engine-Indizes (0-9)
+export const findMatchFormation = (racks: number[][]): MatchFormationKind | null => {
+    const [first, second] = racks.map(rack => rack.map(index => index + 1));
+    if (first.length !== second.length || first.length < MATCH_FORMATION_CUPS.min || first.length > MATCH_FORMATION_CUPS.max) return null;
+    if (key(first.map(cup => MIRROR[cup])) === key(second)) return 'mirror-match';
+    return key(first) === key(second) ? 'symmetry-match' : null;
+};
+
 export const cupNumber = (index: number) => index + 1;

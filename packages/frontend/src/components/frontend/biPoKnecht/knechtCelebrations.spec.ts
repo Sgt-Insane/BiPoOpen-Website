@@ -46,6 +46,27 @@ describe('Aussehen und Auswahl der Animationen', () => {
 });
 
 describe('Reihenfolge der Animationen', () => {
+    it('zeigt Mirror und Symmetry Match nach einem Wurf, nicht nach dem Re-Rack', () => {
+        const miss = (player: number): KnechtAction => ({ type: 'throw', player, outcome: 'miss', time: 0 });
+        const matchOf = (actions: KnechtAction[]) => {
+            const before = replay(DUO, actions.slice(0, -1)).state;
+            return getCelebrations(before, replay(DUO, actions).state, actions.at(-1)!).matchFormation;
+        };
+        // Team 1 trifft Becher 2 (Index 1). Team 2 trifft 3 -> gespiegelt, 2 -> gedreht, 4 -> nichts
+        expect(matchOf([hit(0, 1), miss(1)])).toBeNull();
+        expect(matchOf([hit(0, 1), miss(1), hit(0, 2)])).toBe('mirror-match');
+        expect(matchOf([hit(0, 1), miss(1), hit(0, 1)])).toBe('symmetry-match');
+        expect(matchOf([hit(0, 1), miss(1), hit(0, 3)])).toBeNull();
+        // Der Nullwurf danach zeigt es nicht noch einmal
+        expect(matchOf([hit(0, 1), miss(1), hit(0, 2), miss(1)])).toBeNull();
+
+        const state = replay(DUO, []).state;
+        const withHit = (first: number[], second: number[]) => ({ ...state, racks: [{ ...state.racks[0], hit: first }, { ...state.racks[1], hit: second }] });
+        const same = withHit([1], [2]);
+        expect(getCelebrations(state, same, { type: 'reRack', time: 0 }).matchFormation).toBeNull();
+        expect(getCelebrations(state, same, miss(0)).matchFormation).toBe('mirror-match');
+    });
+
     it('zeigt bei Balls Back zuerst die neue Formation, danach Balls Back', () => {
         // Zwei Balls-Back-Runden suchen, nach deren zweiter eine benannte Formation stehen bleibt
         const all = Array.from({ length: 10 }, (_, cup) => cup);

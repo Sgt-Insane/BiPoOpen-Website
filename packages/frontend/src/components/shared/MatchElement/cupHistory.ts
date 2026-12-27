@@ -1,6 +1,6 @@
 import { CUP_COUNT, OVERTIME_FORMATION, RE_RACK_FORMATIONS } from '@/components/frontend/biPoKnecht/knechtEngine';
 import { getScoringTeam } from '@/components/frontend/biPoKnecht/knechtStats';
-import { findFormation, type KnechtFormation } from '@/components/frontend/biPoKnecht/knechtFormations';
+import { findFormation, findMatchFormation, type KnechtFormation, type MatchFormationKind } from '@/components/frontend/biPoKnecht/knechtFormations';
 
 // Becher-Dreieck "was fiel wann": fuer jedes Team-Rack, welcher Becher wann und von wem abgeraeumt wurde.
 // Re-Rack und Verlaengerung stellen die Becher neu auf: dann beginnt fuer das Rack ein neuer Abschnitt.
@@ -17,6 +17,8 @@ export type RackHistory = { ownerIndex: number; phases: RackPhase[] };
 
 // Benannte Formation, die durch einen Eintrag entstanden ist (wie die Animation im Knecht)
 export type FormationMoment = { turnIndex: number; ownerIndex: number; formation: KnechtFormation };
+// Mirror Match oder Symmetry Match: beide Tische zusammen
+export type MatchFormationMoment = { turnIndex: number; kind: MatchFormationKind };
 
 // Welche Becherpositionen ein Eintrag abraeumt
 export const getTurnCupPositions = (turn: Turn): number[] => {
@@ -61,6 +63,7 @@ const walkCupHistory = (match: Match) => {
     let order = 0;
     let valid = true;
     const formations: FormationMoment[] = [];
+    const matchFormations: MatchFormationMoment[] = [];
     turns.forEach((turn, index) => {
         applyEvents(index);
         const cups = getTurnCupPositions(turn);
@@ -77,9 +80,11 @@ const walkCupHistory = (match: Match) => {
         if (standing[owner].size === 1 && last !== 0 && lastCupFrom[owner] === null) lastCupFrom[owner] = last;
         const formation = findFormation([...standing[owner]]);
         if (formation) formations.push({ turnIndex: index, ownerIndex: owner, formation });
+        const kind = findMatchFormation(standing.map(cups => [...cups]));
+        if (kind) matchFormations.push({ turnIndex: index, kind });
     });
     applyEvents(turns.length);
-    return { racks, formations, valid };
+    return { racks, formations, matchFormations, valid };
 };
 
 // null: der Verlauf passt nicht zusammen (z.B. alte Knecht-Spiele ohne Re-Rack-Eintraege) - dann kein Dreieck
@@ -92,4 +97,9 @@ export const buildCupHistory = (match: Match): RackHistory[] | null => {
 export const getFormationMoments = (match: Match): FormationMoment[] => {
     const { formations, valid } = walkCupHistory(match);
     return valid ? formations : [];
+};
+
+export const getMatchFormationMoments = (match: Match): MatchFormationMoment[] => {
+    const { matchFormations, valid } = walkCupHistory(match);
+    return valid ? matchFormations : [];
 };
