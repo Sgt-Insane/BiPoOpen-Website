@@ -126,7 +126,7 @@
 // Kamera-Handy fuer ein Knecht-Spiel: filmt und schreibt mit, was auf den anderen Handys eingetragen wird.
 // Es liest das Live-Spiel nur (wie der Live-Ticker) und belegt keinen Platz im Spiel.
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
-import { onBeforeRouteLeave } from 'vue-router';
+import { onBeforeRouteLeave, useRoute } from 'vue-router';
 import { useToast } from 'primevue/usetoast';
 import DevBadge from '@/components/shared/DevBadge.vue';
 import PageHeader from '@/components/shared/PageHeader.vue';
@@ -147,6 +147,8 @@ useGrayPage();
 const toast = useToast();
 const enabled = isFeatureOn('aufnahme');
 
+// Von der Live-Seite kommt das Spiel gleich mit: /Aufnahme?spiel=<id>
+const route = useRoute();
 const liveId = ref('');
 const { games } = useLiveGames(enabled);
 
@@ -300,6 +302,7 @@ onMounted(() => {
     window.addEventListener('beforeunload', warnUnload);
     timer = setInterval(() => { now.value = Date.now(); }, 500);
     refresh();
+    if (typeof route.query.spiel === 'string' && route.query.spiel) choose(route.query.spiel);
 });
 onBeforeUnmount(() => {
     window.removeEventListener('beforeunload', warnUnload);

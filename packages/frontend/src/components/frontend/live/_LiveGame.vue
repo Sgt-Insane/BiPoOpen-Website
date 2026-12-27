@@ -15,6 +15,12 @@
 
             <LiveStreamPlayer v-if="game" :game="game"/>
 
+            <!-- Dieses Handy als Kamera: Aufnahme und Livestream zu genau diesem Spiel -->
+            <router-link v-if="canFilm" :to="{ name: 'Aufnahme', query: { spiel: id } }" class="lg-film">
+                <i class="pi pi-video"></i> Dieses Spiel filmen<DevBadge feature="aufnahme" />
+                <i class="pi pi-chevron-right lg-film-arrow"></i>
+            </router-link>
+
             <div v-if="view && view.match.turns?.length" class="lg-card">
                 <MatchTimeline :match="view.match" :live="!finished" />
             </div>
@@ -26,10 +32,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { useRoute } from 'vue-router';
+import DevBadge from '@/components/shared/DevBadge.vue';
 import PageHeader from '@/components/shared/PageHeader.vue';
 import { useGrayPage } from '@/components/shared/useGrayPage';
 import MatchElement from '@/components/shared/MatchElement/MatchElement.vue';
 import MatchTimeline from '@/components/shared/MatchElement/MatchTimeline.vue';
+import { isFeatureOn } from '@/util/featureFlags';
 import { getLiveGame, waitForLiveGame, type LiveGame } from '@/components/frontend/biPoKnecht/knechtLive';
 import LiveField from './LiveField.vue';
 import LiveStreamPlayer from '../stream/LiveStreamPlayer.vue';
@@ -46,6 +54,7 @@ const notFound = ref(false);
 const now = ref(Date.now());
 const view = computed(() => game.value ? getLiveView(game.value, now.value) : null);
 const finished = computed(() => game.value?.status !== 'live' || view.value?.isOver);
+const canFilm = computed(() => isFeatureOn('aufnahme') && !!game.value && !finished.value);
 
 // Spielfeld ab dem Anwurf bis zum Ende. Anderer Anwurf (Revanche) oder andere Becherfarben: neu aufbauen
 const showField = computed(() => !!game.value && !finished.value && game.value.startTeamIndex !== null);
@@ -138,6 +147,23 @@ onBeforeUnmount(() => {
     border-radius: 16px;
     background: var(--bp-surface);
     box-shadow: 0 1px 2px rgba(16, 24, 40, .06);
+}
+.lg-film{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 12px 16px;
+    border-radius: 16px;
+    background: var(--bp-surface);
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .06);
+    color: var(--bp-text-strong);
+    font-weight: 700;
+    text-decoration: none;
+}
+.lg-film-arrow{
+    margin-left: auto;
+    color: var(--bp-text-muted);
 }
 .lg-empty{
     font-size: 14px;

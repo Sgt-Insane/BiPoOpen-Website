@@ -16,23 +16,21 @@
 
             <!-- Features -->
             <section class="dv-card">
-                <h2 class="dv-card-title">Features</h2>
+                <h2 class="dv-card-title">Features in Arbeit</h2>
+                <div v-if="!features.length" class="dv-row-sub">Gerade ist nichts in Arbeit, alles ist für alle freigegeben.</div>
                 <div v-for="feature in features" :key="feature.key" class="dv-row dv-row--feature">
-                    <div class="dv-row-text" :class="{ 'dv-row-text--toggle': !feature.released && devState.enabled }"
-                        @click="!feature.released && devState.enabled && setFeature(feature.key, !feature.on)">
+                    <div class="dv-row-text" :class="{ 'dv-row-text--toggle': devState.enabled }"
+                        @click="devState.enabled && setFeature(feature.key, !feature.on)">
                         <div class="dv-row-title">{{ feature.title }}</div>
                         <div class="dv-row-sub">{{ feature.description }}</div>
-                        <span class="dv-chip" :class="{ 'dv-chip--released': feature.released }">
-                            {{ feature.released ? `Seit v${feature.release} für alle` : `In Arbeit · geplant für v${feature.release}` }}
-                        </span>
-                        <router-link v-if="feature.on && feature.path" :to="feature.path" class="dv-open" @click.stop>Seite öffnen <i class="pi pi-chevron-right"></i></router-link>
+                        <span class="dv-chip">In Arbeit · geplant für v{{ feature.release }}</span>
                     </div>
                     <button
                         type="button"
                         role="switch"
                         class="dv-switch"
                         :aria-checked="feature.on"
-                        :disabled="feature.released || !devState.enabled"
+                        :disabled="!devState.enabled"
                         :aria-label="feature.title"
                         @click="setFeature(feature.key, !feature.on)"
                     ></button>
@@ -84,18 +82,17 @@ import { computed, ref } from 'vue';
 import PageHeader from '@/components/shared/PageHeader.vue';
 import { useGrayPage } from '@/components/shared/useGrayPage';
 import {
-    FEATURES, buildReleasePush, devState, draftReleases, isFeatureOn, isFeatureToggledOn, isReleased, publishedReleases,
+    FEATURES, buildReleasePush, devState, draftReleases, isFeatureToggledOn, isReleased, publishedReleases,
     setDevMode, setFeature, type FeatureKey,
 } from '@/util/featureFlags';
 
 useGrayPage();
 
-const features = computed(() => (Object.keys(FEATURES) as FeatureKey[]).map(key => ({
+// Nur was noch in Arbeit ist: Freigegebenes laesst sich nicht mehr schalten
+const features = computed(() => (Object.keys(FEATURES) as FeatureKey[]).filter(key => !isReleased(key)).map(key => ({
     key,
     ...FEATURES[key],
-    path: (FEATURES[key] as { path?: string }).path,
-    released: isReleased(key),
-    on: isReleased(key) || (devState.enabled && isFeatureToggledOn(key)),
+    on: devState.enabled && isFeatureToggledOn(key),
 })));
 
 // Neueste zuerst: Entwuerfe, dann die zuletzt veroeffentlichte Version
@@ -187,17 +184,6 @@ const sendTestPush = async () => {
     font-size: 13px;
     color: var(--bp-text-muted);
 }
-.dv-open{
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    color: var(--main-color);
-    font-size: 14px;
-    font-weight: 700;
-    text-decoration: none;
-}
-.dv-open .pi{ font-size: 12px; }
 .dv-chip{
     margin-top: 4px;
     padding: 2px 8px;
@@ -206,10 +192,6 @@ const sendTestPush = async () => {
     color: #9A6400;
     font-size: 11px;
     font-weight: 700;
-}
-.dv-chip--released{
-    background: var(--bp-primary-weak);
-    color: var(--main-color);
 }
 .dv-switch{
     position: relative;

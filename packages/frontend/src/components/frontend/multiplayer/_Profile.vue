@@ -12,17 +12,24 @@
                 <i class="pi pi-chevron-right pf-link-arrow"></i>
             </router-link>
         </template>
+
+        <!-- Gefilmte Spiele liegen nur auf diesem Handy, auch wenn gerade kein Spiel laeuft -->
+        <router-link v-if="recordingCount" :to="{ name: 'Aufnahme' }" class="pf-link">
+            <i class="pi pi-video"></i> Aufnahmen auf diesem Handy ({{ recordingCount }})<DevBadge feature="aufnahme" />
+            <i class="pi pi-chevron-right pf-link-arrow"></i>
+        </router-link>
     </div>
 </template>
 
 <script setup lang="ts">
 import DevBadge from '@/components/shared/DevBadge.vue';
-import { onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { isFeatureOn } from '@/util/featureFlags';
 import { useGrayPage } from '@/components/shared/useGrayPage';
 import PageHeader from '@/components/shared/PageHeader.vue';
 import { getPlayerProfilePath } from '@/util/util';
+import { listRecordings } from '../recording/recordingStorage';
 import ProfilePicker from './ProfilePicker.vue';
 import { useProfile } from './useProfile';
 
@@ -31,10 +38,12 @@ useGrayPage();
 const { profileName } = useProfile();
 
 const router = useRouter();
+const recordingCount = ref(0);
 
-onMounted(() => {
+onMounted(async () => {
     // Nur, wenn das Feature freigegeben ist (featureFlags.ts)
     if (!isFeatureOn('profil')) return router.replace('/');
+    if (isFeatureOn('aufnahme')) recordingCount.value = (await listRecordings()).length;
 });
 </script>
 

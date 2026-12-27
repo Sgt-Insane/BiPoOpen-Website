@@ -19,7 +19,7 @@ import { isDemoMode } from '@/util/demoGames';
 // push: false = Version wird veroeffentlicht (Neuigkeiten, Features frei), aber ohne Update-Push. Fehlt es, gibt es den Push.
 export type Release = { version: string; date: string; title: string; notes: string[]; details?: string[]; draft?: boolean; push?: boolean };
 
-// path: eigene Seite ohne Einstieg auf der Webseite, verlinkt nur unter /Entwickler
+// Die Schalter unter /Entwickler blenden nur ein: jedes Feature braucht seinen Einstieg auf der Webseite selbst
 export const FEATURES = {
     live: {
         title: 'Live-Ticker',
@@ -48,16 +48,15 @@ export const FEATURES = {
     },
     aufnahme: {
         title: 'Spiel filmen',
-        description: 'Ein zweites Handy auf dem Stativ filmt das Knecht-Spiel. Video und Würfe werden zusammen gespeichert, als Trainingsdaten für die automatische Wurferkennung.',
-        path: '/Aufnahme',
+        description: 'Ein zweites Handy auf dem Stativ filmt das Knecht-Spiel: Live-Spiel antippen, dann „Dieses Spiel filmen“. Video und Würfe werden zusammen gespeichert, als Trainingsdaten für die automatische Wurferkennung.',
         release: '2.2.0',
     },
     stream: {
         title: 'Livestream senden',
-        description: 'Das Kamera-Handy überträgt das Spiel live: unter „Spiel filmen“ auf „Livestream starten“. Zuschauen können alle, auf der Live-Seite des Spiels unter dem Spielfeld.',
+        description: 'Das Kamera-Handy überträgt das Spiel live: „Spiel filmen“ einschalten, Live-Spiel antippen, „Dieses Spiel filmen“, „Livestream starten“. Zuschauen können alle, auf der Live-Seite des Spiels unter dem Spielfeld.',
         release: '2.3.0',
     },
-} satisfies Record<string, { title: string; description: string; release: string; path?: string }>;
+} satisfies Record<string, { title: string; description: string; release: string }>;
 
 export type FeatureKey = keyof typeof FEATURES;
 
