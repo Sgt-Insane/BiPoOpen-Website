@@ -1,3 +1,5 @@
+import { isTrickshotOver } from './knechtEngine';
+
 // Eigene Piktogramme fuer alle Wurfarten (24x24): minimalistische Linien in currentColor, Flaechen mit
 // dezenter Fuellung in derselben Farbe (soft, angelehnt an das Icon-Set der Webseite), der Ball immer weiss. Becher, Ball und Tisch sehen ueberall gleich aus, damit man die Symbole auf einen Blick unterscheidet.
 
@@ -139,6 +141,7 @@ export const TURN_ICONS: Record<Turn['type'], KnechtIconName> = {
 // Ausgleich, Fuehrungswechsel und Highlights aendern das Symbol nicht.
 export const getTurnIcon = (turn: Turn, previous?: Turn): KnechtIconName => {
     const data = (turn.data ?? {}) as Record<string, unknown>;
+    if (isTrickshotOver(turn, previous)) return 'airball';
     if (turn.type === 'miss' && data.offTable) return 'offTable';
     if (turn.type === 'miss' && data.edge) return 'edge';
     if (turn.type === 'penalty' && data.card !== 'red' && !(data.cups as number[] | undefined)?.length) return 'warning';

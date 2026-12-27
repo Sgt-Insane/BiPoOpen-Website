@@ -142,6 +142,9 @@ const OUTCOMES: { value: EditOutcome; label: string }[] = [
     { value: 'trickshot', label: 'Ball zurück (Trickshot)' },
 ];
 
+// Trickshot, der ohne Kante oder Tisch hinten hinausflog: heisst "Airball", zaehlt aber nur als Nullwurf
+const isTrickshotAir = computed(() => isTrickshotOpen(stateBefore.value) && !(action.value?.type === 'throw' && (action.value.edge || action.value.touches)));
+
 const actionIndex = computed(() => getActionIndexOfTurn(props.game.actions.value, props.turnIndex));
 const action = computed(() => props.game.actions.value[actionIndex.value]);
 const isEditable = computed(() => action.value?.type === 'throw' || action.value?.type === 'trickshot');
@@ -154,9 +157,10 @@ const allowedThrowers = computed(() => {
     const current = action.value;
     return current?.type === 'throw' || current?.type === 'trickshot' ? [...new Set([...allowed, current.player])] : allowed;
 });
-// Beim Trickshot gibt es keinen Airball, dort heisst es "Vom Tisch" (aeltere Eintraege bleiben, wie sie sind)
+// Beim Trickshot zaehlt kein Airball, der Eintrag heisst nur so (isTrickshotAir) (aeltere Eintraege bleiben, wie sie sind)
 const outcomes = computed(() => OUTCOMES.filter(option => option.value !== 'airball' || !isTrickshotOpen(stateBefore.value)
-    || (action.value?.type === 'throw' && action.value.outcome === 'airball')));
+    || (action.value?.type === 'throw' && action.value.outcome === 'airball'))
+    .map(option => option.value === 'offTable' && isTrickshotAir.value ? { ...option, label: 'Airball (zählt nicht)' } : option));
 const hittable = computed(() => getHittableCups(stateBefore.value));
 const originalCup = computed(() => action.value?.type === 'throw' ? action.value.cup : undefined);
 

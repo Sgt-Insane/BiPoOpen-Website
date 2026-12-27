@@ -12,11 +12,13 @@
         @contextmenu="onContextMenu"
         @dragstart.prevent
     >
-        <!-- Hinter den Bechern: Airball (Ball ueber den Tisch), nach Kante/Tisch und beim Trickshot "Vom Tisch" -->
-        <div v-if="isTarget && !readonly" class="kn-zone kn-zone-airball" :class="{ 'kn-zone--off-table': game.offTableZone.value }" @click.stop="onClick('airball')">
-            <span class="kn-zone-label"><KnechtIcon :name="game.offTableZone.value ? 'offTable' : 'airball'" /> {{ game.offTableZone.value ? 'Vom Tisch' : 'Airball' }}</span>
+        <!-- Hinter den Bechern: Airball (Ball ueber den Tisch), nach Kante oder Tisch "Vom Tisch" -->
+        <div v-if="isTarget && !readonly" class="kn-zone kn-zone-airball" :class="{ 'kn-zone--off-table': !!game.pendingBall.value, 'kn-zone--aimed': !!airballAt }" @click.stop="onClick('airball')">
+            <span class="kn-zone-label"><KnechtIcon :name="game.pendingBall.value ? 'offTable' : 'airball'" /> {{ game.pendingBall.value ? 'Vom Tisch' : 'Airball' }}</span>
         </div>
 
+        <!-- Eines der vier Tischfelder: moeglichst quadratisch, die Becher stehen hinten. Drumherum ist kein Tisch -->
+        <div class="kn-table">
         <div class="kn-pyramid">
             <div v-for="(row, rowIndex) in CUP_ROWS" :key="rowIndex" class="kn-row">
                 <button
@@ -61,9 +63,15 @@
             </span>
             <slot name="front"></slot>
         </div>
+        </div>
 
         <!-- Ball an der Kante oder auf dem Tisch (Halten), danach "Wohin danach?" -->
         <KnechtBallPath v-if="showPath" :path="path" :holding="!!holdContact" :countdown="game.pendingCountdown.value" :geometry="geometry!" :ballSize="geometry!.radius * 2 * BALL_TO_CUP" :flipped="rotated" />
+
+        <!-- Gehaltener Ball ueber der Airball-Zone: loslassen = Airball (bzw. "Vom Tisch") -->
+        <Teleport v-if="airballAt && geometry" to="body">
+            <span class="kn-landed kn-landed--held" :style="{ left: `${airballAt.x}px`, top: `${airballAt.y}px`, width: `${geometry.radius * 2 * BALL_TO_CUP}px`, height: `${geometry.radius * 2 * BALL_TO_CUP}px` }" aria-hidden="true"></span>
+        </Teleport>
 
         <!-- Nullwurf: der Ball bleibt kurz genau an der getippten Stelle liegen -->
         <Teleport v-if="flash" to="body">
@@ -204,7 +212,7 @@ const enterCup = (cup: number, field: RackGeometry, time?: number) => {
 
 // Airball, bzw. "Vom Tisch" ("Wohin danach?" und Trickshot): Ball ist ueber den Tisch weg
 const enterAirball = (field: RackGeometry, tap?: Point, time?: number) => {
-    const offTable = props.game.offTableZone.value;
+    const offTable = !!props.game.pendingBall.value;
     const side = tap && getAirballSide(getSpot(tap, field), getAimedCups(props.game.state.value));
     if (!props.game.throwMiss('airball', { side }, time)) return;
     vibrate(offTable ? 'table' : 'airball');
@@ -250,11 +258,14 @@ type Press = { pointerId: number; start: Point; at: Point; time: number; timer: 
 let press: Press | null = null;
 // Finger haelt: der Ball klebt an der Kante bzw. liegt auf dem Tisch unter dem Finger
 const holdContact = shallowRef<BallContact | null>(null);
+// Finger haelt den Ball ueber der Airball-Zone (dann gibt es keinen holdContact)
+const airballAt = shallowRef<Point | null>(null);
 
 const cancelPress = () => {
     if (press?.timer) clearTimeout(press.timer);
     press = null;
     holdContact.value = null;
+    airballAt.value = null;
 };
 
 // Der Browser schickt nach dem Loslassen noch einen Klick. Das Feld hat sich dann schon geaendert, er koennte sonst
@@ -287,6 +298,11 @@ const startHold = () => {
     const field = getGeometry();
     if (!field || !props.isTarget || props.game.pick.value) return;
     geometry.value = field;
+    if (isAirball(press.start, field)) {
+        airballAt.value = press.at;
+        vibrate('airball');
+        return;
+    }
     // Der Becher unter dem Finger beim Aufsetzen gilt, bis der Finger weiterzieht (siehe dragContact)
     const cup = cupAt(press.start, field, CUP_REACH);
     holdContact.value = cup === null ? tableContact(clampToRack(press.at), field) : rimContact(press.at, cup, field);
@@ -302,9 +318,7 @@ const onPointerDown = (event: PointerEvent) => {
     if (press && !event.isPrimary) return;
     cancelPress();
     const point = { x: event.clientX, y: event.clientY };
-    const field = getGeometry();
-    const canHold = !props.game.pick.value && !(field ? isAirball(point, field) : contains(getAirballRect(), point));
-    press = { pointerId: event.pointerId, start: point, at: point, time: Date.now(), timer: canHold ? setTimeout(startHold, HOLD_MS) : null };
+    press = { pointerId: event.pointerId, start: point, at: point, time: Date.now(), timer: !props.game.pick.value ? setTimeout(startHold, HOLD_MS) : null };
     try { root.value?.setPointerCapture(event.pointerId); } catch { /* egal */ }
 };
 
@@ -312,10 +326,18 @@ const onPointerMove = (event: PointerEvent) => {
     if (!press || event.pointerId !== press.pointerId) return;
     press.at = { x: event.clientX, y: event.clientY };
     const contact = holdContact.value;
-    if (!contact || !geometry.value) return;
-    const next = dragContact(clampToRack(press.at), geometry.value, contact);
+    if ((!contact && !airballAt.value) || !geometry.value) return;
+    // Hinter den Tisch gezogen: Airball, solange der Finger dort bleibt
+    if (isAirball(press.at, geometry.value)) {
+        if (!airballAt.value) vibrate('airball');
+        airballAt.value = press.at;
+        holdContact.value = null;
+        return;
+    }
+    airballAt.value = null;
+    const next = dragContact(clampToRack(press.at), geometry.value, contact ?? tableContact(clampToRack(press.at), geometry.value));
     // Einrasten und Loesen spuert man
-    if (next.kind !== contact.kind || (next.kind === 'rim' && contact.kind === 'rim' && next.cup !== contact.cup)) vibrate(next.kind === 'rim' ? 'edge' : 'table');
+    if (!contact || next.kind !== contact.kind || (next.kind === 'rim' && contact.kind === 'rim' && next.cup !== contact.cup)) vibrate(next.kind === 'rim' ? 'edge' : 'table');
     holdContact.value = next;
 };
 
@@ -324,9 +346,13 @@ const onPointerUp = (event: PointerEvent) => {
     if (!press || event.pointerId !== press.pointerId) return;
     const { start, time } = press;
     const contact = holdContact.value;
+    const airball = airballAt.value;
     const slip = Math.hypot(event.clientX - start.x, event.clientY - start.y);
     cancelPress();
-    if (contact) props.game.placeBall(contact, time);
+    if (airball) {
+        const field = getGeometry();
+        if (field) enterAirball(field, airball, time);
+    } else if (contact) props.game.placeBall(contact, time);
     else if (slip <= TAP_SLIP) enterTap(start, time);
 };
 
@@ -420,9 +446,28 @@ onBeforeUnmount(() => {
 
 .kn-rack--target{
     cursor: pointer;
-    background: var(--bp-fill-strong);
-    box-shadow: inset 0 0 0 1.5px rgba(31, 35, 40, .08);
+    background: var(--bp-surface);
 }
+.kn-table{
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: inherit;
+    align-items: stretch;
+    min-width: 0;
+    min-height: 0;
+}
+.kn-rack--target .kn-table{
+    margin: 0 8px 8px;
+    border-radius: 6px;
+    background: var(--bp-fill-strong);
+    box-shadow: inset 0 0 0 2px var(--bp-border-strong);
+}
+.kn-rack--target.kn-rack--down .kn-table{ margin: 8px 8px 0; }
+/* Hochkant: hoechstens so hoch wie breit, der Rest der Hoehe gehoert dem Airball-Bereich */
+.kn-rack--target.kn-rack--up .kn-table,
+.kn-rack--target.kn-rack--down .kn-table{ flex: 0 1 min(100cqw - 16px, 100cqh - 66px); }
+.kn-rack--target.kn-rack--left .kn-table{ margin: 8px 8px 8px 0; }
+.kn-rack--target.kn-rack--right .kn-table{ margin: 8px 0 8px 8px; }
 .kn-rack--readonly{
     pointer-events: none;
 }
@@ -473,15 +518,21 @@ onBeforeUnmount(() => {
     display: flex;
     align-items: center;
     justify-content: center;
-    flex: 0 0 14%;
-    margin: 6px;
-    border: 1.5px dashed rgba(31, 35, 40, .18);
-    border-radius: 14px;
-    background: rgba(97, 195, 217, .06);
+    flex: 1 0 46px;
+    margin: 6px 24px 6px;
+    border: 2px dashed var(--bp-border-strong);
+    border-radius: 999px;
+    background: transparent;
 }
 .kn-zone:active{
     background: rgba(97, 195, 217, .18);
 }
+/* Gehaltener Ball schwebt darueber: loslassen traegt ihn hier ein */
+.kn-zone.kn-zone--aimed{
+    border: 3px solid #F5A524;
+    background: rgba(245, 165, 36, .22);
+}
+.kn-zone--aimed .kn-zone-label{ color: var(--bp-text-strong); }
 /* Vom Tisch: deutlich anders als Airball, damit man den Wechsel sieht */
 .kn-zone--off-table{
     border-color: #F5A524;
@@ -490,7 +541,9 @@ onBeforeUnmount(() => {
 .kn-zone--off-table .kn-zone-label{ color: var(--bp-text-strong); }
 .kn-rack--left .kn-zone,
 .kn-rack--right .kn-zone{
-    flex-basis: 14%;
+    flex: 0 0 11%;
+    margin: 24px 8px;
+    border-radius: 24px;
 }
 .kn-zone-label{
     display: inline-flex;
@@ -511,9 +564,9 @@ onBeforeUnmount(() => {
 
 /* ─── Becher (Draufsicht: farbiger Rand, heller Boden) ─── */
 .kn-pyramid{
-    /* Hochkant bleibt neben Airball-Zone (14 %) und der Zeile fuer Hinweis oder Knopf (80 px mit Abstaenden) der Rest fuer das
-       Dreieck (3,7 Becher hoch). 19 % der Breite lassen seitlich Tisch frei. */
-    --kn-cup: min(19cqw, max(9cqh, (86cqh - 80px) / 3.7));
+    /* Hochkant: Tischfeld (siehe .kn-table) ohne die Zeile fuer Hinweis oder Knopf und den Abstand zur Hinterkante, das
+       Dreieck ist 3,7 Becher hoch. 19 % der Breite lassen seitlich Tisch frei. */
+    --kn-cup: min(19cqw, max(9cqh, (min(100cqw - 16px, 100cqh - 66px) - 70px) / 3.7));
     display: flex;
     flex-direction: column-reverse;
     align-items: center;
@@ -523,6 +576,9 @@ onBeforeUnmount(() => {
     min-width: 0;
 }
 .kn-rack--down .kn-pyramid{ flex-direction: column; }
+/* Becher stehen an der Hinterkante, der freie Tisch liegt davor */
+.kn-rack--target.kn-rack--up .kn-pyramid,
+.kn-rack--target.kn-rack--down .kn-pyramid{ justify-content: flex-end; padding: 10px 0; }
 /* Schiri (Tisch von der Seite): neben dem Dreieck liegen Airball-Zone (14 %) und Hinweis (20 %), das Dreieck
    ist etwa 4,4 Becher breit. 13,5 % der Breite fuellt den Platz dazwischen aus, mit etwas Abstand. */
 .kn-rack--left .kn-pyramid,
@@ -717,7 +773,7 @@ onBeforeUnmount(() => {
 /* Schiri: hier steht nur der Hinweis (Nullwurf / Bouncer-Schritte), die Knoepfe liegen beim werfenden Team */
 .kn-rack--left .kn-front,
 .kn-rack--right .kn-front{
-    width: 20%;
+    width: 20cqw;
     padding: 10px 6px;
 }
 /* Wartender Tisch: keine Eingabe, das Dreieck steht mittig */
@@ -754,6 +810,7 @@ onBeforeUnmount(() => {
     pointer-events: none;
     animation: kn-landed .9s ease-out forwards !important;
 }
+.kn-landed--held{ animation: none !important; }
 @keyframes kn-landed{
     0%, 65%{ opacity: 1; }
     100%{ opacity: 0; }

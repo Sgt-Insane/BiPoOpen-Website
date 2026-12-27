@@ -5,6 +5,7 @@ vi.hoisted(() => { globalThis.localStorage?.setItem('bipo_knecht_muted', 'true')
 
 import KnechtRack from './KnechtRack.vue';
 import { AFTER_HOLD_GRACE_MS, AFTER_HOLD_MS } from './knechtBallPath';
+import { countAirballs, isTrickshotOver } from './knechtEngine';
 import { CUP_SPOTS } from './knechtQuadrants';
 import { useBiPoKnecht, type BiPoKnechtGame } from './useBiPoKnecht';
 
@@ -189,6 +190,36 @@ describe('KnechtRack: Tippen und Halten', () => {
         expect(game.actions.value).toMatchObject([{ outcome: 'airball', side: 'rechts' }]);
     });
 
+    it('gehaltenen Ball in die Airball-Zone ziehen: Zone leuchtet, loslassen = Airball, zurueckziehen = Tisch', async () => {
+        const aimed = () => !!rack.querySelector('.kn-zone--aimed');
+        fire('pointerdown', 60, 350);
+        vi.advanceTimersByTime(210);
+        await nextTick();
+        expect(aimed()).toBe(false);
+        fire('pointermove', 300, 30);
+        await nextTick();
+        expect(aimed()).toBe(true);
+        expect(document.querySelector('.kbp-loupe')).toBeNull();
+        fire('pointermove', 60, 350);
+        await nextTick();
+        expect(aimed()).toBe(false);
+        expect(document.querySelector('.kbp-loupe')).not.toBeNull();
+        fire('pointermove', 300, 30);
+        fire('pointerup', 300, 30);
+        click();
+        await nextTick();
+        expect(aimed()).toBe(false);
+        expect(game.pendingBall.value).toBeNull();
+        expect(game.actions.value).toMatchObject([{ outcome: 'airball', side: 'rechts' }]);
+    });
+
+    it('lag der Ball vorher schon auf Kante oder Tisch, ist es "Vom Tisch" und kein Airball', () => {
+        hold(centerOf(4).x, centerOf(4).y);
+        hold(60, 350, { x: 300, y: 30 });
+        expect(game.actions.value).toMatchObject([{ outcome: 'miss', offTable: true, edge: { cup: 4 } }]);
+        expect(game.actions.value).toHaveLength(1);
+    });
+
     it('nach dem Halten heisst die Airball-Zone "Vom Tisch", ein Tipp ist sofort fertig', async () => {
         const label = () => rack.querySelector('.kn-zone-airball')?.textContent?.trim();
         expect(label()).toBe('Airball');
@@ -200,9 +231,15 @@ describe('KnechtRack: Tippen und Halten', () => {
         expect(game.actions.value).toMatchObject([{ outcome: 'miss', offTable: true, edge: { cup: 4 } }]);
         expect(label()).toBe('Airball');
         tap(40, 380);
+        // Trickshot: heisst "Airball", zaehlt aber nicht als einer
         game.catchBall(0);
         await nextTick();
-        expect(label()).toBe('Vom Tisch');
+        expect(label()).toBe('Airball');
+        tap(300, 30);
+        expect(game.actions.value.at(-1)).toMatchObject({ outcome: 'miss', offTable: true });
+        const turns = game.state.value.turns;
+        expect(countAirballs(turns, 0)).toBe(0);
+        expect(isTrickshotOver(turns.at(-1)!, turns.at(-2))).toBe(true);
     });
 
     it('zweiter Finger stoert den ersten nicht', () => {

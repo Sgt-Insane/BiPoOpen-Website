@@ -1,4 +1,4 @@
-import { isHitTurnType, isOffTable, isTrickshotAirball, splitBomb } from './knechtEngine';
+import { isHitTurnType, isOffTable, isTrickshotOver, isTrickshotAirball, splitBomb } from './knechtEngine';
 
 // Statistik aus dem Wurfverlauf (Turns) eines Spiels: fuer den Spielende-Bildschirm und das Spielerprofil.
 // Rein, ohne Vue und ohne Netzwerk.
@@ -83,7 +83,7 @@ export const getTurnStats = (match: Match, turns: Turn[], points: number[][]): K
             if (turn.type === 'airball') entry.airballs++;
             else entry.misses++;
             if (turn.type === 'miss' && data.edge) entry.edges++;
-            if (isOffTable(turn)) entry.offTables++;
+            if (isOffTable(turn) && !isTrickshotOver(turn, turns[index - 1])) entry.offTables++;
             streaks.set(entry, 0);
         }
         pendingTrickshot = null;

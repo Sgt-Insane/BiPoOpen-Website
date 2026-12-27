@@ -170,7 +170,7 @@ import Avatar from '@/components/shared/Avatar.vue';
 import GlossaryText from '@/components/shared/GlossaryText.vue';
 import KnechtIcon from '@/components/frontend/biPoKnecht/KnechtIcon.vue';
 import { getTurnIcon, type KnechtIconName } from '@/components/frontend/biPoKnecht/knechtIcons';
-import { isHitTurnType, isOffTable, isTrickshotAirball } from '@/components/frontend/biPoKnecht/knechtEngine';
+import { isHitTurnType, isOffTable, isTrickshotOver, isTrickshotAirball } from '@/components/frontend/biPoKnecht/knechtEngine';
 import { getAccuracy, getScoringTeam, getTurnHits, getTurnStats } from '@/components/frontend/biPoKnecht/knechtStats';
 import { getEloPlayerKey } from '@/components/frontend/worldRanking/eloRating';
 import { formatEdgeKind, formatHitEdge } from '@/components/frontend/biPoKnecht/knechtEdges';
@@ -246,6 +246,7 @@ const HIT_FOLLOW_UPS = new Set<Turn['type']>(['hit', 'ballsback', 'onfire', 'bou
 
 const getLabel = (turn: Turn, previous: Turn | undefined, cups: number) => {
     const data = getData(turn);
+    if (isTrickshotOver(turn, previous)) return 'Trickshot · Airball (zählt nicht als Airball)';
     // Kante ohne Becher-Nummer: welcher Becher, ist fuer die Wurfliste egal
     if (turn.type === 'miss' && (data.edge || isOffTable(turn))) return [
         isOffTable(turn) && isTrickshotHit(turn, previous) && 'Trickshot',

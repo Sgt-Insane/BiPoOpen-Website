@@ -54,6 +54,7 @@ const props = defineProps<{
 
 // Fast zwei Drittel der Breite, quer gut die halbe Hoehe
 const LOUPE_SIZE = Math.round(Math.min(window.innerWidth * .64, window.innerHeight * .55, 270));
+const LOUPE_SMALL = 180;        // ueber dem Tisch reicht eine kleine Lupe, am Becher waechst sie
 const LOUPE_GAP = 40;
 const LOUPE_CUPS = 2.2;         // so viele Becher passen nebeneinander hinein: man sieht, zwischen welchen der Ball liegt
 
@@ -103,8 +104,15 @@ const loupeStyle = computed(() => {
     const aside = Math.min(Math.abs(wanted - top) / 80, 1);
     const centered = clamp(x - LOUPE_SIZE / 2, window.innerWidth);
     const beside = clamp(toRight.value ? x + LOUPE_GAP : x - LOUPE_GAP - LOUPE_SIZE, window.innerWidth);
+    const left = centered + (beside - centered) * aside;
+    // Beim Wachsen bleibt der Rand am Finger, wo er ist
+    const center = { x: left + LOUPE_SIZE / 2, y: top + LOUPE_SIZE / 2 };
+    const distance = Math.hypot(x - center.x, y - center.y) || 1;
+    const origin = (from: number, to: number) => `${LOUPE_SIZE / 2 + (to - from) / distance * LOUPE_SIZE / 2}px`;
     return {
-        left: `${centered + (beside - centered) * aside}px`,
+        left: `${left}px`,
+        transform: `scale(${activeCup.value === null ? Math.min(LOUPE_SMALL / LOUPE_SIZE, 1) : 1})`,
+        transformOrigin: `${origin(center.x, x)} ${origin(center.y, y)}`,
         top: `${top}px`,
         width: `${LOUPE_SIZE}px`,
         height: `${LOUPE_SIZE}px`,
@@ -180,6 +188,7 @@ const loupeStyle = computed(() => {
     overflow: hidden;
     background: #DDE6EC;
     box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+    transition: transform .15s ease-out;
 }
 .kbp-loupe-view{
     width: 100%;
