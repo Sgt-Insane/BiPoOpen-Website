@@ -64,6 +64,19 @@ export const getPlayerDays = (games: StatGame[], playerId: string) => {
     return [...days].map(([date, day]) => ({ date: Date.parse(date), ...day }));
 };
 
+// Bilanz von a: gegen b und zusammen im Team
+export const getDuel = (games: StatGame[], a: string, b: string) => {
+    const duel = { against: createTally(), together: createTally() };
+    for (const game of games) {
+        const sideA = game.isRanked ? getPlayerSide(game, a) : null;
+        const sideB = getPlayerSide(game, b);
+        if (sideA === null || sideB === null) continue;
+        const winner = getWinner(game);
+        addResult(sideA === sideB ? duel.together : duel.against, winner === null ? 'D' : winner === sideA ? 'W' : 'L');
+    }
+    return duel;
+};
+
 // Kennzahlen eines Spielers. Spiele ohne Wertung (is_ranked) zaehlen nicht mit
 export const getPlayerStats = (allGames: StatGame[], playerId: string, { now, period, format }: { now: number; period: StatsPeriod; format: StatsFormat }) => {
     const since = period === 'all' ? -Infinity : now - PERIOD_DAYS[period] * DAY_MS;

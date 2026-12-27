@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { getPlayerKey } from '@bipo/shared';
+import { getPlayerKey, type Player } from '@bipo/shared';
 import AutoComplete from 'primevue/autocomplete';
 
 // Spieler suchen oder einen neuen Namen eintippen
 const name = defineModel<string>({ required: true });
 const props = defineProps<{ placeholder?: string; label?: string; excludedNames?: string[]; onlyExisting?: boolean; disabled?: boolean }>();
+const emit = defineEmits<{ picked: [player: Player] }>();
 
 const { data: players } = usePlayers();
 const suggestions = ref<string[]>([]);
@@ -12,6 +13,10 @@ const getPlayer = (value: string) => players.value.find(player => getPlayerKey(p
 const search = (query: string) => {
     const excluded = new Set(props.excludedNames?.map(getPlayerKey));
     suggestions.value = rankPlayers(players.value.filter(player => !excluded.has(getPlayerKey(player.name))), query).slice(0, 8).map(player => player.name);
+};
+const onPicked = (value: string) => {
+    const player = getPlayer(value);
+    if (player) emit('picked', player);
 };
 const isNew = computed(() => !!name.value.trim() && !!players.value.length && !getPlayer(name.value));
 </script>
@@ -30,6 +35,7 @@ const isNew = computed(() => !!name.value.trim() && !!players.value.length && !g
             inputClass="bp-input"
             fluid
             @update:modelValue="name = $event ?? ''"
+            @option-select="onPicked($event.value)"
             @complete="search($event.query)"
         >
             <template #option="{ option }">

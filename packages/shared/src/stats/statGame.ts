@@ -12,6 +12,7 @@ export type StatGame = {
     competitionId: string | null;
     stageId: string | null;
     matchupId: string | null;
+    locationId: string | null;
     time: number;                   // Turnierspiele ohne Uhrzeit: Beginn des Turniers
     durationMinutes: number | null;
     isRanked: boolean;              // zaehlt fuer Profile, Elo und Rekorde

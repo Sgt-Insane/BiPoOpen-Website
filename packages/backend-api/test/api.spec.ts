@@ -267,6 +267,22 @@ describe('Statistik', () => {
         expect((await guest.players({ slug: 'joern-suess' }).get({ query: {} })).data!.days).toMatchObject([{ games: 1, wins: 1 }]);
     });
 
+    it('liefert Rekorde, Abzeichen, Stellungen und Wuerfe', async () => {
+        const side = (name: string, score: number) => ({ score, players: [{ name, score }] });
+        const throwAt = (cupIndex: number) => ({ type: 'hit' as const, side: 0 as const, position: 0, time: null, data: { cupIndex } });
+        // Nach dem ersten Treffer fehlt nur Becher 5
+        await create(openGame({ sides: [side('Wurf Eins', 19), side('Wurf Zwei', 0)], events: [throwAt(4), throwAt(0)] }));
+        const { data } = await guest.players({ slug: 'wurf-eins' }).achievements.get();
+        expect(data!.records.find(({ key }) => key === 'most-hits-1v1')).toMatchObject({ own: 19, isHolder: true, holders: [{ name: 'Wurf Eins' }] });
+        expect(data!.badges.find(({ id }) => id === 'shutout')).toMatchObject({ isUnlocked: true });
+        expect(data!.formations).toEqual([{ name: 'Arschlochbecher', count: 1 }]);
+        expect(data!.titles).toEqual([]);
+        expect((await guest.players({ slug: 'wurf-eins' }).get({ query: {} })).data!.throws).toMatchObject({ games: 1, throws: 2, hits: 2, bestStreak: 2 });
+        const { data: duel } = await guest.players({ slug: 'wurf-eins' }).duel({ other: 'wurf-zwei' }).get();
+        expect(duel).toEqual({ against: { games: 1, wins: 1, losses: 0 }, together: { games: 0, wins: 0, losses: 0 } });
+        expect((await guest.players({ slug: 'niemand' }).achievements.get()).status).toBe(404);
+    });
+
     it('liefert Tabellen, Rangliste und eine Fehlermeldung fuer Unbekanntes', async () => {
         const { data: standings } = await guest.competitions({ slug: 'league-2026-27-1' }).standings.get();
         expect(standings!.tables[0]!.rows[0]).toMatchObject({ place: 1 });

@@ -115,6 +115,8 @@ competitions                 „Weck BiPo Open 2026“
 - Ein Unentschieden ist weder Sieg noch Niederlage. Die alte Seite zählt es im Profil als Sieg für das zweite Team.
 - `competitions.is_ranked`: Nur die BiPo Open 2020 und 2022 bis 2026 zählen heute für Profile und Elo, 2021, SCW und Kirmes nicht. Das bleibt so.
 - Turnierspiele ohne Uhrzeit haben ein leeres `played_at`, es gilt das Datum des Turniers.
+- Spiele der BiPo Opens bekommen beim Import das Stammhaus als Ort, die alte Seite ergänzte es erst auf der Karte.
+- Rekorde, Abzeichen, Stellungen und Wurfstatistik rechnet die API aus den Spielen (`packages/shared/src/stats`). Anders als auf der alten Seite zählen in der Wurfstatistik auch Ligaspiele, die 10:0 aus dem Turnier 2020 (nur Sieger bekannt) sind kein „Zu Null“, und wer ohne Namen eingetragen ist, schuldet keine nackte Meile.
 - Turnier-Anmeldungen sind vorerst nicht dabei.
 
 ### Konten und Rechte
@@ -164,16 +166,16 @@ Die alte Seite läuft auf Vercel weiter, bis Schritt 9 abgeschlossen ist.
 2. **`shared`:** Zod-Schemas, Engine und Statistik mit bestehenden Tests umziehen.
 3. **`shared-db`:** Schema, Migrationen, Import, Prüfbericht, Seed. *Fertig, wenn alt und neu übereinstimmen.*
 4. **`backend-api`:** Endpunkte, Bilder, Push, WebSocket, Anmeldung für den Admin.
-   - Fertig: `/api/auth`, `/api/players`, `/api/competitions` (lesen), `/api/games` (lesen, eintragen, bearbeiten, ausblenden, wiederherstellen), `/api/shots`, `/api/media`, `/api/ranking`, Profile unter `/api/players/:slug`, Tabellen unter `/api/competitions/:slug/standings`.
+   - Fertig: `/api/auth`, `/api/players`, `/api/competitions` (lesen), `/api/games` (lesen, eintragen, bearbeiten, ausblenden, wiederherstellen), `/api/shots`, `/api/media`, `/api/ranking`, Profile unter `/api/players/:slug` (dazu `/achievements` und `/duel/:other`), Tabellen unter `/api/competitions/:slug/standings`.
    - Verwalten unter `/api/manage`: Wettbewerbe anlegen, ändern und löschen, Teams, Auslosung, Pokalrunden, Spieler umbenennen und zusammenführen.
    - K.o.-Runde und Final Four füllen sich nach jedem Ergebnis von selbst. Eine Änderung, die eine schon gespielte Paarung verschieben würde, lehnt die API ab.
-   - Offen: Push, Lobby und Live-Spiel über WebSocket. Rekorde, Badges, Heatmap und Wurfstatistik ziehen mit der Webseite um.
+   - Offen: Push, Lobby und Live-Spiel über WebSocket. Wer durch ein eingetragenes Spiel ein Abzeichen oder einen Rekord bekommt, erfährt das noch nicht.
 5. **`backend-admin`:** kleinste App, testet das Zusammenspiel.
    - Fertig: Spiele suchen, eintragen, bearbeiten, übertragen, löschen und wiederherstellen, Wettbewerbe mit Teams, Logos, Auslosung und Pokalrunden, Spieler umbenennen, zusammenführen und Bilder.
    - Noch nicht dabei: Ort eines Spiels ändern (er bleibt beim Bearbeiten erhalten).
 6. **`backend-web`:** Seiten umziehen, Server-Rendering, Link-Vorschauen. Damit ist auch #91 erledigt.
-   - Steht: Kopf, Navigation und Fuß, Spielersuche, Turnierauswahl, Eintragen (offen, Liga, Cup), Weltrangliste, Ergebnisse, Regeln, Impressum, Liga (Tabelle, Spieltage, Final 4, Auslosung), League Cup und Turniere (Gruppen, K.o.-Phase, MVP, Fotos) und Spielerprofil (Elo, Liga, Aktivität, Statistik, Partner und Gegner, Spiele). Im Profil fehlen noch Erfolge, Rekorde, Knecht-Werte, Lieblingsorte, offene Meilen und Folgen. Titel und Vorschautext kommen je Seite vom Server (`usePageMeta`).
-   - Offen: Startseite, Vergleich, Karte, Shots, Nackte Meilen, Neuigkeiten, Wrapped, gezeichnete Vorschaubilder (#91), Elo-Vorschau und Ort beim Eintragen, Winter-Design, Installation als App.
+   - Steht: Kopf, Navigation und Fuß, Spielersuche, Turnierauswahl, Eintragen (offen, Liga, Cup), Weltrangliste, Ergebnisse, Regeln, Impressum, Liga (Tabelle, Spieltage, Final 4, Auslosung), League Cup und Turniere (Gruppen, K.o.-Phase, MVP, Fotos) und Spielerprofil (Elo, Liga, Aktivität, Statistik, Partner und Gegner, Spiele, Erfolge mit Rekorden, Abzeichen und Stellungen, Werte aus dem Knecht) und Vergleich zweier Spieler. Im Profil fehlen noch Lieblingsorte (mit der Karte), offene Shots und Meilen (mit deren Seiten) und Folgen (mit Push). Titel und Vorschautext kommen je Seite vom Server (`usePageMeta`).
+   - Offen: Startseite, Karte, Shots, Nackte Meilen, Neuigkeiten, Wrapped, gezeichnete Vorschaubilder (#91), Elo-Vorschau und Ort beim Eintragen, Winter-Design, Installation als App.
    - Aufbau von `pages`: Unterseiten mit eigenem Inhalt sind eigene Dateien (`[tournament]/MVP.vue`, `[season]/Pokal.vue`), der Rahmen liegt als gleichnamige Datei daneben (`[tournament].vue`) und lädt die Daten einmal. Gleiche Seite mit anderen Daten ist ein Parameter (Saison, Liga, `?gruppe=B`).
    - Die Hall of Fame ist komplett entfernt und kommt mit #89 neu.
 7. **`backend-knecht`:** Knecht, Lobby, Aufnahme.

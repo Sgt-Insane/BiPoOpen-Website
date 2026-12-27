@@ -8,7 +8,7 @@ const DAY = 24 * 60 * 60 * 1000;
 let nextId = 0;
 type Side = Record<string, number>;     // Spieler -> Treffer
 const game = (sides: Pair<Side>, extra: Partial<StatGame> = {}): StatGame => ({
-    id: `g${nextId++}`, kind: 'open', competitionId: null, stageId: null, matchupId: null, time: nextId * 60_000, durationMinutes: null,
+    id: `g${nextId++}`, kind: 'open', competitionId: null, stageId: null, matchupId: null, locationId: null, time: nextId * 60_000, durationMinutes: null,
     isRanked: true, hasScores: true, hasPlayerHits: true,
     sides: sides.map(side => ({
         teamId: null, score: Object.values(side).reduce((sum, hits) => sum + hits, 0),

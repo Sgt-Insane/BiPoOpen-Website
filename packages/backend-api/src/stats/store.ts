@@ -1,4 +1,4 @@
-import { computeElo, getTournamentStart, toSlug, tournamentSettingsSchema, type EloEntry, type Pair, type Player, type StatGame } from '@bipo/shared';
+import { computeElo, getTournamentStart, toSlug, tournamentSettingsSchema, type EloEntry, type GameEvent, type Pair, type Player, type StatGame } from '@bipo/shared';
 import type { Db, Prisma } from '@bipo/shared-db';
 import { listCompetitionDetails } from '../competitions/service';
 import { listPlayers } from '../players/service';
@@ -14,7 +14,7 @@ export const loadGames = async (db: Prisma.TransactionClient, where: Prisma.Game
     const rows = await db.game.findMany({
         where: { ...where, deletedAt: null },
         select: {
-            id: true, stageId: true, matchupId: true, playedAt: true, endedAt: true,
+            id: true, stageId: true, matchupId: true, locationId: true, playedAt: true, endedAt: true,
             stage: { select: { position: true, competition: { select: { id: true, type: true, date: true, isRanked: true, settings: true } } } },
             matchup: { select: { position: true } },
             sides: { orderBy: { side: 'asc' }, select: { teamId: true, score: true, players: { orderBy: { position: 'asc' }, select: { playerId: true, score: true } } } },
@@ -30,6 +30,7 @@ export const loadGames = async (db: Prisma.TransactionClient, where: Prisma.Game
             competitionId: competition?.id ?? null,
             stageId: row.stageId,
             matchupId: row.matchupId,
+            locationId: row.locationId,
             time: row.playedAt?.getTime() ?? (competition?.date ? getTournamentStart(competition.date) : 0),
             durationMinutes: row.playedAt && row.endedAt ? (row.endedAt.getTime() - row.playedAt.getTime()) / 60_000 : null,
             isRanked: competition?.isRanked ?? true,
@@ -44,6 +45,16 @@ export const loadGames = async (db: Prisma.TransactionClient, where: Prisma.Game
         const index = a.order.findIndex((value, position) => value !== b.order[position]);
         return index < 0 ? a.game.id.localeCompare(b.game.id) : a.order[index]! - b.order[index]!;
     }).map(({ game }) => game);
+};
+
+// Wuerfe aller Spiele mit dem Knecht. Geprueft wurden sie beim Speichern
+const loadEvents = async (db: Db) => {
+    const events = new Map<string, GameEvent[]>();
+    for (const { gameId, ...event } of await db.gameEvent.findMany({ where: { game: { deletedAt: null } }, omit: { seq: true }, orderBy: [{ gameId: 'asc' }, { seq: 'asc' }] })) {
+        if (!events.has(gameId)) events.set(gameId, []);
+        events.get(gameId)!.push(event as GameEvent);
+    }
+    return events;
 };
 
 const getGameElo = (games: StatGame[], elo: Map<string, EloEntry>) => {
@@ -64,7 +75,7 @@ const getGameElo = (games: StatGame[], elo: Map<string, EloEntry>) => {
 };
 
 const load = async (db: Db) => {
-    const [games, players, competitions, aliases] = await Promise.all([loadGames(db), listPlayers(db), listCompetitionDetails(db), db.playerAlias.findMany()]);
+    const [games, events, players, competitions, aliases] = await Promise.all([loadGames(db), loadEvents(db), listPlayers(db), listCompetitionDetails(db), db.playerAlias.findMany()]);
     const playerElo = computeElo(games, 'players');
     const gameCounts = new Map<string, number>();
     for (const { isRanked, sides } of games)
@@ -73,6 +84,7 @@ const load = async (db: Db) => {
                 gameCounts.set(id, (gameCounts.get(id) ?? 0) + 1);
     return {
         games,
+        events,
         players: new Map<string, Player>(players.map(player => [player.id, player])),
         aliases: new Map(aliases.map(({ key, playerId }) => [toSlug(key), playerId])),
         competitions,

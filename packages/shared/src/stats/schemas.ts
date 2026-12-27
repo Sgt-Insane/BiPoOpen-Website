@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { competitionTypeSchema } from '../competition';
 import { playerSchema } from '../player';
+import { RECORD_KEYS } from './records';
 
 // Eingaben und Antworten der API zu Statistik, Tabellen und Elo. Filter sind optional, Vorgaben setzt die API:
 // Mit .default() wuerde der typisierte Client jeden Filter verlangen.
@@ -68,6 +69,13 @@ export const playerProfileSchema = z.object({
         isFinished: z.boolean(),            // Finale entschieden
         withdrawn: z.boolean(),
     })),
+    // Alle Spiele mit dem Knecht
+    throws: z.object({
+        games: z.number(), wins: z.number(), points: z.number(), throws: z.number(), hits: z.number(), airballs: z.number(), bouncers: z.number(), bombs: z.number(),
+        ballsBacks: z.number(), onFires: z.number(), trickshotHits: z.number(), lastCups: z.number(), deathcups: z.number(), ownCups: z.number(), bestStreak: z.number(),
+        cupHits: z.array(z.number()),       // Treffer je Becher (0-9), aus Sicht des Werfers
+        cupEdges: z.array(z.number()),      // Wuerfe an die Kante je Becher
+    }).nullable(),
     // Kennzahlen im gewaehlten Zeitraum
     stats: z.object({
         ...tally,
@@ -87,3 +95,32 @@ export const playerProfileSchema = z.object({
     }),
 });
 export type PlayerProfile = z.infer<typeof playerProfileSchema>;
+
+// Bilanz des ersten Spielers
+export const playerDuelSchema = z.object({ against: z.object(tally), together: z.object(tally) });
+
+// Andere Spieler mit demselben Abzeichen oder Titel, mit Namen nur bei wenigen
+const others = { otherCount: z.number(), otherNames: z.array(z.string()) };
+
+export const playerAchievementsSchema = z.object({
+    records: z.array(z.object({
+        key: z.enum(RECORD_KEYS),
+        own: z.number(),
+        count: z.number(),                  // Spiele oder Wuerfe hinter einer Quote
+        best: z.number(),
+        total: z.number().nullable(),       // so viele gibt es ueberhaupt, z.B. Orte
+        holders: z.array(playerSchema),
+        isHolder: z.boolean(),
+        rank: z.number().nullable(),        // null = noch nicht gewertet
+    })),
+    titles: z.array(z.object({              // neueste zuerst
+        type: z.enum(['open', 'league', 'allstar']),
+        season: z.string(),                 // "2026", in der Liga "2025-26"
+        division: z.number().nullable(),    // nur wenn die Saison mehrere Ligen hat
+        wonAt: z.number().nullable(),
+        ...others,
+    })),
+    badges: z.array(z.object({ id: z.string(), isUnlocked: z.boolean(), value: z.number().nullable(), reachedAt: z.number().nullable(), ...others })),
+    formations: z.array(z.object({ name: z.string(), count: z.number() })),     // nur geschaffte
+});
+export type PlayerAchievements = z.infer<typeof playerAchievementsSchema>;

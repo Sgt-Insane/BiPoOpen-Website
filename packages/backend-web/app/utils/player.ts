@@ -9,6 +9,8 @@ export const FORMAT_OPTIONS: { value: Exclude<StatsFormat, 'all'>; label: string
 export const getRate = ({ games, wins }: { games: number; wins: number }) => (games ? Math.round(wins / games * 100) : 0);
 export const formatCount = (count: number, singular: string, plural: string) => `${count.toLocaleString('de-DE')} ${count === 1 ? singular : plural}`;
 
+export const formatDecimal = (value: number) => value.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
 // ─── Aktivitaet ───
 
 export type ActivityDay = { date: number; games: number; wins: number; level: number };
@@ -48,4 +50,50 @@ export const getActivityYear = (days: PlayerProfile['days'], year: number, today
         // Spalte mit dem Monatsersten
         monthColumns: monthGames.map((_, month) => Math.floor((offset + (Date.UTC(year, month, 1) - start) / DAY) / 7)),
     };
+};
+
+// ─── Vergleich ───
+
+export const getAccuracy = ({ hits, throws }: { hits: number; throws: number }) => (throws ? Math.round(hits / throws * 100) : 0);
+
+export type CompareRow = { label: string; texts: [string, string]; shares: [number, number]; better: 0 | 1 | null };
+type Values = [number | null, number | null];
+
+// null = kein Wert. isLowest: der kleinere Wert ist besser, z.B. der Rang
+const createRow = (label: string, values: Values, format: (value: number) => string, isLowest = false): CompareRow | null => {
+    if (values[0] === null && values[1] === null) return null;
+    const weights = values.map(value => (value === null ? 0 : isLowest ? 1 / Math.max(value, 1) : Math.max(value, 0))) as [number, number];
+    const total = weights[0] + weights[1] || 1;
+    const better = values[0] === values[1] ? null : values[1] === null || (values[0] !== null && (isLowest ? values[0] < values[1] : values[0] > values[1])) ? 0 : 1;
+    return { label, texts: values.map(value => (value === null ? '–' : format(value))) as [string, string], shares: weights.map(weight => weight / total * 100) as [number, number], better };
+};
+
+export const getCompareGroups = (profiles: [PlayerProfile, PlayerProfile]) => {
+    const pick = (getValue: (profile: PlayerProfile) => number | null | undefined) => profiles.map(profile => getValue(profile) ?? null) as Values;
+    const format = (value: number) => value.toLocaleString('de-DE');
+    const formatPercent = (value: number) => `${value} %`;
+    return [
+        { title: 'Weltrangliste', rows: [
+            createRow('Elo', pick(({ elo }) => elo?.rating), format),
+            createRow('Rang', pick(({ elo }) => elo?.rank), value => `${value}.`, true),
+            createRow('Bestwert', pick(({ elo }) => elo?.peak), format),
+        ] },
+        { title: 'Alle Spiele', rows: [
+            createRow('Spiele', pick(({ stats }) => stats.games), format),
+            createRow('Siege', pick(({ stats }) => stats.wins), format),
+            createRow('Siegquote', pick(({ stats }) => getRate(stats)), formatPercent),
+            createRow('Becher pro Spiel', pick(({ stats }) => (stats.gamesWithHits ? stats.hits / stats.gamesWithHits : null)), formatDecimal),
+            createRow('Längste Siegserie', pick(({ stats }) => stats.bestWinStreak), format),
+            createRow('Aktuelle Serie', pick(({ stats }) => stats.currentWinStreak), format),
+        ] },
+        { title: 'BiPo Knecht', rows: [
+            createRow('Trefferquote', pick(({ throws }) => throws && getAccuracy(throws)), formatPercent),
+            createRow('Becher pro Spiel', pick(({ throws }) => throws && throws.points / throws.games), formatDecimal),
+            createRow('Treffer in Folge', pick(({ throws }) => throws?.bestStreak), format),
+            createRow('Bomben', pick(({ throws }) => throws?.bombs), format),
+            createRow('Bouncer', pick(({ throws }) => throws?.bouncers), format),
+            createRow('On Fire', pick(({ throws }) => throws?.onFires), format),
+            createRow('Letzte Becher', pick(({ throws }) => throws?.lastCups), format),
+        ] },
+    ].map(group => ({ ...group, rows: group.rows.filter(row => row !== null) })).filter(({ rows }) => rows.length);
 };

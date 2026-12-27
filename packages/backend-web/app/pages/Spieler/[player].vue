@@ -21,12 +21,14 @@ const period = ref<StatsPeriod>('all');
 // Doppel, ausser jemand hat nur Einzel gespielt
 const hasDoubles = profile.value.stats.categories.some(({ category }) => category === 'open-2v2' || category === 'tournament');
 const format = ref<'1v1' | '2v2'>(hasDoubles ? '2v2' : '1v1');
-const { data: stats, status, refresh: refreshStats } = await useAsyncData(`player-stats-${segment}`, async () => (await load(segment, { period: period.value, format: format.value })).stats, { watch: [period, format] });
+const statsRequest = useAsyncData(`player-stats-${segment}`, async () => (await load(segment, { period: period.value, format: format.value })).stats, { watch: [period, format] });
+const achievementsRequest = useAsyncData(`player-achievements-${segment}`, () => unwrap(api.players({ slug: player.value.slug }).achievements.get()));
+const [{ data: stats, status, refresh: refreshStats }, { data: achievements, refresh: refreshAchievements }] = await Promise.all([statsRequest, achievementsRequest]);
 // Die Antwort gehoert erst nach dem Laden zur neuen Auswahl
 const isDouble = computed<boolean>(previous => (status.value === 'pending' && previous !== undefined ? previous : format.value === '2v2'));
 
 const isImageOpen = ref(false);
-const reload = () => Promise.all([refresh(), refreshStats()]);
+const reload = () => Promise.all([refresh(), refreshStats(), refreshAchievements()]);
 const onImageChanged = () => Promise.all([refresh(), refreshNuxtData('players')]);
 
 const router = useRouter();
@@ -55,6 +57,7 @@ usePageMeta(() => player.value.name, () => {
         <PlayerLeagueCard :competitions="profile.competitions" />
         <p v-if="!profile.gameCount" class="bp-empty">Noch keine gewerteten Spiele.</p>
         <template v-else>
+            <PlayerAchievements v-if="achievements" :achievements="achievements" />
             <PlayerActivity v-if="profile.days.length" :days="profile.days" />
             <section>
                 <div class="bp-section-head"><h2>Statistik</h2><PillSelect v-model="period" :options="PERIOD_OPTIONS" label="Zeitraum" /></div>
@@ -62,8 +65,10 @@ usePageMeta(() => player.value.name, () => {
                 <PlayerStats v-if="stats?.games" :stats="stats" :class="{ 'is-loading': status === 'pending' }" />
                 <p v-else class="none bp-card">Keine Spiele {{ isDouble ? '2 vs 2' : '1 vs 1' }}{{ period === 'all' ? '' : ' in diesem Zeitraum' }}.</p>
             </section>
+            <PlayerThrows v-if="profile.throws" :throws="profile.throws" />
             <PlayerPeers v-if="stats" :stats="stats" :isDouble="isDouble" />
             <PlayerGames :playerId="player.id" @changed="reload" />
+            <NuxtLink :to="{ path: '/Vergleich', query: { a: player.slug } }" class="compare"><i class="pi pi-arrow-right-arrow-left" /> Mit anderem Spieler vergleichen</NuxtLink>
         </template>
         <PlayerImageSheet v-model:visible="isImageOpen" :player="player" @changed="onImageChanged" />
     </div>
@@ -138,6 +143,24 @@ h1{
 }
 .format{
     margin-bottom: 10px;
+}
+.compare{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 26px;
+    padding: 13px;
+    border: 1px solid var(--bp-border);
+    border-radius: 14px;
+    background: var(--bp-surface);
+    color: var(--bp-text-strong);
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+}
+.compare:hover{
+    background: var(--bp-surface-soft);
 }
 .is-loading{
     opacity: .6;

@@ -21,6 +21,9 @@ const RANKED_TOURNAMENT_DATES: Record<string, string> = {
 };
 // Nur der Sieger ist erfasst, alle Spiele stehen als 10:0 drin
 const WINNER_ONLY_TOURNAMENTS = ['Weck BiPo Open 2020'];
+// Turnierspiele hatten keinen Ort. Das BiPo Open findet immer im Stammhaus statt
+const BIPO_OPEN = /^Weck BiPo Open \d{4}$/;
+const BIPO_OPEN_PLACE = 'Stammhaus';
 export const SKIPPED_TOURNAMENTS = ['Weck BiPo Open 2026 Test'];
 
 // Alte Liga-Spiele ohne Angabe gehoeren zur ersten Saison
@@ -201,6 +204,7 @@ export const transform = (data: LegacyData): Rows => {
             }),
         });
 
+        const locationId = BIPO_OPEN.test(tournament.name) ? stableId('location', BIPO_OPEN_PLACE) : null;
         const teams = new Map(tournament.teams.map(team => [team._id, { id: getTeam(team.name, team.players), players: team.players }]));
         for (const { id } of teams.values()) rows.competitionTeams.push({ competitionId, teamId: id });
 
@@ -210,7 +214,7 @@ export const transform = (data: LegacyData): Rows => {
             const { result } = match;
             if (!result) return;
             const gameId = stableId('game', match._id);
-            rows.games.push({ id: gameId, stageId, matchupId, playedAt: toDate(match.time), cupColors: [] });
+            rows.games.push({ id: gameId, stageId, matchupId, playedAt: toDate(match.time), locationId, cupColors: [] });
             const scores = [
                 { total: result.team1Score, players: [result.team1Player1Score, result.team1Player2Score] },
                 { total: result.team2Score, players: [result.team2Player1Score, result.team2Player2Score] },

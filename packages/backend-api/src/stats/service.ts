@@ -1,8 +1,8 @@
-import { ELO_MIN_GAMES, getEloPeak, getEloRanking, getPlayerDays, getPlayerName, getPlayerStats, getStandings, type EloMode, type Player, type PlayerProfile, type Ranking, type StatsFormat, toSlug, type StatsPeriod } from '@bipo/shared';
+import { ELO_MIN_GAMES, getEloPeak, getEloRanking, getDuel, getPlayerDays, getPlayerName, getPlayerStats, getPlayerThrows, getStandings, type EloMode, type Player, type PlayerProfile, type Ranking, type StatsFormat, toSlug, type StatsPeriod } from '@bipo/shared';
 import { ApiError } from '../errors';
 import type { StatsData } from './store';
 
-const getPlayer = ({ players }: StatsData, id: string): Player => {
+export const getPlayer = ({ players }: StatsData, id: string): Player => {
     const player = players.get(id);
     if (!player) throw new Error(`Spieler ${id} fehlt`);
     return player;
@@ -58,7 +58,7 @@ const getPlayerCompetitions = ({ competitions, games }: StatsData, playerId: str
     });
 
 // Alte Links enthalten den Namen ("Jörn-Beispiel"), eine fruehere Schreibweise oder den Teamnamen aus der Liga
-const findPlayer = ({ players, aliases, competitions }: StatsData, segment: string) => {
+const searchPlayer = ({ players, aliases, competitions }: StatsData, segment: string) => {
     const all = [...players.values()];
     const slug = toSlug(getPlayerName(segment.replaceAll('-', ' ')));
     return all.find(player => player.slug === segment.toLowerCase())
@@ -67,9 +67,16 @@ const findPlayer = ({ players, aliases, competitions }: StatsData, segment: stri
         ?? competitions.flatMap(({ competition, teams }) => (competition.type === 'league' ? teams : [])).find(({ name }) => toSlug(name) === slug)?.players[0];
 };
 
+export const findPlayer = (data: StatsData, slug: string) => {
+    const player = searchPlayer(data, slug);
+    if (!player) throw new ApiError(404, 'Diesen Spieler gibt es nicht');
+    return player;
+};
+
+export const getPlayerDuel = (data: StatsData, slug: string, otherSlug: string) => getDuel(data.games, findPlayer(data, slug).id, findPlayer(data, otherSlug).id);
+
 export const getPlayerProfile = (data: StatsData, slug: string, { period = 'all', format = 'all' }: { period?: StatsPeriod; format?: StatsFormat }): PlayerProfile => {
     const player = findPlayer(data, slug);
-    if (!player) throw new ApiError(404, 'Diesen Spieler gibt es nicht');
     const now = Date.now();
     const elo = data.playerElo.get(player.id);
     const rank = elo && createRanking(data, 'players', now).active.find(entry => entry.playerIds[0] === player.id)?.rank;
@@ -86,6 +93,7 @@ export const getPlayerProfile = (data: StatsData, slug: string, { period = 'all'
             games: elo.points.length,
             history: elo.points,
         } : null,
+        throws: getPlayerThrows(data.games, data.events, player.id),
         days: getPlayerDays(data.games, player.id),
         competitions: getPlayerCompetitions(data, player.id),
         stats: {
