@@ -81,8 +81,10 @@ const updateOpenGame = (req: Request, res: Response, next: NextFunction) => {
     OpenGame.findById(openGameId)
         .then((openGame) => {
             if (openGame) {
-                if (!hasValidScores(req.body, openGame)) return res.status(400).json({ message: 'Invalid score' });
+                const stored = openGame.toObject();
                 openGame.set(withCleanLocation(req.body));
+                // Auch das fertige Dokument pruefen: die Anfrage kann einzelne Felder als Pfad enthalten (team1.players.0.score)
+                if (!hasValidScores(req.body, stored) || !hasValidScores(openGame, stored)) return res.status(400).json({ message: 'Invalid score' });
 
                 openGame
                     .save({ validateBeforeSave: false})

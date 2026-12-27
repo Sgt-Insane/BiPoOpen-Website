@@ -58,7 +58,13 @@ const updateTournament = (req: Request, res: Response, next: NextFunction) => {
     Tournament.findById(tournamentId)
         .then((tournament) => {
             if (tournament) {
+                const getMatches = () => {
+                    const { groupPhase, koPhase } = JSON.parse(JSON.stringify(tournament));
+                    return [...(groupPhase?.matches ?? []), ...(koPhase?.matches ?? [])];
+                };
+                const stored = getMatches();
                 tournament.set(req.body);
+                if (!hasValidResults(getMatches(), stored)) return res.status(400).json({ message: 'Invalid score' });
 
                 tournament
                     .save()

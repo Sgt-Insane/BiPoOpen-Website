@@ -39,8 +39,8 @@ const WINNER_AVATAR_COLORS = [
 ];
 const LOSER_AVATAR_COLOR = { background: '#EE8F99', color: '#FFE7EA' };
 
-// Halbe Treffer mit Komma: "1,5"
-const formatScore = (score: number) => String(score).replace('.', ',');
+// Halbe Treffer mit Komma: "1,5" (gerundet, Altdaten koennen andere Bruchteile haben)
+const formatScore = (score: number) => String(Math.round(score * 100) / 100).replace('.', ',');
 
 type CardTeam = { players: string[]; score: number; name: string };
 

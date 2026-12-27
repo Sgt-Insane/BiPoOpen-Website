@@ -44,8 +44,8 @@ type TournamentData = {
   koPhase?: { matches?: TournamentMatch[][] };
   settings?: { trackPlayerShots?: boolean };
 };
-// Halbe Treffer mit Komma: "1,5"
-const formatHits = (hits: number) => String(hits).replace('.', ',');
+// Halbe Treffer mit Komma: "1,5" (gerundet, Altdaten koennen andere Bruchteile haben)
+const formatHits = (hits: number) => String(Math.round(hits * 100) / 100).replace('.', ',');
 
 type ModeStats = { matches: number; wins: number; losses: number; winrate: number; totalHits: number; averageHits: number };
 

@@ -27,8 +27,8 @@ interface GameTeam {
     players: { name: string, score?: number }[];
 }
 
-// Halbe Treffer mit Komma: "1,5"
-export const formatScore = (score: number) => String(score).replace('.', ',');
+// Halbe Treffer mit Komma: "1,5" (gerundet, Altdaten koennen andere Bruchteile haben)
+export const formatScore = (score: number) => String(Math.round(score * 100) / 100).replace('.', ',');
 
 const teamLabel = (team: GameTeam) => team.players.map((player) => player.name).join(" & ");
 const teamScore = (team: GameTeam) => team.players.reduce((acc, player) => acc + (player.score ?? 0), 0);

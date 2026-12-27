@@ -66,8 +66,10 @@ const updateLeagueGame = (req: Request, res: Response, next: NextFunction) => {
     LeagueGame.findById(leagueGameId)
         .then((leagueGame) => {
             if (leagueGame) {
-                if (!hasValidScores(req.body, leagueGame)) return res.status(400).json({ message: 'Invalid score' });
+                const stored = leagueGame.toObject();
                 leagueGame.set(withCleanLocation(req.body));
+                // Auch das fertige Dokument pruefen: die Anfrage kann einzelne Felder als Pfad enthalten (team1.players.0.score)
+                if (!hasValidScores(req.body, stored) || !hasValidScores(leagueGame, stored)) return res.status(400).json({ message: 'Invalid score' });
 
                 leagueGame
                     .save()
