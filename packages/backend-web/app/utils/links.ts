@@ -8,4 +8,4 @@ export const getTournamentPath = (slug: string) => `/${slug.replace(/^weck-bipo-
 export const getTournamentSlug = (segment: string) => (/^\d{4}$/.test(segment) ? `weck-bipo-open-${segment}` : segment.toLowerCase().replaceAll(' ', '-'));
 
 // Naechstes BiPo Open, bis es als Wettbewerb angelegt ist
-export const NEXT_TOURNAMENT = { year: '2027', date: new Date(2027, 5, 26) };
+export const NEXT_TOURNAMENT = { year: '2027', date: new Date(2027, 5, 26), startsAt: Date.UTC(2027, 5, 26, 12) };     // 14 Uhr deutscher Sommerzeit

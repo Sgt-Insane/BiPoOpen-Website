@@ -11,3 +11,7 @@ export const getPoster = (slug: string) => POSTERS[getPath(slug, 'jpg')];
 // Diese Jahre hat Patrik Finger fotografiert
 export const hasPhotographer = (slug: string) => ['2023', '2024', '2025'].includes(getYear(slug) ?? '');
 export const getPhotoUrl = (id: string, width: number) => `https://lh3.googleusercontent.com/d/${id}=w${width}`;
+
+export const shuffle = <T>(items: T[]) => items.map(item => ({ item, order: Math.random() })).sort((a, b) => a.order - b.order).map(({ item }) => item);
+// Zufaellige Fotos aus allen Turnieren
+export const loadRandomPhotoIds = async (count: number) => shuffle((await Promise.all(Object.values(PHOTO_LISTS).map(load => load()))).flat()).slice(0, count);

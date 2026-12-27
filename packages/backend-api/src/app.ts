@@ -10,7 +10,7 @@ import { mediaRoutes } from './media/routes';
 import { createMedia } from './media/store';
 import { playerRoutes } from './players/routes';
 import { shotRoutes } from './shots/routes';
-import { rankingRoutes } from './stats/routes';
+import { statsRoutes } from './stats/routes';
 import { createStats, type Stats } from './stats/store';
 
 export const createApp = ({ db, mediaFolder, stats = createStats(db) }: { db: Db; mediaFolder: string; stats?: Stats }) => {
@@ -34,7 +34,7 @@ export const createApp = ({ db, mediaFolder, stats = createStats(db) }: { db: Db
         }, { response: healthSchema })
         .use(authRoutes(db))
         .use(playerRoutes(db, stats))
-        .use(rankingRoutes(stats))
+        .use(statsRoutes(stats))
         .use(competitionRoutes(db, stats, media))
         .use(gameRoutes(db, stats))
         .use(shotRoutes(db, stats))

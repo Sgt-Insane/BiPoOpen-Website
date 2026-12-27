@@ -124,3 +124,31 @@ export const playerAchievementsSchema = z.object({
     formations: z.array(z.object({ name: z.string(), count: z.number() })),     // nur geschaffte
 });
 export type PlayerAchievements = z.infer<typeof playerAchievementsSchema>;
+
+// Startseite: das Wichtigste aus Liga, Cup, offenen Spielen und dem letzten Turnier
+const teamRefSchema = z.object({ name: z.string(), logoId: z.uuid().nullable() });
+export const highlightsSchema = z.object({
+    leagues: z.array(z.object({             // laufende Saison, nur Ligen mit Spielen
+        season: z.string(),
+        division: z.number(),
+        winnerName: z.string().nullable(),
+        top: z.array(teamRefSchema.extend({ place: z.number(), wins: z.number(), losses: z.number(), difference: z.number() })),
+    })),
+    cup: z.object({
+        season: z.string(),
+        round: z.string(),                  // zuletzt ausgeloste Runde
+        bestOf: z.number(),
+        decided: z.number(),
+        total: z.number(),
+        winnerName: z.string().nullable(),
+        lastGame: z.object({ names: z.tuple([z.string(), z.string()]), scores: z.tuple([z.number(), z.number()]) }).nullable(),
+    }).nullable(),
+    month: z.object({                       // offene Spiele in diesem Monat, sonst im letzten
+        month: z.number(),                  // 0-11
+        isCurrent: z.boolean(),
+        games: z.number(),
+        top: z.array(z.object({ player: playerSchema, games: z.number(), wins: z.number() })),
+    }).nullable(),
+    tournament: z.object({ name: z.string(), slug: z.string(), podium: z.array(z.object({ name: z.string(), players: z.array(z.string()) })) }).nullable(),
+});
+export type Highlights = z.infer<typeof highlightsSchema>;

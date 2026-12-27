@@ -283,6 +283,21 @@ describe('Statistik', () => {
         expect((await guest.players({ slug: 'niemand' }).achievements.get()).status).toBe(404);
     });
 
+    it('fasst Liga, Cup und den Monat fuer die Startseite zusammen', async () => {
+        const side = (name: string, score: number) => ({ score, players: [{ name, score }] });
+        const before = (await guest.highlights.get()).data!.month;
+        for (let index = 0; index < 12; index++)
+            await create(openGame({ playedAt: new Date(), sides: [side('Monat Eins', 10), side('Monat Zwei', 5)] }));
+        const { data } = await guest.highlights.get();
+        expect(data!.leagues).toMatchObject([{ season: '2026-27', division: 1, winnerName: null }]);
+        expect(data!.leagues[0]!.top[0]).toMatchObject({ name: '4Fisch', place: 1, wins: 1, losses: 0, difference: 2 });
+        expect(data!.cup).toMatchObject({ round: '1. Runde', decided: 0, total: 1, winnerName: null, lastGame: null });
+        expect(data!.month).toMatchObject({ month: new Date().getMonth(), isCurrent: true, games: (before?.isCurrent ? before.games : 0) + 12 });
+        expect(data!.month!.top[0]).toMatchObject({ player: { name: 'Monat Eins' }, games: 12, wins: 12 });
+        // Das Turnier von 2020 hat kein Finale
+        expect(data!.tournament).toBeNull();
+    });
+
     it('liefert Tabellen, Rangliste und eine Fehlermeldung fuer Unbekanntes', async () => {
         const { data: standings } = await guest.competitions({ slug: 'league-2026-27-1' }).standings.get();
         expect(standings!.tables[0]!.rows[0]).toMatchObject({ place: 1 });

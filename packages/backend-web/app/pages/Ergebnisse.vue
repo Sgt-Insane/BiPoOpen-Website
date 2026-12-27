@@ -2,14 +2,12 @@
 definePageMeta({ isGray: true });
 usePageMeta('Ergebnisse', 'Alle Ergebnisse aus Liga, Cup und offenen Spielen, sortiert nach Spieleabenden');
 
-const FILTERS = [{ value: 'all', label: 'Alle' }, { value: 'league', label: 'Liga' }, { value: 'cup', label: 'Cup' }, { value: 'open', label: 'Offen' }] as const;
-type Filter = (typeof FILTERS)[number]['value'];
 const PAGE_SIZE = 60;
 
 // /Ergebnisse?typ=league, so laesst sich die Auswahl auch teilen
 const route = useRoute();
-const filter = computed<Filter>({
-    get: () => FILTERS.find(({ value }) => value === route.query.typ)?.value ?? 'all',
+const filter = computed<GameFilter>({
+    get: () => GAME_FILTERS.find(({ value }) => value === route.query.typ)?.value ?? 'all',
     set: value => void navigateTo({ query: value === 'all' ? {} : { typ: value } }, { replace: true }),
 });
 const search = ref('');
@@ -46,7 +44,7 @@ const entries = computed(() => {
     <div class="results">
         <PageHeader title="Ergebnisse" />
         <SearchField v-model="search" placeholder="Spieler filtern …" class="search" />
-        <ChipTabs v-model="filter" :options="[...FILTERS]" label="Spielart" />
+        <ChipTabs v-model="filter" :options="GAME_FILTERS" label="Spielart" />
 
         <p v-if="!data" class="bp-empty">Die Ergebnisse konnten nicht geladen werden.</p>
         <p v-else-if="!games.length" class="bp-empty">{{ query.trim() ? `Keine Spiele mit „${query.trim()}“` : 'Noch keine Spiele' }}</p>
