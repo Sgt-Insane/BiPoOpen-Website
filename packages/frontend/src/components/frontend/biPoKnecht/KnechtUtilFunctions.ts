@@ -145,7 +145,7 @@ export const getTurnLabel = (turn: Turn, match?: Match, previous?: Turn) => {
     const data = (turn.data ?? {}) as Record<string, unknown>;
     if (turn.type === 'trickshot') {
         const catcher = match && typeof data.catcherIndex === 'number' ? getPlayerName(match, turn.teamIndex, data.catcherIndex) : '';
-        return catcher ? `Verfehlt · ${catcher} fängt (Trickshot)` : 'Verfehlt · Trickshot-Fang';
+        return catcher ? `Verfehlt · Ball zurück bei ${catcher} (Trickshot)` : 'Verfehlt · Ball zurück (Trickshot)';
     }
     if (turn.type === 'miss' && (data.edge || isOffTable(turn))) return [
         isTrickshotThrow(turn, previous) && isOffTable(turn) ? 'Trickshot verfehlt' : 'Verfehlt',

@@ -576,7 +576,7 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
         });
     };
 
-    // ─── Gefangen? ───
+    // ─── Ball zurueck? ───
     // Nach jedem Nullwurf (oder solange der Ball noch auf dem Feld liegt) kann ein Spieler des Teams ihn gefangen haben. Das gilt ohne
     // Zeitlimit bis zum naechsten Eintrag, auch wenn schon das andere Team dran ist. Nicht nach Airball und "Vom Tisch".
     const catchOffer = computed<{ team: number; player: number } | null>(() => {

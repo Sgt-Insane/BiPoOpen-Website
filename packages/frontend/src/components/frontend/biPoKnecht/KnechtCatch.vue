@@ -1,9 +1,9 @@
 <template>
     <!-- Nach einem Nullwurf: hat jemand aus dem Team den Ball gefangen? Ein Tipp auf das Gesicht = er wirft den Trickshot.
          Nicht gefangen: nichts tun, mit dem naechsten Eintrag sind die Gesichter weg. -->
-    <div class="KnechtCatch" :class="{ 'kn-catch--many': players.length > 2 }" role="group" :aria-label="`${thrower} hat verfehlt. Gefangen?`" :style="{ '--kn-team-color': getTeamColor(game.match, team) }" @click.stop>
-        <span class="kn-catch-label">Gefangen?</span>
-        <button v-for="(player, playerIndex) in players" :key="playerIndex" type="button" class="kn-catch-face" :aria-label="`${player.name} hat gefangen`" @click="$emit('catch', playerIndex)">
+    <div class="KnechtCatch" :class="{ 'kn-catch--many': players.length > 2 }" role="group" :aria-label="`${thrower} hat verfehlt. Ball zurück?`" :style="{ '--kn-team-color': getTeamColor(game.match, team) }" @click.stop>
+        <span class="kn-catch-label">Ball zurück?</span>
+        <button v-for="(player, playerIndex) in players" :key="playerIndex" type="button" class="kn-catch-face" :aria-label="`${player.name} hat den Ball zurück`" @click="$emit('catch', playerIndex)">
             <Avatar :name="player.name" :avatarImage="players.length === 1 ? getTeam(game.match, team).logo : undefined" class="kn-catch-avatar" :lazy="false" />
             <span v-if="players.length <= 2" class="kn-catch-name">{{ getShortPlayerName(game.match, team, playerIndex) }}</span>
         </button>

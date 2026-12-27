@@ -133,7 +133,7 @@ const props = withDefaults(defineProps<{
     // Mehrere Handys: Speichern ueber das Live-Spiel, damit nur ein Handy eintraegt
     saveHandler?: (result: Match, rematch: boolean) => Promise<boolean>;
     lockedText?: string;    // anderes Handy traegt gerade ein
-    catchTeam?: number | null;      // letzter Ball war ein Nullwurf dieses Teams: "Gefangen?"
+    catchTeam?: number | null;      // letzter Ball war ein Nullwurf dieses Teams: "Ball zurueck?"
 }>(), { canSave: true, undoAllowed: true, catchTeam: null });
 const emit = defineEmits<{ saved: [match: Match, rematch: boolean]; catch: [player: number] }>();
 

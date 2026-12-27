@@ -57,7 +57,7 @@
                         <div v-if="isTarget(1 - teamIndex)" class="kn-end-controls" :class="teamIndex === leftTeam ? 'kn-end-controls--right' : 'kn-end-controls--left'">
                             <KnechtControls :game="game" />
                         </div>
-                        <!-- "Gefangen?" immer unten am wartenden Tisch, unter den Bechern: im Zug und nach dem letzten Ball -->
+                        <!-- "Ball zurueck?" immer unten am wartenden Tisch, unter den Bechern: im Zug und nach dem letzten Ball -->
                         <KnechtCatch v-if="catchTeam !== null && isTarget(1 - teamIndex)" class="kn-catch--side" :game="game" :team="catchTeam" @catch="catchBall" />
                     </div>
                     <KnechtPlayers :game="game" :teamIndex="teamIndex" :compact="!isThrowing(teamIndex)" />
@@ -498,7 +498,7 @@ const canTakeAny = computed(() => getTeam(game.match, state.value.activeTeamInde
 // Auf diese Becher wird geworfen und dieses Handy traegt es ein
 const takesInput = (teamIndex: number) => isTarget(teamIndex) && !waitingForOther.value;
 
-// ─── Gefangen? (siehe useBiPoKnecht.catchOffer) ───
+// ─── Ball zurueck? (siehe useBiPoKnecht.catchOffer) ───
 // Mehrere Handys: nur beim Team, das geworfen hat (oder wer fuer den Werfer eintraegt)
 const catchTeam = computed(() => {
     const offer = game.catchOffer.value;
@@ -1047,7 +1047,7 @@ onUnmounted(() => {
 .kn-menu-button{
     justify-content: center;
 }
-/* ─── Gefangen?: Streifen am wartenden Tisch, nimmt nur ihm Platz weg (der Ziel-Tisch verschiebt sich nicht) ─── */
+/* ─── Ball zurueck?: Streifen am wartenden Tisch, nimmt nur ihm Platz weg (der Ziel-Tisch verschiebt sich nicht) ─── */
 .kn-catch-strip{
     position: relative;
     z-index: 21;    /* ueber der grauen Sperre (kn-wait) */

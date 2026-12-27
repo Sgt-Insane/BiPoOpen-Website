@@ -34,7 +34,7 @@
 
             <!-- Trickshot: wer hat den Ball gefangen? -->
             <div v-if="draft.outcome === 'trickshot'" class="kn-edit-section">
-                <div class="kn-edit-label">Gefangen von</div>
+                <div class="kn-edit-label">Ball zurück bei</div>
                 <div class="kn-edit-chips">
                     <button v-for="(player, playerIndex) in team.players" :key="playerIndex"
                         type="button"
@@ -139,7 +139,7 @@ const OUTCOMES: { value: EditOutcome; label: string }[] = [
     { value: 'miss', label: 'Nullwurf' },
     { value: 'offTable', label: 'Vom Tisch' },
     { value: 'airball', label: 'Airball' },
-    { value: 'trickshot', label: 'Gefangen (Trickshot)' },
+    { value: 'trickshot', label: 'Ball zurück (Trickshot)' },
 ];
 
 const actionIndex = computed(() => getActionIndexOfTurn(props.game.actions.value, props.turnIndex));

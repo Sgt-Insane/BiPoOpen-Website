@@ -5,7 +5,7 @@
             <KnechtIcon name="reRack" /> <span>Re-Rack <small>({{ reRacksLeft }} übrig)</small></span>
         </button>
 
-        <!-- Nach einem Nullwurf: "Gefangen?". Der Platz bleibt immer frei, damit die Becher nicht verrutschen (leer = Tisch) -->
+        <!-- Nach einem Nullwurf: "Ball zurueck?". Der Platz bleibt immer frei, damit die Becher nicht verrutschen (leer = Tisch) -->
         <div v-if="catchSlot" class="kn-catch-slot">
             <KnechtCatch v-if="catchTeam !== null" :game="game" :team="catchTeam" @catch="$emit('catch', $event)" />
         </div>
