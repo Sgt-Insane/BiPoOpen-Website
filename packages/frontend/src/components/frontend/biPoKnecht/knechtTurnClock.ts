@@ -89,11 +89,11 @@ export const getUndoableBall = (clock: TurnClock, state: KnechtState, actions: K
 export const dropBall = (clock: TurnClock, ball: HeldBall): TurnClock => ({ ...clock, balls: clock.balls.filter(entry => entry !== ball) });
 
 // Allein im Team: der zweite Ball des Zugs liegt schon in der Hand, seine Uhr laeuft nach dem ersten Wurf von selbst weiter.
-// Nur, wenn der erste angetippt war. before/actions: Stand vor dem Wurf, next: danach
+// Auch ohne Antippen: es gibt nur diesen Werfer. before/actions: Stand vor dem Wurf, next: danach
 export const continueAlone = (clock: TurnClock, before: KnechtState, actions: KnechtAction[], next: KnechtState, action: ThrowAction, time: number): TurnClock => {
     const { player } = action;
     if (action.type !== 'throw' || before.config.playerCounts[before.activeTeamIndex] !== 1 || next.activeTeamIndex !== before.activeTeamIndex
-        || before.round.fireRun || next.round.fireRun || !getHeldBalls(clock, before, actions).some(ball => ball.player === player)) return clock;
+        || before.round.fireRun || next.round.fireRun) return clock;
     const after = [...actions, action];
     if (getRoundKey(next, after) !== getRoundKey(before, actions)) return clock;
     // Nach Rueckgaengig kann noch der alte zweite Ball da sein

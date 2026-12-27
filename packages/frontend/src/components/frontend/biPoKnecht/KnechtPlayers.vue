@@ -164,6 +164,8 @@ const getPlayerClass = (playerIndex: number) => {
     const allowed = props.game.allowedThrowers.value.includes(playerIndex);
     return {
         'kn-player--selected': isThrower(playerIndex),
+        // Pro-Modus: hier muss erst jemand angetippt werden
+        'kn-player--needed': props.game.needsPlayer.value && canTake(playerIndex) && !getBall(playerIndex),
         'kn-player--done': isActive.value && props.game.playersDone.value.includes(playerIndex) && !openThrows.value[playerIndex].length,
         'kn-player--locked': isActive.value && !allowed && !canTake(playerIndex) && !openThrows.value[playerIndex].length,
         // Noch nicht dran, hat aber noch Wuerfe offen
@@ -346,6 +348,15 @@ const getPlayerLine = (playerIndex: number) => {
     margin-left: auto;
     font-size: 15px;
     color: var(--bp-text-subtle);
+}
+/* Pro-Modus: erst antippen, wer wirft */
+.kn-player--needed{
+    animation: kn-player-needed 1.1s ease-in-out infinite;
+}
+.kn-player--needed .kn-player-start{ font-size: 22px; color: #F5A524; }
+@keyframes kn-player-needed{
+    0%, 100%{ box-shadow: 0 0 0 2px #F5A524; }
+    50%{ box-shadow: 0 0 0 5px rgba(245, 165, 36, .35); }
 }
 .kn-player:disabled{
     cursor: default;

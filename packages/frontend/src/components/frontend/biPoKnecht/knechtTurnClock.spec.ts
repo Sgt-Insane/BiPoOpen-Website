@@ -217,14 +217,51 @@ describe('Zugzeit', () => {
         expect(game.state.value.activeTeamIndex).toBe(1);
         expect(game.heldBalls.value).toHaveLength(0);
 
-        // Ohne Antippen laeuft auch nichts von selbst, im Team zu zweit ebenso wenig
+        // Auch ohne Antippen: ab dem ersten Wurf laeuft die Uhr. Im Team zu zweit nicht, da waere unklar, wer wirft
         game.throwMiss('miss');
-        expect(game.heldBalls.value).toHaveLength(0);
+        expect(game.heldBalls.value).toMatchObject([{ team: 1, player: 0 }]);
         const duo = createGame();
         duo.takeBall(0);
         wait(2000);
         duo.throwMiss('miss');
         expect(duo.heldBalls.value).toHaveLength(0);
+    });
+
+    it('Pro-Modus: ohne angetippten Spieler laesst sich kein Ball eintragen, auf keinem Weg', () => {
+        const game = createGame();
+        game.setPlayerRequired(true);
+        expect(game.needsPlayer.value).toBe(true);
+        expect(game.tapCup(4)).toBe(false);
+        expect(game.throwMiss('miss')).toBe(false);
+        expect(game.throwMiss('airball')).toBe(false);
+        expect(game.placeBall({ kind: 'rim', cup: 1, angle: 0 })).toBe(false);
+        expect(game.actions.value).toHaveLength(0);
+
+        game.takeBall(1);
+        expect(game.needsPlayer.value).toBe(false);
+        wait(2000);
+        game.placeBall({ kind: 'rim', cup: 1, angle: 0 });
+        expect(game.tapCup(1)).toBe(true);
+        expect(game.actions.value).toMatchObject([{ player: 1, outcome: 'hit' }]);
+        // Der zweite Werfer muss auch angetippt werden, ein zurueckgeholter Ball nicht
+        expect(game.needsPlayer.value).toBe(true);
+        game.takeBall(0);
+        game.throwMiss('miss');
+        game.catchBall(1);
+        expect(game.needsPlayer.value).toBe(false);
+        expect(game.throwMiss('miss')).toBe(true);
+    });
+
+    it('Pro-Modus allein im Team: nur den ersten Ball des Zugs antippen', () => {
+        const game = createGame(team('Alice'), team('Bob'));
+        game.setPlayerRequired(true);
+        expect(game.throwMiss('miss')).toBe(false);
+        game.takeBall(0);
+        game.throwMiss('miss');
+        expect(game.needsPlayer.value).toBe(false);
+        expect(game.throwMiss('miss')).toBe(true);
+        expect(game.state.value.activeTeamIndex).toBe(1);
+        expect(game.needsPlayer.value).toBe(true);
     });
 
     it('Rueckgaengig nimmt eine gerade gestartete Uhr zurueck, danach erst den Wurf davor', () => {

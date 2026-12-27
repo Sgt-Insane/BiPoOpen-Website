@@ -63,7 +63,7 @@
                 Zurück
             </button>
             <button type="button" class="kn-start-button kn-start-button-start" :disabled="rps.playing" @click="$emit('start', selected)">
-                Spiel starten
+                {{ confirmLabel }}
             </button>
         </div>
         </template>
@@ -75,11 +75,12 @@ import { onBeforeUnmount, reactive, ref } from 'vue';
 import Avatar from '@/components/shared/Avatar.vue';
 import { TEAM_COLORS, getTeamColor, getTeam, getTeamName, swapCupColors } from './KnechtUtilFunctions';
 
+// current: wer gerade anfaengt (nachtraeglich aendern)
 // skipColors: Farben stehen schon fest (z.B. in der Anstoss-Lobby gewaehlt)
-const props = defineProps<{ match: Match; skipColors?: boolean }>();
+const props = withDefaults(defineProps<{ match: Match; skipColors?: boolean; current?: number; confirmLabel?: string }>(), { current: 0, confirmLabel: 'Spiel starten' });
 const emit = defineEmits<{ start: [teamIndex: number]; cancel: [] }>();
 
-const selected = ref(0);
+const selected = ref(props.current);
 const step = ref<'colors' | 'start'>(props.skipColors ? 'start' : 'colors');
 const colorName = (teamIndex: number) => getTeamColor(props.match, teamIndex) === TEAM_COLORS[0] ? 'Rote Becher' : 'Blaue Becher';
 

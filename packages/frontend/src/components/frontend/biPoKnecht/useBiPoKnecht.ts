@@ -295,7 +295,7 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
 
     // Halten losgelassen: der Ball liegt an der Kante oder auf dem Tisch. time: Beginn der Beruehrung
     const placeBall = (contact: BallContact, time = now()): boolean => {
-        if (pick.value || state.value.status !== 'playing' || !isStarted.value) return false;
+        if (needsPlayer.value || pick.value || state.value.status !== 'playing' || !isStarted.value) return false;
         const team = state.value.activeTeamIndex;
         if (contact.kind === 'rim' && state.value.racks[1 - team].hit.includes(contact.cup)) return false;
         const ball = pendingBall.value ?? { player: selectedPlayer.value, team, time, path: [] };
@@ -538,7 +538,7 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
             current.chosen = current.chosen.includes(cup) ? current.chosen.filter(other => other !== cup) : [...current.chosen, cup];
             return current.chosen.length === current.needed && throwHit(current.cup, current.bouncer, current.chosen, current.ball);
         }
-        if (!hittableCups.value.has(cup)) return false;
+        if (needsPlayer.value || !hittableCups.value.has(cup)) return false;
 
         const ball: CupPick['ball'] = takePending() ?? { player: selectedPlayer.value, time };
         const bouncer = !!ball.spot;
@@ -568,6 +568,7 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
     const throwMiss = (outcome: 'miss' | 'airball', detail: { spot?: { x: number; y: number }; edge?: EdgeHit; side?: 'links' | 'rechts' } = {}, time = now()) => {
         if (pick.value) return false;
         if (pendingBall.value) return settlePending(outcome === 'miss' ? detail.spot : undefined, true, outcome === 'airball');
+        if (needsPlayer.value) return false;
         if (outcome === 'airball' && offTableZone.value) return dispatch({ type: 'throw', player: selectedPlayer.value, outcome: 'miss', time, offTable: true });
         const { spot, edge, side } = detail;
         return dispatch({
@@ -604,6 +605,14 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
     };
     // Gefangen, aber noch nicht geworfen
     const trickshotPending = computed(() => isTrickshotOpen(state.value));
+
+    // ─── Pro-Modus: ein Ball laesst sich erst eintragen, wenn sein Werfer angetippt ist ───
+    // Der Trickshot gehoert dem, der den Ball zurueck hat: der ist schon angetippt.
+    const playerRequired = ref(false);
+    const setPlayerRequired = (value: boolean) => { playerRequired.value = value; };
+    const needsPlayer = computed(() => playerRequired.value && state.value.status === 'playing' && !pick.value && !pendingBall.value
+        && !trickshotPending.value && canTakeBall(selectedPlayer.value) && !heldBalls.value.some(ball => ball.player === selectedPlayer.value));
+
     // Die Zone hinter den Bechern heisst "Vom Tisch" statt "Airball": im Zeitfenster nach dem Halten und fuer den ganzen Trickshot
     const offTableZone = computed(() => !!pendingBall.value || trickshotPending.value);
     // Beides nur vor dem ersten Wurf: nicht, solange ein Ball unterwegs ist
@@ -704,6 +713,9 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
         getHeldMs,
         setPaused,
         setInputFilter,
+        setPlayerRequired,
+        needsPlayer,
+        discardPending,
         banner,
         celebration,
         celebrationGuard,

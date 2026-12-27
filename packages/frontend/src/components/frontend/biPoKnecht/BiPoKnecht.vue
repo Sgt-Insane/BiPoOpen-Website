@@ -5,7 +5,7 @@
             <KnechtSideBar
                 v-if="game.isStarted.value"
                 :canUndo="undoEnabled"
-                @undo="game.undo()"
+                @undo="undo"
                 @scoreboard="sheet = 'scoreboard'"
                 @timeline="sheet = 'timeline'"
                 @menu="sheet = 'menu'"
@@ -104,6 +104,10 @@
                 <!-- Handy gehoert einem Spieler/Tischende (Lobby oder per PIN beigetreten): Farben sind schon gewaehlt -->
                 <KnechtStartTeam :match="game.match" :skipColors="typeof live?.team === 'number'" @start="startGame" @cancel="fromLobby ? $emit('lobby') : multiDevice ? confirmAbort() : $emit('exit')" />
             </div>
+            <!-- Noch kein Wurf: aendern, wer anfaengt (Rueckgaengig oder Menue) -->
+            <div v-else-if="startPickerOpen && canChangeStart" class="kn-overlay">
+                <KnechtStartTeam :match="game.match" skipColors :current="game.startTeamIndex.value ?? 0" confirmLabel="Übernehmen" @start="changeStart" @cancel="startPickerOpen = false" />
+            </div>
 
             <!-- Pause -->
             <!-- Pause: ein Handy - Tippen irgendwo geht weiter. Mehrere Handys: weiter erst, wenn alle bereit sind. -->
@@ -197,6 +201,13 @@
                     <div v-else-if="modeSetting === 'auto'" class="kn-menu-hint">Hochkant = Spieler, quer = Schiedsrichter</div>
                     <div v-else-if="modeSetting === 'referee'" class="kn-menu-hint">Quer: Tisch von der Seite · hochkant: Feld oben/unten, alles richtig herum</div>
 
+                    <!-- Pro: ohne angetippten Spieler laesst sich kein Ball eintragen, so ist jede Zugzeit gemessen -->
+                    <button type="button" role="switch" class="kn-menu-toggle" :aria-checked="proMode" @click="toggleProMode">
+                        <i class="pi pi-stopwatch"></i>
+                        <span class="kn-menu-toggle-text">Pro-Modus <small>Erst antippen, wer wirft, dann den Ball eintragen. So wird jede Zugzeit gemessen.</small></span>
+                        <span class="kn-menu-switch" aria-hidden="true"></span>
+                    </button>
+
                     <div class="kn-menu-label">Anzeige & Rückmeldung</div>
                     <button v-if="fullscreenSupported" type="button" role="switch" class="kn-menu-toggle" :aria-checked="fullscreen" @click="toggleFullscreen">
                         <i class="pi pi-window-maximize"></i>
@@ -241,6 +252,10 @@
                     </template>
 
                     <div class="kn-menu-label">Spiel</div>
+                    <button type="button" class="kn-menu-button" :disabled="!canChangeStart" @click="openStartPicker">
+                        <i class="pi pi-flag"></i>
+                        <span class="kn-menu-toggle-text">Wer fängt an? <small>{{ canChangeStart ? `Jetzt beginnt ${getTeamName(game.match, game.startTeamIndex.value ?? 0)}` : 'Geht nur vor dem ersten Wurf. Nimm die Würfe bis dahin zurück.' }}</small></span>
+                    </button>
                     <button v-if="live" type="button" class="kn-menu-button" @click="sheet = 'live'">
                         <span class="kn-live-dot" :class="{ 'kn-live-dot--off': live.status !== 'live' }"></span>
                         {{ live.status === 'off' ? 'Live & mehrere Handys' : live.code ? `Live · PIN ${live.code}` : 'Live' }}<DevBadge :feature="['live', 'anstossen']" />
@@ -534,7 +549,7 @@ const lastEntryIsMine = computed(() => {
     const players = 'player' in last ? [last.player] : getTeam(game.match, team).players.map((_, index) => index);
     return players.some(player => canEnter(team, player));
 });
-const undoEnabled = computed(() => game.canUndo.value && (lastEntryIsMine.value || !!game.pick.value || !!game.pendingBall.value || !!game.undoableBall.value));
+const undoEnabled = computed(() => canChangeStart.value || game.canUndo.value && (lastEntryIsMine.value || !!game.pick.value || !!game.pendingBall.value || !!game.undoableBall.value));
 // Kurz vibrieren und Hinweis zeigen, wenn man selbst dran ist (verschwindet nach kurzer Zeit)
 const showMyTurn = ref(false);
 let myTurnTimer: ReturnType<typeof setTimeout> | null = null;
@@ -688,6 +703,33 @@ const startGame = (teamIndex: number) => {
     requestWakeLock();
 };
 
+// ─── Nachtraeglich aendern, wer anfaengt: solange noch nichts eingetragen ist ───
+const startPickerOpen = ref(false);
+const canChangeStart = computed(() => game.isStarted.value && !game.actions.value.length);
+const openStartPicker = () => {
+    sheet.value = null;
+    game.discardPending();
+    startPickerOpen.value = true;
+};
+const changeStart = (teamIndex: number) => {
+    startPickerOpen.value = false;
+    if (canChangeStart.value && teamIndex !== game.startTeamIndex.value) startGame(teamIndex);
+};
+// Nichts mehr zurueckzunehmen: zurueck zu "Wer faengt an?"
+const undo = () => {
+    if (game.canUndo.value) game.undo();
+    else if (canChangeStart.value) openStartPicker();
+};
+
+// ─── Pro-Modus (nur dieses Handy): erst den Spieler antippen, dann den Ball eintragen ───
+const PRO_KEY = 'bipo_knecht_player_first';
+const proMode = ref(localStorage.getItem(PRO_KEY) === 'true');
+const toggleProMode = () => {
+    proMode.value = !proMode.value;
+    localStorage.setItem(PRO_KEY, String(proMode.value));
+};
+watch(proMode, value => game.setPlayerRequired(value), { immediate: true });
+
 // ─── Start aus der Anstoss-Lobby: kein "Wer faengt an?", nur Schnick-Schnack-Schnuck als Popup ueber dem Feld ───
 // Jedes Handy rechnet dasselbe Ergebnis aus (Startwert = Live-Spiel). Wer zuerst fertig ist, startet; die anderen
 // bekommen den Start auch ueber den Abgleich. Die Spielzeit laeuft ab der Entscheidung.
@@ -717,7 +759,10 @@ const applyRemote = (remote: LiveProgress): boolean => {
     pauseReady.value = remote.paused ? [...(remote.pauseReady ?? [])] : [];
     const colors = remote.match?.cupColors;
     if (colors && JSON.stringify(colors) !== JSON.stringify(game.match.cupColors)) game.match.cupColors = [...colors];
-    if (remote.startTeamIndex !== null && game.startTeamIndex.value === null) {
+    // Auch nachtraeglich, solange auf einem der beiden Staende noch nichts eingetragen ist
+    if (remote.startTeamIndex !== null && remote.startTeamIndex !== game.startTeamIndex.value
+        && (game.startTeamIndex.value === null || !game.actions.value.length || !remote.actions.length)) {
+        if (game.actions.value.length) game.actions.value = [];
         if (remote.startedAt) game.match.time = remote.startedAt;
         game.startTeamIndex.value = remote.startTeamIndex;
         requestWakeLock();
@@ -1044,7 +1089,8 @@ onUnmounted(() => {
     font-weight: 600;
     color: var(--bp-text-muted);
 }
-.kn-menu-button{
+.kn-confirm-actions .kn-menu-button,
+.kn-pause-card .kn-menu-button{
     justify-content: center;
 }
 /* ─── Ball zurueck?: Streifen am wartenden Tisch, nimmt nur ihm Platz weg (der Ziel-Tisch verschiebt sich nicht) ─── */
@@ -1262,6 +1308,22 @@ onUnmounted(() => {
 }
 .kn-menu-button:active{
     background: var(--page-gray);
+}
+.kn-menu-button:disabled{
+    opacity: .55;
+    cursor: default;
+}
+/* Alle Zeilen gleich: Symbol links in einer festen Spalte, Text daneben */
+.kn-menu-list .kn-menu-button > .KnechtIcon,
+.kn-menu-list .kn-menu-button > .pi,
+.kn-menu-list .kn-menu-toggle > .pi{
+    flex: none;
+    width: 26px;
+    text-align: center;
+}
+.kn-menu-list .kn-special-button > .KnechtIcon{
+    width: 32px;
+    height: 26px;
 }
 /* Sonderaktion: grosse Knoepfe mit kurzer Erklaerung darunter */
 .kn-special-button{

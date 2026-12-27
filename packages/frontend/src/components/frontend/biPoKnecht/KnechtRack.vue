@@ -51,7 +51,8 @@
         <!-- Vor und neben den Bechern: Nullwurf -->
         <div v-if="!readonly" class="kn-front">
             <span v-if="isTarget && !game.pick.value" class="kn-zone-label kn-zone-label-miss">
-                <template v-if="game.pendingBall.value"><span>Wohin danach?<br />Becher = rein · Tisch = bleibt liegen</span></template>
+                <template v-if="game.needsPlayer.value"><i class="pi pi-stopwatch"></i> <span>Erst antippen, wer wirft<br />Dann den Ball eintragen</span></template>
+                <template v-else-if="game.pendingBall.value"><span>Wohin danach?<br />Becher = rein · Tisch = bleibt liegen</span></template>
                 <template v-else-if="game.trickshotPending.value"><KnechtIcon name="trickshot" /> <span>Trickshot: {{ getPlayer(1 - teamIndex, game.selectedPlayer.value).name }} wirft<br />Tisch = Nullwurf</span></template>
                 <template v-else><KnechtIcon name="miss" /> <span>Tisch tippen = Nullwurf<br />Halten = Kante / Bouncer</span></template>
             </span>
@@ -282,6 +283,8 @@ const startHold = () => {
 const onPointerDown = (event: PointerEvent) => {
     if (!props.isTarget || props.readonly || event.button !== 0) return;
     if ((event.target as HTMLElement | null)?.closest('.KnechtControls, .kn-pick')) return;
+    // Pro-Modus: erst den Werfer antippen (die Karten leuchten)
+    if (props.game.needsPlayer.value) { cancelPress(); vibrate('table'); return; }
     // Zweiter Finger, waehrend der erste liegt: zaehlt nicht
     if (press && !event.isPrimary) return;
     cancelPress();
