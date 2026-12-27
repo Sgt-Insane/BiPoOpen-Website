@@ -1,4 +1,4 @@
-import type { Db } from '@bipo/shared-db';
+import type { Db, Prisma } from '@bipo/shared-db';
 import { ApiError } from '../errors';
 import type { Media } from './store';
 
@@ -15,13 +15,14 @@ export const removePlayerImage = async (db: Db, media: Media, playerId: string) 
 };
 
 // Neues Logo fuer ein Team in diesem Jahr. Fruehere Jahre behalten ihr damaliges
-export const setTeamLogo = (media: Media, competitionId: string, teamId: string, file: Blob) => media.save(file, async (tx, logoId) => {
+export const assignTeamLogo = async (tx: Prisma.TransactionClient, competitionId: string, teamId: string, logoId: string) => {
     const entry = await tx.competitionTeam.findUnique({ where: { competitionId_teamId: { competitionId, teamId } }, include: { competition: true, team: true } });
     if (!entry) throw new ApiError(404, 'Dieses Team nimmt nicht teil');
-    const getYear = ({ season, date }: { season: string | null; date: Date | null }) => season ?? date?.getFullYear().toString();
+    const getYear = ({ season, startsAt }: { season: string | null; startsAt: Date | null }) => season ?? startsAt?.getFullYear().toString();
     const others = await tx.competitionTeam.findMany({ where: { teamId, logoId: null, competitionId: { not: competitionId } }, include: { competition: true } });
     const earlier = others.filter(other => getYear(other.competition) !== getYear(entry.competition)).map(other => other.competitionId);
     await tx.competitionTeam.updateMany({ where: { teamId, competitionId: { in: earlier } }, data: { logoId: entry.team.logoId } });
     await tx.competitionTeam.update({ where: { competitionId_teamId: { competitionId, teamId } }, data: { logoId: null } });
     await tx.team.update({ where: { id: teamId }, data: { logoId } });
-});
+};
+export const setTeamLogo = (media: Media, competitionId: string, teamId: string, file: Blob) => media.save(file, (tx, logoId) => assignTeamLogo(tx, competitionId, teamId, logoId));

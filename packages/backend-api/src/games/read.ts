@@ -30,7 +30,7 @@ const toGame = (row: GameRow, gameElo: StatsData['gameElo']): Game => {
     return {
         id: row.id,
         competition: competition
-            ? { id: competition.id, type: competition.type, name: competition.name, slug: competition.slug, date: competition.date, isRanked: competition.isRanked }
+            ? { id: competition.id, type: competition.type, name: competition.name, slug: competition.slug, startsAt: competition.startsAt, isRanked: competition.isRanked }
             : null,
         stage: row.stage && { id: row.stage.id, type: row.stage.type, name: row.stage.name },
         matchupId: row.matchupId,
@@ -63,10 +63,10 @@ export const listGames = async (db: Db, stats: Stats, { limit = 50, offset = 0, 
     }
     const source = Prisma.sql`FROM games g LEFT JOIN stages s ON s.id = g.stage_id LEFT JOIN competitions c ON c.id = s.competition_id WHERE ${Prisma.join(conditions, ' AND ')}`;
 
-    // SQL von Hand: Ohne eigene Uhrzeit zaehlt der Beginn des Turniers (wie getTournamentStart), danach kann Prisma nicht sortieren
+    // SQL von Hand: Ohne eigene Uhrzeit zaehlt der Beginn des Turniers, danach kann Prisma nicht sortieren
     const [ids, [count]] = await Promise.all([
         db.$queryRaw<{ id: string }[]>`SELECT g.id ${source}
-            ORDER BY COALESCE(g.played_at, (c.date + TIME '12:00') AT TIME ZONE 'UTC') DESC NULLS LAST, s.position DESC, g.id DESC LIMIT ${limit} OFFSET ${offset}`,
+            ORDER BY COALESCE(g.played_at, c.starts_at) DESC NULLS LAST, s.position DESC, g.id DESC LIMIT ${limit} OFFSET ${offset}`,
         db.$queryRaw<{ total: number }[]>`SELECT COUNT(*)::int AS total ${source}`,
     ]);
     const { gameElo } = await stats.get();

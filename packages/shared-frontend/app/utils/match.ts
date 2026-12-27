@@ -18,7 +18,10 @@ export const toOpenMatch = ({ teams }: CompetitionDetail, { team1Id, team2Id }: 
     sides: [toSide(teams.find(({ id }) => id === team1Id)), toSide(teams.find(({ id }) => id === team2Id))],
 });
 
-export const getSideName = ({ team, players }: MatchSide) => team?.name ?? players.flatMap(({ player }) => player?.name ?? []).join(' & ');
+// Geloescht oder nie eingetragen. Ohne Treffer war der Platz einfach leer
+export const UNKNOWN_PLAYER = 'Unbekannt';
+export const getSideName = ({ team, players }: MatchSide) =>
+    team?.name ?? players.flatMap(({ player, score }) => player?.name ?? (score === null ? [] : UNKNOWN_PLAYER)).join(' & ');
 
 // Ein gelesenes Spiel als Eingabe zum Bearbeiten
 export const toGameUpdate = (game: Game): GameUpdate => ({

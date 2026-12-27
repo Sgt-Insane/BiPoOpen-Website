@@ -172,6 +172,8 @@ export const highlightsSchema = z.object({
         games: z.number(),
         top: z.array(z.object({ player: playerSchema, games: z.number(), wins: z.number() })),
     }).nullable(),
+    next: z.object({ name: z.string(), slug: z.string(), startsAt: z.date(), isRegistrationOpen: z.boolean() }).nullable(),      // naechstes Turnier, bis es beginnt
+    registrations: z.array(z.object({ name: z.string(), slug: z.string(), startsAt: z.date().nullable(), place: z.string().nullable() })),        // Turniere mit offener Anmeldung
     tournament: z.object({ name: z.string(), slug: z.string(), podium: z.array(z.object({ name: z.string(), players: z.array(z.string()) })) }).nullable(),
     miles: z.object({                       // nackte Meilen
         open: z.number(),

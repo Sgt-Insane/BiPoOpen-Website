@@ -1,6 +1,9 @@
 import { getPlayerKey, getPlayerName, normalize } from '@bipo/shared';
 import type { Db, Prisma } from '@bipo/shared-db';
+import { deleteUnusedTeams } from '../competitions/write';
 import { ApiError } from '../errors';
+import { getWinnerName } from '../stats/service';
+import type { StatsData } from '../stats/store';
 import { findPlayer, getFreeSlug, lockPlayers, playerSelect } from './service';
 
 export const renamePlayer = (db: Db, id: string, name: string) => db.$transaction(async (tx) => {
@@ -71,4 +74,21 @@ export const mergePlayers = (db: Db, fromId: string, intoId: string) => db.$tran
     await tx.player.delete({ where: { id: fromId } });
     await tx.playerAlias.create({ data: { key: getPlayerKey(from.name), playerId: intoId } });
     return tx.player.findUniqueOrThrow({ where: { id: intoId }, select: playerSelect });
+}, { timeout: 15_000 });
+
+const WEEK_MS = 7 * 86_400_000;
+
+// Spiele bleiben stehen, der Platz des Spielers ist dort danach leer. Laesst sich nicht rueckgaengig machen
+export const deletePlayer = (db: Db, data: StatsData, id: string) => db.$transaction(async (tx) => {
+    await lockPlayers(tx);
+    const player = await tx.player.findUnique({ where: { id }, include: { user: true, teams: true } });
+    if (!player) throw new ApiError(404, 'Diesen Spieler gibt es nicht');
+    if (player.user) throw new ApiError(409, 'Dieser Spieler hat ein eigenes Konto');
+    const running = data.competitions.find(({ competition: { id: competitionId, type, startsAt }, teams }) => teams.some(({ players }) => players.some(other => other.id === id))
+        && !getWinnerName(data, competitionId) && (type !== 'tournament' || (startsAt && startsAt.getTime() > Date.now() - WEEK_MS)));
+    if (running) throw new ApiError(409, `${player.name} spielt noch in „${running.competition.name}“ mit, trage dort zuerst jemand anderen ein`);
+    await tx.gamePlayer.updateMany({ where: { playerId: id }, data: { playerId: null } });
+    await tx.teamMember.deleteMany({ where: { playerId: id } });
+    await deleteUnusedTeams(tx, player.teams.map(({ teamId }) => teamId));
+    await tx.player.delete({ where: { id } });
 }, { timeout: 15_000 });

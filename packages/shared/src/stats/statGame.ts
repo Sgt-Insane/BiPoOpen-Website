@@ -30,6 +30,3 @@ export const getPlayerSide = ({ sides }: StatGame, playerId: string): 0 | 1 | nu
     const index = sides.findIndex(side => side.players.some(player => player.id === playerId));
     return index < 0 ? null : index as 0 | 1;
 };
-
-// Turniere ohne Uhrzeiten beginnen um 14 Uhr deutscher Sommerzeit
-export const getTournamentStart = (date: Date) => date.getTime() + 12 * 60 * 60 * 1000;

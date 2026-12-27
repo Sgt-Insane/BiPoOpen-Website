@@ -72,7 +72,7 @@ describe('Turnier verwalten', () => {
         expect(getPairs(detail, 'Halbfinale')).toEqual([[null, null], [null, null]]);
         await expect(ok(manage().teams({ teamId: getTeam(detail, 'A').id }).delete())).rejects.toThrow('409');
         await expect(ok(manage().patch({ settings: { ...settings, groupCount: 4 } }))).rejects.toThrow('409');
-        expect((await ok(manage().patch({ name: 'Test Open 2027', date: '2027-07-10' }))).competition).toMatchObject({ name: 'Test Open 2027', slug: 'test-open' });
+        expect((await ok(manage().patch({ name: 'Test Open 2027', startsAt: new Date('2027-07-10T12:00Z') }))).competition).toMatchObject({ name: 'Test Open 2027', slug: 'test-open', startsAt: new Date('2027-07-10T12:00Z') });
     });
 
     it('traegt die Teams in die K.o.-Runde ein und nimmt sie wieder heraus', async () => {
@@ -371,5 +371,65 @@ describe('Nackte Meilen', () => {
         expect((await ok(guest.highlights.get())).miles).toMatchObject({ done: 1, lastRun: { player: { name: 'Meilen Läufer' } } });
         await ok(admin.manage.miles({ id: runs[0]!.id }).delete());
         expect((await getOpen())!.gameIds).toHaveLength(2);
+    });
+});
+
+const LOGO = new File([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')], 'logo.png', { type: 'image/png' });
+
+describe('Naechstes Turnier und Anmeldung', () => {
+    const tomorrow = new Date(Date.now() + 86_400_000);
+    const register = (slug: string, teamName: string, player1: string, player2: string, logo?: File) => ok(guest.competitions({ slug }).registrations.post({ teamName, player1, player2, logo }));
+
+    it('nimmt nur bei offener Anmeldung Teams an und macht daraus Teams', async () => {
+        const detail = await createTournament('Anmelde Open', ['Schon Da']);
+        const { id, slug } = detail.competition;
+        const manage = admin.manage.competitions({ id });
+        await expect(register(slug, 'Neu', 'Reg Eins', 'Reg Zwei')).rejects.toThrow('409');
+        await expect(ok(manage.patch({ isNext: true }))).rejects.toThrow('400');
+        await ok(manage.patch({ isNext: true, isRegistrationOpen: true, startsAt: tomorrow, info: 'Mit Hotdogs' }));
+        expect(await db.competition.count({ where: { isNext: true } })).toBe(1);
+        const highlights = await ok(guest.highlights.get());
+        expect(highlights.next).toMatchObject({ slug, isRegistrationOpen: true, startsAt: tomorrow });
+        expect(highlights.registrations).toMatchObject([{ slug, place: null }]);
+
+        await register(slug, 'Neu', 'Reg Eins', 'Reg Zwei', LOGO);
+        const logoId = (await db.registration.findFirstOrThrow({ where: { competitionId: id } })).logoId!;
+        await expect(register(slug, 'neu', 'Reg Drei', 'Reg Vier')).rejects.toThrow('409');
+        await expect(register(slug, 'Schon da', 'Reg Drei', 'Reg Vier')).rejects.toThrow('409');
+        await expect(register(slug, 'Anders', 'reg eins', 'Reg Vier')).rejects.toThrow('Team angemeldet');
+        await expect(register(slug, 'Anders', 'Reg Drei', 'reg drei')).rejects.toThrow('400');
+        const [first, second] = await register(slug, 'Zweite', 'Reg Drei', 'Reg Vier');
+        // Erst mit dem Annehmen entstehen Spieler
+        expect(await db.player.count({ where: { name: { startsWith: 'Reg ' } } })).toBe(0);
+
+        expect((await guest.manage.registrations({ id: first!.id }).accept.post()).status).toBe(401);
+        const accepted = await ok(admin.manage.registrations({ id: first!.id }).accept.post());
+        expect(getTeam(accepted, 'Neu')).toMatchObject({ logoId, players: [{ name: 'Reg Eins' }, { name: 'Reg Zwei' }] });
+        await ok(admin.manage.registrations({ id: second!.id }).delete());
+        expect(await ok(guest.competitions({ slug }).registrations.get())).toEqual([]);
+
+        await ok(manage.groups.put({ groups: [accepted.teams.map(team => team.id)], advancingTeamsPerGroup: 2 }));
+        await expect(register(slug, 'Spaet', 'Reg Fuenf', 'Reg Sechs')).rejects.toThrow('409');
+        await expect(ok(manage.patch({ isRegistrationOpen: true }))).rejects.toThrow('409');
+    });
+});
+
+describe('Spieler loeschen', () => {
+    it('laesst die Spiele mit leerem Platz stehen', async () => {
+        const game = await ok(guest.games.post({ playedAt: new Date(), cupColors: [], sides: [{ score: 10, players: [{ name: 'Weg Damit', score: 10 }] }, { score: 0, players: [{ name: 'Bleibt Da', score: 0 }] }] }));
+        const id = game.sides[0].players[0]!.player!.id;
+        await ok(guest.shots.post({ shots: [{ name: 'Weg Damit' }], isDrunk: false }));
+        expect((await guest.manage.players({ id }).delete()).status).toBe(401);
+        await ok(admin.manage.players({ id }).delete());
+        const [side] = (await ok(guest.games({ id: game.id }).get())).sides;
+        expect(side).toMatchObject({ score: 10, players: [{ player: null, score: 10 }] });
+        expect((await guest.players({ slug: 'weg-damit' }).get({ query: {} })).status).toBe(404);
+        expect((await ok(guest.players({ slug: 'bleibt-da' }).get({ query: {} }))).gameCount).toBe(1);
+    });
+    it('schuetzt Spieler in laufenden Wettbewerben', async () => {
+        const detail = await createTournament('Laeuft Open', ['Mitten Drin']);
+        await ok(admin.manage.competitions({ id: detail.competition.id }).patch({ startsAt: new Date() }));
+        const { id } = getTeam(detail, 'Mitten Drin').players[0]!;
+        await expect(ok(admin.manage.players({ id }).delete())).rejects.toThrow('Laeuft Open');
     });
 });

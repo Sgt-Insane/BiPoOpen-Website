@@ -11,5 +11,6 @@ export * from './mile';
 export * from './names';
 export * from './permissions';
 export * from './player';
+export * from './registration';
 export * from './shot';
 export * from './stats';

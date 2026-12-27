@@ -64,10 +64,10 @@ const gameSideSchema = z.object({
 
 export const gameSchema = z.object({
     id: z.uuid(),
-    competition: z.object({ id: z.uuid(), type: competitionTypeSchema, name: z.string(), slug: z.string(), date: z.date().nullable(), isRanked: z.boolean() }).nullable(),
+    competition: z.object({ id: z.uuid(), type: competitionTypeSchema, name: z.string(), slug: z.string(), startsAt: z.date().nullable(), isRanked: z.boolean() }).nullable(),
     stage: z.object({ id: z.uuid(), type: stageTypeSchema, name: z.string() }).nullable(),
     matchupId: z.uuid().nullable(),
-    playedAt: z.date().nullable(),          // leer: Es ist nur das Datum des Turniers bekannt
+    playedAt: z.date().nullable(),          // leer: Es gilt der Beginn des Turniers
     endedAt: z.date().nullable(),
     location: locationSchema.nullable(),
     referee: z.string().nullable(),

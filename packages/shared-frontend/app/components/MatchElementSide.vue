@@ -48,7 +48,7 @@ const rating = computed(() => (props.elo?.length ? Math.round(props.elo.reduce((
             <div v-for="({ player, score, elo: playerElo }, index) in players" :key="index" class="mt-team-player">
                 <PlayerAvatar class="mt-player-avatar" :name="player?.name ?? '?'" :imageId="player?.imageId" :grayscale="isLoser" />
                 <div class="mt-team-player-name">
-                    {{ player?.name ?? 'Nicht eingetragen' }}
+                    {{ player?.name ?? UNKNOWN_PLAYER }}
                     <span v-if="playerElo" class="mt-team-player-elo">
                         <i class="pi pi-chart-line mt-elo-icon" aria-hidden="true" />{{ playerElo.rating.toLocaleString('de-DE') }} Elo
                         <span class="mt-team-elo-delta" :class="{ 'is-up': playerElo.delta > 0, 'is-down': playerElo.delta < 0 }">{{ formatDelta(playerElo.delta) }}</span>

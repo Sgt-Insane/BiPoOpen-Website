@@ -25,6 +25,7 @@ usePageMeta('Datenschutz', 'Welche Daten diese Seite verarbeitet, warum, und wie
             <li>offene Shots</li>
             <li>der Ort eines Spiels, wenn er angegeben wurde</li>
             <li>Fotos von Turnieren</li>
+            <li>Anmeldungen zu Turnieren mit Teamname, Namen der Spieler und Logo</li>
         </ul>
         <p>Eingetragen werden die Daten meist von den Leuten, die mitgespielt haben. Es kann also sein, dass jemand anderes deinen Namen eingetragen hat. Rechtsgrundlage ist unser berechtigtes Interesse, Spiele und Turniere der Runde festzuhalten (Art. 6 Abs. 1 lit. f DSGVO). Die Daten bleiben gespeichert, solange es die Seite gibt oder bis du die Löschung verlangst.</p>
 

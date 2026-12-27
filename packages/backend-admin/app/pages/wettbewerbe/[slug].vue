@@ -3,7 +3,7 @@ const route = useRoute();
 const { data, error, refresh } = useCompetition(String(route.params.slug));
 
 const TABS = {
-    tournament: [{ value: 'schedule', label: 'Spielplan' }, { value: 'groups', label: 'Gruppen' }, { value: 'teams', label: 'Teams' }, { value: 'settings', label: 'Einstellungen' }],
+    tournament: [{ value: 'schedule', label: 'Spielplan' }, { value: 'groups', label: 'Gruppen' }, { value: 'teams', label: 'Teams' }, { value: 'registrations', label: 'Anmeldungen' }, { value: 'settings', label: 'Einstellungen' }],
     league: [{ value: 'games', label: 'Spiele' }, { value: 'teams', label: 'Teams' }, { value: 'settings', label: 'Einstellungen' }],
     cup: [{ value: 'rounds', label: 'Runden' }, { value: 'teams', label: 'Teams' }, { value: 'settings', label: 'Einstellungen' }],
 };
@@ -16,7 +16,7 @@ const tab = computed({
         // Neu angelegt: erst Teams eintragen
         return data.value?.detail.stages.some(({ matchups, type }) => matchups.length || type === 'season') && data.value.detail.teams.length ? tabs.value[0]!.value : 'teams';
     },
-    set: value => navigateTo({ query: { reiter: value } }, { replace: true }),
+    set: value => navigateTo({ query: { ...route.query, reiter: value } }, { replace: true }),
 });
 const reload = () => refresh();
 </script>
@@ -33,6 +33,7 @@ const reload = () => refresh();
         <template v-else>
             <ChipTabs v-model="tab" :options="tabs" label="Bereich" />
             <TeamsTab v-if="tab === 'teams'" :data="data" @changed="reload" />
+            <RegistrationsTab v-else-if="tab === 'registrations'" :data="data" @changed="reload" />
             <SettingsTab v-else-if="tab === 'settings'" :data="data" @changed="reload" />
             <GroupsTab v-else-if="tab === 'groups'" :data="data" @changed="reload" />
             <CupTab v-else-if="tab === 'rounds'" :data="data" @changed="reload" />

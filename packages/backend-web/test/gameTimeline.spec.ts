@@ -8,7 +8,7 @@ let gameId = 0;
 type SideInput = { names: string[]; score: number; team?: string; hits?: number[] };
 const game = (time: string, side1: SideInput, side2: SideInput): Game => ({
     id: String(++gameId), stage: null, matchupId: null, playedAt: new Date(time), endedAt: null, location: null, referee: null, cupColors: [], hasEvents: false, elo: null, deletedAt: null,
-    competition: side1.team ? { id: 'l', type: 'league', name: 'Liga', slug: 'liga', date: null, isRanked: true } : null,
+    competition: side1.team ? { id: 'l', type: 'league', name: 'Liga', slug: 'liga', startsAt: null, isRanked: true } : null,
     sides: [side1, side2].map(({ names, score, team, hits }) => ({
         score, team: team ? { id: team, name: team, shortName: null, logoId: null } : null,
         players: names.map((name, index) => ({ player: { id: name, name, slug: name, imageId: null }, score: hits?.[index] ?? split(score, names.length, index) })),

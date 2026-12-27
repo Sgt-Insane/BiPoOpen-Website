@@ -7,11 +7,12 @@ import { getPlayerAchievements } from '../stats/achievements';
 import { getPlayerPlaces } from '../stats/places';
 import { getPlayerDuel, getPlayerList, getPlayerProfile } from '../stats/service';
 import type { Stats } from '../stats/store';
-import { mergePlayers, renamePlayer } from './write';
+import type { Media } from '../media/store';
+import { deletePlayer, mergePlayers, renamePlayer } from './write';
 
 const params = z.object({ id: z.uuid() });
 
-export const playerRoutes = (db: Db, stats: Stats) => {
+export const playerRoutes = (db: Db, stats: Stats, media: Media) => {
     const finish = async <T>(change: Promise<T>) => {
         const result = await change;
         stats.invalidate();
@@ -25,5 +26,10 @@ export const playerRoutes = (db: Db, stats: Stats) => {
         .get('/players/:slug/places', async ({ params }) => getPlayerPlaces(await stats.get(), params.slug, new Date()), { response: playerPlacesSchema })
         .get('/players/:slug/duel/:other', async ({ params }) => getPlayerDuel(await stats.get(), params.slug, params.other), { response: playerDuelSchema })
         .patch('/manage/players/:id', ({ params, body }) => finish(renamePlayer(db, params.id, body.name)), { permission: 'player.manage', params, body: playerUpdateSchema, response: playerSchema })
+        .delete('/manage/players/:id', async ({ params }) => {
+            await finish(deletePlayer(db, await stats.get(), params.id));
+            await media.removeUnused();
+            return { ok: true };
+        }, { permission: 'player.manage', params, response: z.object({ ok: z.boolean() }) })
         .post('/manage/players/:id/merge', ({ params, body }) => finish(mergePlayers(db, params.id, body.intoPlayerId)), { permission: 'player.manage', params, body: playerMergeSchema, response: playerSchema });
 };

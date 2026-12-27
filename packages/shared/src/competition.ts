@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { dateTimeSchema } from './date';
 import { playerSchema } from './player';
 
 // Einstellungen je Art des Wettbewerbs (Spalte competitions.settings)
@@ -56,7 +57,10 @@ const competitionFields = z.object({
     slug: z.string(),
     season: z.string().nullable(),
     division: z.number().nullable(),
-    date: z.date().nullable(),
+    startsAt: z.date().nullable(),          // Turnier: Beginn, gilt fuer Spiele ohne eigene Uhrzeit
+    isNext: z.boolean(),                    // das naechste Turnier: Countdown auf der Startseite
+    isRegistrationOpen: z.boolean(),
+    info: z.string().nullable(),            // Hinweise zum Turnier
     isRanked: z.boolean(),
     locationId: z.uuid().nullable(),        // Turnier: Spiele ohne eigenen Ort finden hier statt
 });
@@ -89,25 +93,30 @@ export const teamInputSchema = z.object({
     withdrawn: z.boolean().optional(),
 });
 
+// Nur fuer Turniere
+const tournamentFields = {
+    startsAt: dateTimeSchema.nullish(),
+    locationId: z.uuid().nullish(),
+    isNext: z.boolean().optional(),
+    isRegistrationOpen: z.boolean().optional(),
+    info: z.string().trim().max(3000).nullish(),
+};
 const createFields = z.object({
     name: nameSchema,
-    date: z.iso.date().nullish(),
-    locationId: z.uuid().nullish(),
     isRanked: z.boolean().optional(),
     teamIds: z.array(z.uuid()).max(200).optional(),     // Teams uebernehmen, z.B. aus der letzten Saison
 });
 const seasonSchema = z.string().regex(/^\d{4}-\d{2}$/);
 
 export const competitionCreateSchema = z.discriminatedUnion('type', [
-    createFields.extend({ type: z.literal('tournament'), settings: tournamentSettingsSchema }),
+    createFields.extend({ ...tournamentFields, type: z.literal('tournament'), settings: tournamentSettingsSchema }),
     createFields.extend({ type: z.literal('league'), season: seasonSchema, division: z.number().int().min(1).max(9), settings: leagueSettingsSchema }),
     createFields.extend({ type: z.literal('cup'), season: seasonSchema }),
 ]);
 
 export const competitionUpdateSchema = z.object({
+    ...tournamentFields,
     name: nameSchema.optional(),
-    date: z.iso.date().nullish(),
-    locationId: z.uuid().nullish(),
     isRanked: z.boolean().optional(),
     settings: z.union([tournamentSettingsSchema, leagueSettingsSchema]).optional(),
 });

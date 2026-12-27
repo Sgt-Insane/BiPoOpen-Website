@@ -1,4 +1,4 @@
-import { computeElo, getTournamentStart, toSlug, tournamentSettingsSchema, type EloEntry, type GameEvent, type Pair, type Player, type StatGame } from '@bipo/shared';
+import { computeElo, toSlug, tournamentSettingsSchema, type EloEntry, type GameEvent, type Pair, type Player, type StatGame } from '@bipo/shared';
 import type { Db, Prisma } from '@bipo/shared-db';
 import { listCompetitionDetails } from '../competitions/service';
 import { listPlayers } from '../players/service';
@@ -15,7 +15,7 @@ export const loadGames = async (db: Prisma.TransactionClient, where: Prisma.Game
         where: { ...where, deletedAt: null },
         select: {
             id: true, stageId: true, matchupId: true, locationId: true, playedAt: true, endedAt: true,
-            stage: { select: { position: true, competition: { select: { id: true, type: true, date: true, locationId: true, isRanked: true, settings: true } } } },
+            stage: { select: { position: true, competition: { select: { id: true, type: true, startsAt: true, locationId: true, isRanked: true, settings: true } } } },
             matchup: { select: { position: true } },
             sides: { orderBy: { side: 'asc' }, select: { teamId: true, score: true, players: { orderBy: { position: 'asc' }, select: { playerId: true, score: true } } } },
         },
@@ -31,7 +31,7 @@ export const loadGames = async (db: Prisma.TransactionClient, where: Prisma.Game
             stageId: row.stageId,
             matchupId: row.matchupId,
             locationId: row.locationId ?? competition?.locationId ?? null,
-            time: row.playedAt?.getTime() ?? (competition?.date ? getTournamentStart(competition.date) : 0),
+            time: (row.playedAt ?? competition?.startsAt)?.getTime() ?? 0,
             durationMinutes: row.playedAt && row.endedAt ? (row.endedAt.getTime() - row.playedAt.getTime()) / 60_000 : null,
             isRanked: competition?.isRanked ?? true,
             hasScores: settings?.hasScores ?? true,

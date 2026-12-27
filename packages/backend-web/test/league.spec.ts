@@ -12,7 +12,7 @@ const teams = ['A', 'B', 'C', 'D', 'X'].map(toTeam);
 let gameId = 0;
 const game = (time: string, [team1, score1]: [string, number], [team2, score2]: [string, number], type: 'season' | 'final_four' = 'season'): Game => ({
     id: String(++gameId), matchupId: null, playedAt: new Date(time), endedAt: null, location: null, referee: null, cupColors: [], hasEvents: false, elo: null, deletedAt: null,
-    competition: { id: 'l', type: 'league', name: 'Liga', slug: 'liga', date: null, isRanked: true }, stage: { id: type, type, name: type },
+    competition: { id: 'l', type: 'league', name: 'Liga', slug: 'liga', startsAt: null, isRanked: true }, stage: { id: type, type, name: type },
     sides: ([[team1, score1], [team2, score2]] as const).map(([id, score]) => ({ score, team: toTeam(id), players: [{ player: { id, name: id, slug: id, imageId: null }, score }] })) as Game['sides'],
 });
 const first = [

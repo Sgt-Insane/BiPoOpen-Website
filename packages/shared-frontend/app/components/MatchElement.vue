@@ -23,7 +23,7 @@ const timeLabel = computed(() => {
     if (!props.timestamp) return '';
     if (playedAt) return props.timestamp === 'clock' ? formatClock(playedAt) : formatGameTime(playedAt);
     // Turnierspiele ohne Uhrzeit
-    return props.timestamp === 'date' && competition?.date ? competition.date.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+    return props.timestamp === 'date' && competition?.startsAt ? competition.startsAt.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' }) : '';
 });
 const hasMeta = computed(() => props.showChip || !!timeLabel.value || !!slots.meta);
 const place = computed(() => (hasMeta.value || !props.compact ? props.match.location : null));

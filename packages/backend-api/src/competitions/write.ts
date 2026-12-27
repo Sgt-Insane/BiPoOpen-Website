@@ -5,17 +5,19 @@ import {
 import type { Db, Prisma, StageType } from '@bipo/shared-db';
 import { ApiError } from '../errors';
 import { findOrCreatePlayer } from '../players/service';
-import { lockCompetition, withProgress } from './progress';
+import { requireCompetition, withProgress } from './progress';
 
 type Tx = Prisma.TransactionClient;
 
-const checkLocation = async (tx: Tx, id: string | null | undefined) => {
-    if (id && !await tx.location.findUnique({ where: { id } })) throw new ApiError(400, 'Diesen Ort gibt es nicht');
-};
-
-const requireCompetition = async (tx: Tx, id: string) => {
-    if (!await tx.competition.findUnique({ where: { id }, select: { id: true } })) throw new ApiError(404, 'Diesen Wettbewerb gibt es nicht');
-    return lockCompetition(tx, id);
+type TournamentInput = Pick<CompetitionUpdate, 'startsAt' | 'locationId' | 'isNext' | 'isRegistrationOpen' | 'info'>;
+// Prueft die Angaben, die es nur bei Turnieren gibt, und gibt sie fuer die Datenbank zurueck
+const toTournamentData = async (tx: Tx, { startsAt, locationId, isNext, isRegistrationOpen, info }: TournamentInput, current?: { startsAt: Date | null; hasStages: boolean }) => {
+    if (locationId && !await tx.location.findUnique({ where: { id: locationId } })) throw new ApiError(400, 'Diesen Ort gibt es nicht');
+    if (isNext && !(startsAt === undefined ? current?.startsAt : startsAt)) throw new ApiError(400, 'Das nächste Turnier braucht Datum und Uhrzeit');
+    if (isRegistrationOpen && current?.hasStages) throw new ApiError(409, 'Die Gruppen stehen schon fest, die Anmeldung lässt sich nicht mehr öffnen');
+    // Es gibt immer nur ein naechstes Turnier
+    if (isNext) await tx.competition.updateMany({ where: { isNext: true }, data: { isNext: false } });
+    return { startsAt, locationId, isNext, isRegistrationOpen, info: info === undefined ? undefined : info || null };
 };
 
 // Auch ausgeblendete Spiele zaehlen, sie lassen sich wiederherstellen
@@ -45,12 +47,10 @@ export const createCompetition = (db: Db, input: CompetitionCreate) => db.$trans
     const teamIds = [...new Set(input.teamIds)];
     if (await tx.team.count({ where: { id: { in: teamIds } } }) !== teamIds.length) throw new ApiError(400, 'Ein Team gibt es nicht');
 
-    await checkLocation(tx, input.locationId);
     const { id } = await tx.competition.create({
         data: {
             type: input.type, name: input.name, slug, season, division, isRanked: input.isRanked ?? true,
-            date: input.date ? new Date(input.date) : null,
-            locationId: input.locationId,
+            ...input.type === 'tournament' ? await toTournamentData(tx, input) : {},
             settings: input.type === 'cup' ? {} : input.settings,
             teams: { create: teamIds.map(teamId => ({ teamId })) },
         },
@@ -79,11 +79,8 @@ export const updateCompetition = (db: Db, id: string, input: CompetitionUpdate) 
             throw new ApiError(409, 'Gruppen und K.o.-Runde stehen schon fest');
         settings = parsed.data;
     }
-    await checkLocation(tx, input.locationId);
-    await tx.competition.update({
-        where: { id },
-        data: { name: input.name, isRanked: input.isRanked, locationId: input.locationId, settings, date: input.date === undefined ? undefined : input.date && new Date(input.date) },
-    });
+    const tournamentData = competition.type === 'tournament' ? await toTournamentData(tx, input, { startsAt: competition.startsAt, hasStages: stages.length > 0 }) : {};
+    await tx.competition.update({ where: { id }, data: { name: input.name, isRanked: input.isRanked, settings, ...tournamentData } });
     return competition.slug;
 });
 
@@ -121,13 +118,14 @@ const requireFreePlayers = (detail: CompetitionDetail, playerIds: string[], ownT
     if (taken) throw new ApiError(409, `Ein Spieler ist schon im Team ${taken.name}`);
 };
 
-export const addTeam = (db: Db, competitionId: string, input: TeamInput) => db.$transaction(async (tx) => {
+export const addTeamTo = async (tx: Tx, competitionId: string, input: TeamInput) => {
     const { detail } = await requireCompetition(tx, competitionId);
     const team = await findOrCreateTeam(tx, input);
     requireFreePlayers(detail, team.playerIds);
     await tx.competitionTeam.create({ data: { competitionId, teamId: team.id, withdrawn: input.withdrawn } });
-    return detail.competition.slug;
-});
+    return { slug: detail.competition.slug, teamId: team.id };
+};
+export const addTeam = async (db: Db, competitionId: string, input: TeamInput) => (await db.$transaction(tx => addTeamTo(tx, competitionId, input))).slug;
 
 // Ein Team kann in mehreren Wettbewerben spielen. Neuer Name oder neue Spieler gelten nur fuer diesen: Er bekommt dann ein anderes Team
 export const updateTeam = (db: Db, competitionId: string, teamId: string, input: TeamInput) => db.$transaction(async (tx) => {
@@ -159,7 +157,7 @@ export const updateTeam = (db: Db, competitionId: string, teamId: string, input:
     return detail.competition.slug;
 }, { timeout: 15_000 });
 
-const deleteUnusedTeams = (tx: Tx, ids: string[]) =>
+export const deleteUnusedTeams = (tx: Tx, ids: string[]) =>
     tx.team.deleteMany({ where: { id: { in: ids }, competitions: { none: {} }, groups: { none: {} }, matchups1: { none: {} }, matchups2: { none: {} }, gameSides: { none: {} } } });
 
 export const removeTeam = (db: Db, competitionId: string, teamId: string) => db.$transaction(async (tx) => {
@@ -197,7 +195,7 @@ export const setGroups = (db: Db, competitionId: string, { groups, advancingTeam
         });
     for (const { name, matchCount } of getKoRounds(koTeams))
         await addStage(tx, competitionId, position++, { type: 'ko', name, matchups: Array.from({ length: matchCount }, () => ({})) });
-    await tx.competition.update({ where: { id: competitionId }, data: { settings: { ...competition.settings, groupCount: groups.length, advancingTeamsPerGroup } } });
+    await tx.competition.update({ where: { id: competitionId }, data: { isRegistrationOpen: false, settings: { ...competition.settings, groupCount: groups.length, advancingTeamsPerGroup } } });
     return competition.slug;
 }, { timeout: 15_000 });
 

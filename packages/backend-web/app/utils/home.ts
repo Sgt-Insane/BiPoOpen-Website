@@ -1,6 +1,7 @@
 import type { Highlights } from '@bipo/shared';
+import { formatTournamentStart } from '../../../shared-frontend/app/utils/format';
 import { CUP_PATH_SEGMENT } from './league';
-import { getTournamentPath, NEXT_TOURNAMENT } from './links';
+import { getTournamentPath } from './links';
 import { hasPhotos } from './photos';
 
 export type HomeSlide = { key: string; kicker: string; title: string; subtitle?: string; link: { to: string; label: string } } & (
@@ -22,11 +23,10 @@ const getCupSlideTitle = ({ winnerName, decided, total, bestOf }: NonNullable<Hi
     winnerName ? `${winnerName} holt den Cup` : `${decided} von ${total} ${bestOf === 1 ? 'Spielen gespielt' : 'Duellen entschieden'}`;
 
 // Die grossen Kacheln oben auf der Startseite. Jede erscheint nur, wenn es etwas zu zeigen gibt
-export const getHomeSlides = ({ leagues, cup, month, tournament, miles }: Highlights, now: number): HomeSlide[] => [
-    ...now < NEXT_TOURNAMENT.startsAt ? [{
-        kind: 'countdown' as const, key: 'countdown', kicker: `BiPo Open ${NEXT_TOURNAMENT.year}`, title: 'Countdown läuft', startsAt: NEXT_TOURNAMENT.startsAt,
-        subtitle: `${new Date(NEXT_TOURNAMENT.startsAt).toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' })} · 14:00 Uhr`,
-        link: tournament ? { to: getTournamentPath(tournament.slug), label: 'Zum letzten Turnier' } : { to: '/Regeln', label: 'Zu den Regeln' },
+export const getHomeSlides = ({ leagues, cup, month, next, tournament, miles }: Highlights, now: number): HomeSlide[] => [
+    ...next && now < next.startsAt.getTime() ? [{
+        kind: 'countdown' as const, key: 'countdown', kicker: next.name.replace(/^Weck /, ''), title: 'Countdown läuft', startsAt: next.startsAt.getTime(), subtitle: formatTournamentStart(next.startsAt),
+        link: next.isRegistrationOpen ? { to: `${getTournamentPath(next.slug)}/Anmeldung`, label: 'Team anmelden' } : { to: getTournamentPath(next.slug), label: 'Zum Turnier' },
     }] : [],
     ...leagues.map(league => ({
         kind: 'league' as const, key: `league-${league.division}`, kicker: `BiPo League · ${league.division}. Liga`, title: getLeagueSlideTitle(league), teams: league.top,

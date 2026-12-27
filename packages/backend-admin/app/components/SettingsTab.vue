@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { CompetitionUpdate } from '@bipo/shared';
+import type { TournamentFields } from './TournamentFields.vue';
 
 const props = defineProps<{ data: CompetitionData }>();
 const emit = defineEmits<{ changed: [] }>();
@@ -11,18 +12,14 @@ const competition = computed(() => props.data.detail.competition);
 const manage = computed(() => api.manage.competitions({ id: competition.value.id }));
 
 const name = ref('');
-const date = ref('');
-const locationId = ref('');
-// Bekannte Orte, dazu der jetzige, falls er keiner mehr ist
-const { data: allPlaces } = usePlaces();
-const places = computed(() => allPlaces.value.filter(({ id, isFixed }) => isFixed || id === competition.value.locationId));
+const fields = ref<TournamentFields>({ startsAt: null, locationId: null, isNext: false, isRegistrationOpen: false, info: null });
 const isRanked = ref(true);
 const trackPlayerShots = ref(true);
 const slots = reactive({ highlightTopSlots: 0, promotionSlots: 0, relegationSlots: 0 });
 watch(competition, (value) => {
     name.value = value.name;
-    date.value = value.date?.toISOString().slice(0, 10) ?? '';
-    locationId.value = value.locationId ?? '';
+    const { startsAt, locationId, isNext, isRegistrationOpen, info } = value;
+    fields.value = { startsAt, locationId, isNext, isRegistrationOpen, info };
     isRanked.value = value.isRanked;
     if (value.type === 'tournament') trackPlayerShots.value = value.settings.trackPlayerShots;
     if (value.type === 'league') {
@@ -37,8 +34,7 @@ const SLOTS = [
 const save = async () => {
     const input: CompetitionUpdate = { name: name.value, isRanked: isRanked.value };
     if (competition.value.type === 'tournament') {
-        input.date = date.value || null;
-        input.locationId = locationId.value || null;
+        Object.assign(input, fields.value);
         input.settings = { ...competition.value.settings, trackPlayerShots: trackPlayerShots.value };
     }
     if (competition.value.type === 'league') input.settings = { ...competition.value.settings, ...slots };
@@ -58,11 +54,7 @@ const remove = async () => {
     <form class="SettingsTab" @submit.prevent="save">
         <div class="bp-card box">
             <label class="bp-field"><span class="bp-label">Name</span><input v-model="name" class="bp-input" required maxlength="80"></label>
-            <label v-if="competition.type === 'tournament'" class="bp-field"><span class="bp-label">Datum</span><input v-model="date" type="date" class="bp-input"></label>
-            <label v-if="competition.type === 'tournament'" class="bp-field"><span class="bp-label">Ort</span>
-                <select v-model="locationId" class="bp-input"><option value="">Kein Ort</option><option v-for="place in places" :key="place.id" :value="place.id">{{ place.name }}</option></select>
-                <span class="bp-help">Gilt für alle Spiele des Turniers ohne eigenen Ort.</span>
-            </label>
+            <TournamentFields v-if="competition.type === 'tournament'" v-model="fields" :canRegister="!data.detail.stages.length" />
             <template v-if="competition.type === 'league'">
                 <label v-for="{ key, label } in SLOTS" :key="key" class="bp-field"><span class="bp-label">{{ label }}</span><input v-model.number="slots[key]" type="number" min="0" max="20" required class="bp-input"></label>
             </template>

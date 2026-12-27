@@ -12,14 +12,18 @@ import { stableId } from './stableId';
 // Baut aus den alten Daten die Zeilen der neuen Tabellen. Rechnet nur, liest und schreibt nichts.
 
 // Nur diese Turniere zaehlen heute fuer Profile, Elo und Rekorde (alt: BIPO_OPEN_TOURNAMENT_DATE_MAP)
-const RANKED_TOURNAMENT_DATES: Record<string, string> = {
-    'Weck BiPo Open 2020': '2020-07-01',
-    'Weck BiPo Open 2022': '2022-07-01',
-    'Weck BiPo Open 2023': '2023-07-01',
-    'Weck BiPo Open 2024': '2024-07-01',
-    'Weck BiPo Open 2025': '2025-07-01',
-    'Weck BiPo Open 2026': '2026-07-11',
+const RANKED_TOURNAMENTS = ['2020', '2022', '2023', '2024', '2025', '2026'].map(year => `Weck BiPo Open ${year}`);
+// Von den Plakaten, 2025 nach den Fotos. Ohne bekannte Uhrzeit (2020, 2023, 2025) gilt 14 Uhr
+const TOURNAMENT_STARTS: Record<string, string> = {
+    'Weck BiPo Open 2020': '2020-10-24T14:00+02:00',
+    'Weck BiPo Open 2021': '2021-07-03T16:00+02:00',
+    'Weck BiPo Open 2022': '2022-05-14T15:30+02:00',
+    'Weck BiPo Open 2023': '2023-06-02T14:00+02:00',
+    'Weck BiPo Open 2024': '2024-06-29T14:00+02:00',
+    'Weck BiPo Open 2025': '2025-06-28T14:00+02:00',
+    'Weck BiPo Open 2026': '2026-07-11T14:00+02:00',
 };
+const NEXT_TOURNAMENT = { name: 'Weck BiPo Open 2027', startsAt: '2027-06-26T14:00+02:00' };
 // Nur der Sieger ist erfasst, alle Spiele stehen als 10:0 drin
 const WINNER_ONLY_TOURNAMENTS = ['Weck BiPo Open 2020'];
 // Turnierspiele hatten keinen Ort. Das BiPo Open findet immer im Stammhaus statt
@@ -194,14 +198,14 @@ export const transform = (data: LegacyData): Rows => {
     // ─── Turniere ───
     const addTournament = (tournament: LegacyTournament) => {
         const competitionId = stableId('competition', tournament._id);
-        const date = RANKED_TOURNAMENT_DATES[tournament.name];
+        const start = TOURNAMENT_STARTS[tournament.name];
         rows.competitions.push({
             id: competitionId,
             type: 'tournament',
             name: tournament.name,
             slug: toSlug(tournament.name),
-            date: date ? new Date(date) : null,
-            isRanked: !!date,
+            startsAt: start ? new Date(start) : null,
+            isRanked: RANKED_TOURNAMENTS.includes(tournament.name),
             locationId: BIPO_OPEN.test(tournament.name) ? stableId('location', BIPO_OPEN_PLACE) : getLocation(TOURNAMENT_PLACES[tournament.name]),
             settings: tournamentSettingsSchema.parse({
                 groupCount: Number(tournament.settings.fixedGroupAmmount),
@@ -252,6 +256,11 @@ export const transform = (data: LegacyData): Rows => {
         });
     };
     tournaments.forEach(addTournament);
+    // Stand auf der alten Seite nur als Countdown im Code
+    rows.competitions.push({
+        id: stableId('competition', NEXT_TOURNAMENT.name), type: 'tournament', name: NEXT_TOURNAMENT.name, slug: toSlug(NEXT_TOURNAMENT.name), startsAt: new Date(NEXT_TOURNAMENT.startsAt), isNext: true,
+        locationId: stableId('location', BIPO_OPEN_PLACE), settings: tournamentSettingsSchema.parse({ groupCount: 8, advancingTeamsPerGroup: 2, trackPlayerShots: true, hasScores: true }),
+    });
 
     // ─── Liga ───
     type LeagueTeam = { id: string; playerId: string };

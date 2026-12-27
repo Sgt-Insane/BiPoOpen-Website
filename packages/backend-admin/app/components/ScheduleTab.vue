@@ -7,11 +7,36 @@ const api = useApi();
 const { isBusy, run } = useAction();
 
 const stages = computed(() => props.data.detail.stages);
+
+// Gruppen einzeln, die K.o.-Runden zusammen. Steht in der Adresse, damit Neuladen dort bleibt, wo man war
+const KO = 'KO';
+const route = useRoute();
+const groupStages = computed(() => stages.value.filter(({ type }) => type === 'group'));
+const tabs = computed(() => (groupStages.value.length ? [
+    ...groupStages.value.map(({ name }, index) => ({ value: String.fromCharCode(65 + index), label: String.fromCharCode(65 + index), title: name })),
+    ...stages.value.length > groupStages.value.length ? [{ value: KO, label: 'K.o.', title: 'K.o.-Runde' }] : [],
+] : []));
+const isDecided = (id: string) => !!props.data.standings.matchups.find(({ matchupId }) => matchupId === id)?.winnerTeamId;
+const tab = computed({
+    get: () => {
+        const wanted = String(route.query.gruppe ?? '').toUpperCase();
+        if (tabs.value.some(({ value }) => value === wanted)) return wanted;
+        // Zuerst dort, wo noch Spiele fehlen
+        const open = groupStages.value.findIndex(({ matchups }) => matchups.some(({ id }) => !isDecided(id)));
+        return tabs.value.at(open)?.value ?? '';
+    },
+    set: (value) => {
+        void navigateTo({ query: { ...route.query, gruppe: value } }, { replace: true });
+        window.scrollTo({ top: Math.min(window.scrollY, root.value!.offsetTop - 60) });
+    },
+});
+const root = useTemplateRef('root');
+const shownStages = computed(() => (!tabs.value.length ? stages.value : tab.value === KO ? stages.value.filter(({ type }) => type !== 'group') : groupStages.value.slice(tab.value.charCodeAt(0) - 65, tab.value.charCodeAt(0) - 64)));
 const seasonGames = (stage: Stage) => props.data.games.filter(game => game.stage?.id === stage.id);
 const activeCount = computed(() => props.data.detail.teams.filter(team => !team.withdrawn).length);
 const getProgress = (stage: Stage) => {
     if (stage.type === 'season') return `${seasonGames(stage).length} von ${activeCount.value * (activeCount.value - 1)} Spielen`;
-    const decided = stage.matchups.filter(({ id }) => props.data.standings.matchups.find(({ matchupId }) => matchupId === id)?.winnerTeamId).length;
+    const decided = stage.matchups.filter(({ id }) => isDecided(id)).length;
     return `${decided} von ${stage.matchups.length} entschieden`;
 };
 
@@ -37,9 +62,10 @@ const save = async () => {
 </script>
 
 <template>
-    <div class="ScheduleTab">
+    <div ref="root" class="ScheduleTab">
+        <GroupTabs v-if="tabs.length" v-model="tab" :options="tabs" />
         <p v-if="!stages.length" class="bp-empty">Noch kein Spielplan. Unter „Gruppen“ kannst du auslosen.</p>
-        <section v-for="stage in stages" :key="stage.id">
+        <section v-for="stage in shownStages" :key="stage.id">
             <header class="stage-head">
                 <h2 class="bp-section-title">{{ stage.name }}</h2>
                 <span class="bp-help">{{ getProgress(stage) }}</span>

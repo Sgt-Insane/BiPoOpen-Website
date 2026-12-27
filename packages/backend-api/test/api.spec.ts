@@ -62,7 +62,7 @@ const create = async (game: GameCreate, api = guest) => {
 
 describe('Anmeldung', () => {
     it('unterscheidet Gast und Admin', async () => {
-        expect((await guest.auth.me.get()).data).toEqual({ user: null, permissions: ['game.create', 'shot.write', 'player.image'] });
+        expect((await guest.auth.me.get()).data).toEqual({ user: null, permissions: ['game.create', 'shot.write', 'registration.create', 'player.image'] });
         const { data: me } = await admin.auth.me.get();
         expect(me?.user?.name).toBe('Chef');
         expect(me?.permissions).toContain('competition.manage');
@@ -130,7 +130,7 @@ describe('Lesen', () => {
 
     it('sortiert Turnierspiele ohne Uhrzeit nach dem Turniertag ein', async () => {
         const { data: list } = await guest.games.get({ query: { limit: 200 } });
-        const dates = list!.games.map(game => game.playedAt ?? game.competition!.date!).map(Number);
+        const dates = list!.games.map(game => game.playedAt ?? game.competition!.startsAt!).map(Number);
         expect(dates).toEqual([...dates].sort((a, b) => b - a));
     });
 

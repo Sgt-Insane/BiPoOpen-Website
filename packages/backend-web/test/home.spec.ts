@@ -1,18 +1,21 @@
 import type { Highlights } from '@bipo/shared';
 import { describe, expect, it } from 'vitest';
 import { getCountdown, getHomeSlides } from '../app/utils/home';
-import { NEXT_TOURNAMENT } from '../app/utils/links';
 
 const team = (name: string, place: number) => ({ name, logoId: null, place, wins: 3, losses: 1, difference: 4 });
-const empty: Highlights = { leagues: [], cup: null, month: null, tournament: null, miles: null };
+const empty: Highlights = { leagues: [], cup: null, month: null, next: null, registrations: [], tournament: null, miles: null };
 const cup: NonNullable<Highlights['cup']> = { season: '2026-27', round: '2. Runde', bestOf: 1, decided: 1, total: 8, winnerName: null, lastGame: null };
-const later = NEXT_TOURNAMENT.startsAt;
+const startsAt = new Date('2027-06-26T12:00Z');
+const later = startsAt.getTime();
+const next = { name: 'Weck BiPo Open 2027', slug: 'weck-bipo-open-2027', startsAt, isRegistrationOpen: false };
 const getTitles = (highlights: Partial<Highlights>) => getHomeSlides({ ...empty, ...highlights }, later).map(({ title }) => title);
 
 describe('Kacheln der Startseite', () => {
     it('zeigt nur, wozu es etwas gibt', () => {
         expect(getHomeSlides(empty, later)).toEqual([]);
-        expect(getHomeSlides(empty, later - 1)).toMatchObject([{ kind: 'countdown', subtitle: 'Samstag, 26.06.2027 · 14:00 Uhr' }]);
+        expect(getHomeSlides({ ...empty, next }, later)).toEqual([]);
+        expect(getHomeSlides({ ...empty, next }, later - 1)).toMatchObject([{ kind: 'countdown', kicker: 'BiPo Open 2027', subtitle: 'Samstag, 26.06.2027 · 14:00 Uhr', link: { to: '/2027' } }]);
+        expect(getHomeSlides({ ...empty, next: { ...next, isRegistrationOpen: true } }, later - 1)[0]!.link).toEqual({ to: '/2027/Anmeldung', label: 'Team anmelden' });
     });
     it('nennt den Stand der Liga', () => {
         const league = { season: '2026-27', division: 1, winnerName: null, top: [team('A', 1), team('B', 2)] };

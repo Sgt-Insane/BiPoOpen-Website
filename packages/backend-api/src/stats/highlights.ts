@@ -75,8 +75,8 @@ const getMonth = (data: StatsData, now: Date): Highlights['month'] => {
 
 // Das neueste gewertete Turnier, dessen Finale entschieden ist
 const getTournament = (competitions: CompetitionDetail[], games: StatGame[]): Highlights['tournament'] => {
-    const finished = competitions.filter(({ competition }) => competition.type === 'tournament' && competition.isRanked && competition.date)
-        .sort((a, b) => b.competition.date!.getTime() - a.competition.date!.getTime());
+    const finished = competitions.filter(({ competition }) => competition.type === 'tournament' && competition.isRanked && competition.startsAt)
+        .sort((a, b) => b.competition.startsAt!.getTime() - a.competition.startsAt!.getTime());
     for (const detail of finished) {
         const { ranking } = getStandings(detail, games);
         if (!ranking.length) continue;
@@ -86,6 +86,14 @@ const getTournament = (competitions: CompetitionDetail[], games: StatGame[]): Hi
     return null;
 };
 
+const getNext = (competitions: CompetitionDetail[], now: Date): Highlights['next'] => {
+    const { name, slug, startsAt, isRegistrationOpen } = competitions.find(({ competition }) => competition.isNext)?.competition ?? {};
+    return name && slug && startsAt && startsAt > now ? { name, slug, startsAt, isRegistrationOpen: !!isRegistrationOpen } : null;
+};
+const getRegistrations = ({ competitions, locations }: StatsData, now: Date): Highlights['registrations'] =>
+    competitions.map(({ competition }) => competition).filter(({ isRegistrationOpen, startsAt }) => isRegistrationOpen && (!startsAt || startsAt > now))
+        .map(({ name, slug, startsAt, locationId }) => ({ name, slug, startsAt, place: locations.find(({ id }) => id === locationId)?.name ?? null }));
+
 export const getHighlights = (data: StatsData, now: Date): Highlights => {
     const { competitions, games } = data;
     const season = competitions.flatMap(({ competition }) => competition.season ?? []).sort().at(-1);
@@ -94,6 +102,8 @@ export const getHighlights = (data: StatsData, now: Date): Highlights => {
         leagues: getLeagues(current.filter(({ competition }) => competition.type === 'league'), games),
         cup: getCup(current.find(({ competition }) => competition.type === 'cup'), games),
         month: getMonth(data, now),
+        next: getNext(competitions, now),
+        registrations: getRegistrations(data, now),
         tournament: getTournament(competitions, games),
         miles: getMilesHighlight(data),
     };

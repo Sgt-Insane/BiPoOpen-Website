@@ -6,8 +6,8 @@ const GROUPS = [
     { type: 'league', title: 'Liga', icon: 'pi-list' }, { type: 'cup', title: 'Pokal', icon: 'pi-trophy' }, { type: 'tournament', title: 'Turniere', icon: 'pi-sitemap' },
 ] as const;
 // Neueste zuerst. Turniere ohne Datum tragen ihr Jahr im Namen
-const getSortKey = ({ season, division, date, name }: (typeof competitions.value)[number]) =>
-    (season ? `${season}${9 - (division ?? 0)}` : date?.toISOString() ?? name.match(/\d{4}/)?.[0] ?? '');
+const getSortKey = ({ season, division, startsAt, name }: (typeof competitions.value)[number]) =>
+    (season ? `${season}${9 - (division ?? 0)}` : startsAt?.toISOString() ?? name.match(/\d{4}/)?.[0] ?? '');
 const groups = computed(() => GROUPS.map(group => ({
     ...group, entries: competitions.value.filter(({ type }) => type === group.type).sort((a, b) => getSortKey(b).localeCompare(getSortKey(a))),
 })).filter(({ entries }) => entries.length));
@@ -31,8 +31,10 @@ const created = async (slug: string) => {
                     <i class="pi icon" :class="icon" />
                     <span class="bp-row-main">
                         <span class="bp-row-title">{{ entry.name }}</span>
-                        <span v-if="entry.date" class="bp-row-text">{{ entry.date.toLocaleDateString('de-DE', { dateStyle: 'medium' }) }}</span>
+                        <span v-if="entry.startsAt" class="bp-row-text">{{ entry.startsAt.toLocaleDateString('de-DE', { dateStyle: 'medium' }) }}</span>
                     </span>
+                    <span v-if="entry.isRegistrationOpen" class="bp-tag">Anmeldung offen</span>
+                    <span v-if="entry.isNext" class="bp-tag">nächstes</span>
                     <span v-if="!entry.isRanked" class="bp-tag">ohne Elo</span>
                     <i class="pi pi-chevron-right" />
                 </NuxtLink>

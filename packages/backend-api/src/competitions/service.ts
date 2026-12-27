@@ -3,7 +3,7 @@ import type { Db, Prisma } from '@bipo/shared-db';
 import { ApiError } from '../errors';
 import { playerSelect } from '../players/service';
 
-const newestFirst = [{ season: 'desc' }, { division: 'asc' }, { date: 'desc' }, { name: 'desc' }] satisfies Prisma.CompetitionOrderByWithRelationInput[];
+const newestFirst = [{ season: 'desc' }, { division: 'asc' }, { startsAt: 'desc' }, { name: 'desc' }] satisfies Prisma.CompetitionOrderByWithRelationInput[];
 
 export const listCompetitions = async (db: Db) => {
     const competitions = await db.competition.findMany({ orderBy: newestFirst });

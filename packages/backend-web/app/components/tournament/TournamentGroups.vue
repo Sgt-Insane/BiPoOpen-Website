@@ -9,6 +9,7 @@ const settings = computed(() => props.data.detail.competition.settings as Tourna
 // Steht in der Adresse, damit man eine Gruppe verschicken kann: ?gruppe=B
 const route = useRoute();
 const index = computed(() => Math.max(0, groups.value.findIndex((_, position) => getGroupLetter(position) === String(route.query.gruppe).toUpperCase())));
+const tabs = computed(() => groups.value.map(({ stage }, position) => ({ value: getGroupLetter(position), label: getGroupLetter(position), title: stage.name })));
 const group = computed(() => groups.value[index.value]);
 const nextRound = computed(() => props.data.detail.stages.find(({ type }) => type === 'ko')?.name);
 const zones = computed(() => group.value?.rows.map((_, place): Zone => (place < settings.value.advancingTeamsPerGroup ? 'qualify' : null)));
@@ -33,9 +34,7 @@ const openTeam = (id: string) => {
 <template>
     <p v-if="!group" class="bp-empty">Die Gruppen stehen noch nicht fest.</p>
     <div v-else ref="top" class="TournamentGroups">
-        <div class="letters" role="tablist" aria-label="Gruppe">
-            <button v-for="({ stage }, position) in groups" :key="stage.id" type="button" role="tab" :aria-label="stage.name" :aria-selected="position === index" @click="show(position)">{{ getGroupLetter(position) }}</button>
-        </div>
+        <GroupTabs :modelValue="getGroupLetter(index)" :options="tabs" @update:modelValue="show(tabs.findIndex(({ value }) => value === $event))" />
         <div :key="group.stage.id" class="group" v-on="swipe">
             <h2>{{ group.stage.name }}</h2>
             <StandingsTable :rows="group.rows" :teams="data.detail.teams" :zones="zones" :showDifference="settings.hasScores" showPlayers @select="openTeam">
@@ -50,36 +49,8 @@ const openTeam = (id: string) => {
 
 <style scoped>
 .TournamentGroups{
-    scroll-margin-top: calc(var(--app-header-height) + 45px);
-}
-.letters{
-    position: sticky;
-    z-index: 3;
-    top: calc(var(--app-header-height) + 45px);
-    display: flex;
-    gap: 4px;
-    padding: 12px 0;
-    background: var(--page-gray);
-}
-.letters button{
-    flex: 1;
-    min-width: 0;
-    height: 36px;
-    padding: 0;
-    border: 1px solid var(--bp-border-strong);
-    border-radius: 10px;
-    background: var(--bp-surface);
-    color: var(--bp-text-strong);
-    font-size: 15px;
-    font-weight: 700;
-}
-.letters button:hover{
-    background: var(--bp-fill-soft);
-}
-.letters button[aria-selected="true"]{
-    border-color: var(--main-color);
-    background: var(--main-color);
-    color: white;
+    --group-tabs-top: calc(var(--app-header-height) + 45px);
+    scroll-margin-top: var(--group-tabs-top);
 }
 .group{
     animation: appear .2s ease;

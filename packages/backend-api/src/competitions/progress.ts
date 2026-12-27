@@ -18,6 +18,11 @@ export const lockCompetition = async (tx: Tx, competitionId: string): Promise<St
     return loadState(tx, competitionId);
 };
 
+export const requireCompetition = async (tx: Tx, id: string) => {
+    if (!await tx.competition.findUnique({ where: { id }, select: { id: true } })) throw new ApiError(404, 'Diesen Wettbewerb gibt es nicht');
+    return lockCompetition(tx, id);
+};
+
 const getName = ({ teams }: CompetitionDetail, id: string | null) => teams.find(team => team.id === id)?.name ?? 'offen';
 
 // Sieger im Pokal stehen in der naechsten Runde, die der Admin von Hand festlegt. Aendern darf sie sich danach nicht mehr

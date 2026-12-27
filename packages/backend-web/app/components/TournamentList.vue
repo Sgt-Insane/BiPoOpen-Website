@@ -3,29 +3,29 @@ const emit = defineEmits<{ done: [] }>();
 const api = useApi();
 const route = useRoute();
 
-const { data, status } = useAsyncData('tournament-list', async () => (await unwrap(api.competitions.get()))
+const { data: competitions, status } = useAsyncData('tournament-list', () => unwrap(api.competitions.get()), { server: false });
+const now = Date.now();
+const next = computed(() => competitions.value?.find(({ isNext, startsAt }) => isNext && startsAt && startsAt.getTime() > now));
+const data = computed(() => competitions.value
     // 2021 ist nur mit Platzhaltern erfasst und zaehlt nicht
-    .filter(({ slug, isRanked }) => isRanked && slug.startsWith('weck-bipo-open-'))
+    ?.filter(({ id, slug, isRanked }) => isRanked && slug.startsWith('weck-bipo-open-') && id !== next.value?.id)
     .map(({ slug, winnerName }) => ({ path: getTournamentPath(slug), winnerName }))
-    .sort((a, b) => b.path.localeCompare(a.path)), { server: false });
+    .sort((a, b) => b.path.localeCompare(a.path)));
 
-const today = new Date();
-today.setHours(0, 0, 0, 0);
-const daysLeft = Math.round((NEXT_TOURNAMENT.date.getTime() - today.getTime()) / 86_400_000);
-const dateLabel = NEXT_TOURNAMENT.date.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
-const isNextOpen = computed(() => !data.value?.some(({ path }) => path === `/${NEXT_TOURNAMENT.year}`));
+const getDay = (time: number) => new Date(time).setHours(0, 0, 0, 0);
+const daysLeft = computed(() => (next.value?.startsAt ? Math.round((getDay(next.value.startsAt.getTime()) - getDay(now)) / 86_400_000) : 0));
 const isActive = (path: string) => route.path === path || route.path.startsWith(`${path}/`);
 </script>
 
 <template>
     <div class="list">
-        <div v-if="daysLeft > 0 && isNextOpen" class="row">
+        <NuxtLink v-if="next?.startsAt" :to="getTournamentPath(next.slug)" class="row" :class="{ 'is-active': isActive(getTournamentPath(next.slug)) }" @click="emit('done')">
             <span class="main">
-                <span class="year">{{ NEXT_TOURNAMENT.year }}</span>
-                <span class="sub">Nächstes Turnier · {{ dateLabel }} · Teams folgen</span>
+                <span class="year">{{ next.name.replace(/^Weck BiPo Open (?=\d{4}$)/, '') }}</span>
+                <span class="sub">Nächstes Turnier · {{ formatTournamentStart(next.startsAt) }}{{ next.isRegistrationOpen ? ' · Anmeldung offen' : '' }}</span>
             </span>
-            <span class="badge">in {{ daysLeft }} {{ daysLeft === 1 ? 'Tag' : 'Tagen' }}</span>
-        </div>
+            <span class="badge">{{ daysLeft ? `in ${daysLeft} ${daysLeft === 1 ? 'Tag' : 'Tagen'}` : 'heute' }}</span>
+        </NuxtLink>
 
         <h3 class="bp-section-title label">Frühere Turniere: Teams, Spielplan, Fotos</h3>
         <p v-if="status === 'error'" class="bp-empty">Die Turniere konnten nicht geladen werden.</p>

@@ -20,6 +20,12 @@ export const formatDay = (date: Date) =>
 // "24.12.26", immer nach deutscher Zeit
 export const formatShortDate = (date: Date) => date.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit', timeZone: 'Europe/Berlin' });
 
+// "Samstag, 26.06.2027 · 14:00 Uhr"
+export const formatTournamentStart = (date: Date) => {
+    const day = date.toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' });
+    return `${day} · ${date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' })} Uhr`;
+};
+
 // Veraenderung des Ratings: "+12", "−8", "±0"
 export const formatDelta = (delta: number) => (delta > 0 ? `+${delta}` : delta < 0 ? `−${-delta}` : '±0');
 

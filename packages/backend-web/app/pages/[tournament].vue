@@ -20,8 +20,10 @@ const tabs = computed(() => [
     ...hasPhotos(slug) ? [{ page: 'Fotos', label: 'Fotos' }] : [],
 ].map(({ page, label }) => ({ to: `${path}/${page}`, label, isActive: route.name === `tournament-${page}` })));
 
+const isDrawn = computed(() => data.value!.detail.stages.length > 0);
+
 // Am Turniertag kommen die Ergebnisse von selbst
-const isLive = computed(() => !data.value!.standings.ranking.length && competition.value.date?.getFullYear() === new Date().getFullYear());
+const isLive = computed(() => !data.value!.standings.ranking.length && competition.value.startsAt?.getFullYear() === new Date().getFullYear());
 let timer: ReturnType<typeof setInterval> | undefined;
 onMounted(() => { timer = setInterval(() => { if (isLive.value && !document.hidden) void refresh(); }, 60_000); });
 onBeforeUnmount(() => clearInterval(timer));
@@ -30,8 +32,11 @@ onBeforeUnmount(() => clearInterval(timer));
 <template>
     <div v-if="data">
         <h1 class="bp-title title bp-white-band bp-white-band--top">{{ competition.name }}</h1>
-        <div class="bar bp-white-band"><UnderlineTabs :tabs="tabs" label="Turnier" /></div>
-        <NuxtPage :data="data" @changed="refresh()" />
+        <template v-if="isDrawn">
+            <div class="bar bp-white-band"><UnderlineTabs :tabs="tabs" label="Turnier" /></div>
+            <NuxtPage :data="data" @changed="refresh()" />
+        </template>
+        <TournamentUpcoming v-else :data="data" />
     </div>
 </template>
 

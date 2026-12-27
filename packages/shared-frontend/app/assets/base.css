@@ -353,4 +353,4 @@ a.bp-row:hover, button.bp-row:hover{ background: var(--bp-fill-soft); }
 .check input{ flex: none; width: 20px; height: 20px; accent-color: var(--main-color); }
 
 /* Auswahlfelder von PrimeVue wie .bp-input */
-.p-select.p-component, .p-multiselect.p-component, .p-autocomplete .p-autocomplete-input{ border-radius: 12px; }
+.p-select.p-component, .p-multiselect.p-component, .p-autocomplete .p-autocomplete-input{ border-radius: 12px; background: var(--bp-surface); }

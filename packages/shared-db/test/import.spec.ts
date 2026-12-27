@@ -87,6 +87,10 @@ describe('transform', () => {
         expect(getEvents(data.openGames[2]!).map(event => event.type)).toEqual(['turnStart', 'miss', 'hit', 'reRack']);
     });
 
+    it('legt das naechste Turnier an', () => {
+        expect(rows.competitions.filter(({ isNext }) => isNext).map(({ slug }) => slug)).toEqual(['weck-bipo-open-2027']);
+    });
+
     it('lehnt unbekannte Wurfdaten ab', () => {
         const broken = { ...data.openGames[2]!, turns: [{ type: 'hit', teamIndex: 0, playerIndex: 0, time: 1, data: { cupIndex: 42 } }] };
         expect(() => getEvents(broken)).toThrow();

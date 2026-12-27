@@ -103,17 +103,38 @@ model Competition {
   slug     String          @unique
   season   String? // Liga und Pokal, z.B. "2026-27"
   division Int?            @db.SmallInt // Liga: 1 | 2
-  date     DateTime?       @db.Date // Turniertag, gilt fuer Spiele ohne eigene Uhrzeit
+  startsAt DateTime? @map("starts_at") @db.Timestamptz(3) // Turnier: Beginn, gilt fuer Spiele ohne eigene Uhrzeit
   isRanked Boolean         @default(true) @map("is_ranked") // zaehlt fuer Profile, Elo und Rekorde
   settings Json // Schema je Art in packages/shared/src/competition.ts
   locationId String? @map("location_id") @db.Uuid // Turnier: Spiele ohne eigenen Ort finden hier statt
 
-  location Location?         @relation(fields: [locationId], references: [id], onDelete: SetNull)
-  teams    CompetitionTeam[]
-  stages   Stage[]
+  isNext   Boolean @default(false) @map("is_next") // das naechste Turnier: Countdown auf der Startseite, hoechstens eines
+  isRegistrationOpen Boolean @default(false) @map("is_registration_open")
+  info     String? // Hinweise zum Turnier: Preise, Verpflegung, Gebuehr ...
+
+  location      Location?         @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  teams         CompetitionTeam[]
+  stages        Stage[]
+  registrations Registration[]
 
   @@unique([type, season, division])
   @@map("competitions")
+}
+
+// Anmeldung zu einem Turnier. Wird beim Annehmen zu einem Team und hier geloescht
+model Registration {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  competitionId String   @map("competition_id") @db.Uuid
+  teamName      String   @map("team_name")
+  players       String[]
+  logoId        String?  @map("logo_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  logo        Media?      @relation(fields: [logoId], references: [id], onDelete: SetNull)
+
+  @@index([competitionId])
+  @@map("registrations")
 }
 
 model CompetitionTeam {
@@ -212,7 +233,7 @@ model Game {
   id          String    @id @default(uuid(7)) @db.Uuid
   stageId     String?   @map("stage_id") @db.Uuid
   matchupId   String?   @map("matchup_id") @db.Uuid
-  playedAt    DateTime? @map("played_at") @db.Timestamptz(3) // leer: nur das Datum des Turniers ist bekannt
+  playedAt    DateTime? @map("played_at") @db.Timestamptz(3) // leer: es gilt der Beginn des Turniers
   endedAt     DateTime? @map("ended_at") @db.Timestamptz(3)
   locationId  String?   @map("location_id") @db.Uuid
   refereeId   String?   @map("referee_id") @db.Uuid
@@ -358,6 +379,7 @@ model Media {
   players          Player[]
   teams            Team[]
   competitionTeams CompetitionTeam[]
+  registrations    Registration[]
 
   @@map("media")
 }
