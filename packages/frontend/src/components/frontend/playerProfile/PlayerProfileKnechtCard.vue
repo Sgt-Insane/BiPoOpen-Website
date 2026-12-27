@@ -26,7 +26,7 @@
                 <span class="pp-knecht-accuracy-label">{{ stats.hits }} Treffer · {{ stats.throws }} Würfe · {{ stats.wins }} von {{ stats.games }} gewonnen</span>
             </div>
 
-            <!-- Heatmap: wohin trifft man (aus Sicht des Werfers), bei Knecht Pro auch die Kanten -->
+            <!-- Heatmap: wohin trifft man (aus Sicht des Werfers) und auf welche Kanten -->
             <div v-if="heatmap && hasHits" class="pp-heat">
                 <div class="pp-heat-head">
                     <span class="pp-heat-title">Wo du triffst</span>

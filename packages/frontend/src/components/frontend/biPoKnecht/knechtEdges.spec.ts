@@ -41,9 +41,9 @@ describe('Kanten-Erkennung', () => {
     });
 });
 
-describe('Knecht Pro: mehrere Kanten, Treffer ueber die Kante, rein und wieder raus', () => {
+describe('Kanten: mehrere Beruehrungen, Treffer ueber die Kante, rein und wieder raus', () => {
     it('jeder Tipp auf den Rand ist eine weitere Kantenberuehrung', async () => {
-        const { addEdgeContact, formatEdge, getEdgeCount, resetEdge } = await import('./knechtEdges');
+        const { addEdgeContact, formatEdge, getEdgeCount } = await import('./knechtEdges');
         let edge: EdgeHit = { cup: 4, side: 'vorne' };
         expect(formatEdge(edge)).toBe('Kante · Becher 5');
         edge = addEdgeContact(edge, { cup: 4, angle: 90 });
@@ -55,7 +55,6 @@ describe('Knecht Pro: mehrere Kanten, Treffer ueber die Kante, rein und wieder r
         edge = addEdgeContact(edge, { cup: 4, angle: 180 });
         expect(getEdgeCount(edge)).toBe(3);
         expect(formatEdge(edge)).toBe('3× Kante · Becher 5');
-        expect(resetEdge(edge)).toEqual({ cup: 4, side: 'rechts' });
     });
 
     it('aeltere Eintraege (Doppelkante ohne Kontaktliste) zaehlen weiter richtig', async () => {

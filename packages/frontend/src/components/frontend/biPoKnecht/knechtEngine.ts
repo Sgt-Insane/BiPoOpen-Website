@@ -870,7 +870,7 @@ const applyActionInPlace = (state: KnechtState, action: KnechtAction) => {
     switch (action.type) {
         case 'throw': {
             applyThrow(state, action);
-            // Knecht Pro: Treffer ueber die Kante - die Kante gehoert zum Treffer (nur Statistik)
+            // Treffer ueber die Kante - die Kante gehoert zum Treffer (nur Statistik)
             // Bouncer: wo der Ball auf dem Tisch aufkam (bounceSpot)
             if (action.outcome === 'hit' && (action.edge || action.spot)) {
                 const turn = state.turns.slice(turnsBefore).find(entry => entry.type !== 'miss' && entry.type !== 'airball');

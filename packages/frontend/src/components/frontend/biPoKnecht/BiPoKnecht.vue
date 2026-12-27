@@ -67,14 +67,6 @@
             <!-- Animation nach besonderen Aktionen (wie beim Bowling) -->
             <KnechtCelebration :celebration="game.celebration.value" :guard="game.celebrationGuard.value" :flipped="celebrationFlipped" />
 
-            <!-- Knecht Pro: Details zur Kante, freiwillig, verschwindet von selbst -->
-            <transition name="kn-edge">
-                <div v-if="edgePrompt" class="kn-edge-overlay">
-                    <KnechtEdgeZoom :edge="edgePrompt.edge" :standing="edgePrompt.standing" :canHit="edgeCanHit" :style="{ transform: edgePrompt.flipped ? 'rotate(180deg)' : undefined }"
-                        @update="setEdge" @inside="edgeIntoCup" @activity="restartEdgeTimer" @close="edgePrompt = null" />
-                </div>
-            </transition>
-
             <!-- Airball-Shots: je 3 Airballs eines Teams trinkt jede Person dieses Teams einen Shot -->
             <transition name="kn-confirm">
                 <div v-if="shotTeam !== null && showsShot(shotTeam) && !game.isOver.value" class="kn-overlay kn-confirm kn-shot">
@@ -226,11 +218,6 @@
                     <div class="kn-menu-sublabel">Animationen</div>
                     <SelectButton :modelValue="animationLevel" :options="ANIMATION_OPTIONS" optionLabel="label" optionValue="value" :allowEmpty="false" fluid @update:modelValue="setAnimationLevel" />
                     <div class="kn-menu-hint">{{ animationLevel === 'all' ? 'Bei jeder Aktion' : animationLevel === 'special' ? 'Alle außer Treffer, Nullwurf, Airball & Ausgleich' : 'Keine großen Animationen' }}</div>
-                    <button v-if="proAvailable" type="button" role="switch" class="kn-menu-toggle" :aria-checked="proEnabled" @click="toggleProMode">
-                        <KnechtIcon name="miss" />
-                        <span class="kn-menu-toggle-text">Knecht Pro <small>Tipp knapp neben einen Becher: Nahansicht der Kante</small></span>
-                        <span class="kn-menu-switch" aria-hidden="true"></span>
-                    </button>
 
                     <div class="kn-menu-label">Tisch</div>
                     <!-- Becherfarben gehoeren zum Spiel: gelten auf allen Handys -->
@@ -290,7 +277,7 @@
 
 <script setup lang="ts">
 import DevBadge from '@/components/shared/DevBadge.vue';
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import SelectButton from 'primevue/selectbutton';
 import { useToast } from 'primevue/usetoast';
 import KnechtRack from './KnechtRack.vue';
@@ -321,7 +308,6 @@ import { countAirballs, getHittableCups, getTeamPoints, type KnechtAction } from
 import { formatPoints, getPlayerName, getTeam, getTeamColor, getTeamName, swapCupColors } from './KnechtUtilFunctions';
 import { useBiPoKnecht, type KnechtMode } from './useBiPoKnecht';
 import type { TurnClock } from './knechtTurnClock';
-import KnechtEdgeZoom from './KnechtEdgeZoom.vue';
 import { addShots } from '@/components/frontend/shots/shots';
 import { isVibrationSupported, toggleVibration, vibrationEnabled } from './knechtHaptics';
 import { ANIMATION_OPTIONS, animationLevel, animationMode, setAnimationLevel } from './knechtAnimations';
@@ -389,7 +375,7 @@ const setMode = (value: ModeSetting) => {
     localStorage.setItem(MODE_KEY, value);
     // Keine Sperre mehr: Schiri geht quer und hochkant (hochkant: Feld oben/unten, nichts gedreht)
     unlockOrientation();
-    // Menue bleibt offen: Schalter wie Knecht Pro (nur Schiri) erscheinen sofort sichtbar
+    // Menue bleibt offen: Schalter erscheinen sofort sichtbar
 };
 
 // ─── Vollbild (z.B. zwischendurch verlassen, um Nachrichten zu schreiben) ───
@@ -523,7 +509,6 @@ const catchTeam = computed(() => {
 // Sonst stehen die Gesichter bei den Knoepfen des werfenden Teams
 const isCatchStrip = (rackTeam: number) => !game.isOver.value && catchTeam.value === 1 - rackTeam && !takesInput(rackTeam);
 const catchBall = (catcher: number) => {
-    edgePrompt.value = null;
     game.catchBall(catcher);
 };
 const waitText = computed(() => {
@@ -622,105 +607,7 @@ const onLiveAction = (action: KnechtLiveAction) => {
 const showsShot = (team: number) => !multiDevice.value || getTeamDevice(devices.value, team)?.id === myDevice.value?.id;
 
 
-// ─── Knecht Pro: genaue Kanten nach einem Kanten-Nullwurf ───
-// Je Modus und Handy eingestellt (wie die Animationen): in beiden Modi standardmaessig aus.
-// Nur wenn dieses Handy den ganzen Tisch eintraegt (ein Handy, oder "fuer alle eintragen").
-const PRO_KEYS: Record<KnechtMode, string> = { referee: 'bipo_knecht_pro', player: 'bipo_knecht_pro_player' };
-const readPro = (key: string, fallback: boolean) => {
-    try {
-        const stored = localStorage.getItem(key);
-        return stored === null ? fallback : stored === 'on';
-    } catch {
-        return fallback;
-    }
-};
-// Gespeichert wird nur ein eigener Schalter-Tipp. Ohne gespeicherten Wert gilt "aus", auch fuer Schiris, die Pro frueher nur per Voreinstellung hatten
-const proSettings = ref<Record<KnechtMode, boolean>>({ referee: readPro(PRO_KEYS.referee, false), player: readPro(PRO_KEYS.player, false) });
-const proAvailable = computed(() => !twoPhone.value);
-const proEnabled = computed(() => proSettings.value[mode.value]);
-const proActive = computed(() => proEnabled.value && proAvailable.value);
-const toggleProMode = () => {
-    const current = mode.value;
-    proSettings.value = { ...proSettings.value, [current]: !proSettings.value[current] };
-    try { localStorage.setItem(PRO_KEYS[current], proSettings.value[current] ? 'on' : 'off'); } catch { /* egal */ }
-};
 const vibrationSupported = isVibrationSupported();
-
-// Nahansicht bleibt offen, solange getippt wird; ohne Eingabe schliesst sie von selbst
-const EDGE_PROMPT_DURATION = 6000;
-// flipped: Spielermodus, der Werfer steht am oberen Tischende - die Nahansicht zeigt zu ihm
-const edgePrompt = ref<{ index: number; edge: EdgeHit; standing: number[]; flipped: boolean } | null>(null);
-let edgeTimer: ReturnType<typeof setTimeout> | null = null;
-const restartEdgeTimer = () => {
-    if (edgeTimer) clearTimeout(edgeTimer);
-    edgeTimer = setTimeout(() => { edgePrompt.value = null; }, EDGE_PROMPT_DURATION);
-};
-watch(() => game.actions.value.length, (length, previous) => {
-    const last = game.actions.value[length - 1];
-    // Halten bringt die Kontaktstellen schon mit: dann keine Nahansicht
-    if (!proActive.value || length <= (previous ?? 0) || last?.type !== 'throw' || !last.edge || last.edge.contacts?.length) {
-        // Naechster Wurf oder zurueckgenommen: die Nahansicht gehoert nicht mehr dazu
-        if (length !== previous) edgePrompt.value = null;
-        return;
-    }
-    // Becher, die zum Zeitpunkt des Wurfs noch standen (Ziel war das Rack des Gegners)
-    const before = game.getStateAfter(length - 1);
-    const hit = new Set(before.racks[1 - before.activeTeamIndex].hit);
-    const flipped = !twoPhone.value && mode.value === 'player' && before.activeTeamIndex === topTeam.value;
-    edgePrompt.value = { index: length - 1, edge: last.edge, standing: Array.from({ length: 10 }, (_, cup) => cup).filter(cup => !hit.has(cup)), flipped };
-    restartEdgeTimer();
-});
-// Genaue Kante aus der Nahansicht in den gespeicherten Wurf uebernehmen
-// Kante als reine Kopie in den Wurf (die Engine klont den Spielstand, reaktive Objekte darin liessen jeden weiteren Wurf scheitern)
-const plainEdge = (edge: EdgeHit): EdgeHit => JSON.parse(JSON.stringify(edge));
-const setEdge = (value: EdgeHit) => {
-    const edge = plainEdge(value);
-    const prompt = edgePrompt.value;
-    const action = prompt ? game.actions.value[prompt.index] : undefined;
-    if (!prompt || action?.type !== 'throw' || action.outcome !== 'miss') return;
-    const actions = [...game.actions.value];
-    actions[prompt.index] = { ...action, edge };
-    game.replaceActions(actions);
-    edgePrompt.value = { ...prompt, edge };
-    restartEdgeTimer();
-};
-
-// Nach der Kante doch rein: der Fehlwurf wird zum Treffer auf diesen Becher (nur solange er der letzte Eintrag ist).
-// Der Treffer laeuft wie ein normales Antippen (Animation, Bombe/Bouncer-Auswahl), die Kante kommt danach dazu.
-const edgeCanHit = computed(() => {
-    const prompt = edgePrompt.value;
-    if (!prompt || prompt.index !== game.actions.value.length - 1 || prompt.edge.spinOut) return false;
-    return getHittableCups(game.getStateAfter(prompt.index)).includes(prompt.edge.cup);
-});
-let pendingHitEdge: { index: number; cup: number; edge: EdgeHit } | null = null;
-const edgeIntoCup = async (cup: number) => {
-    const prompt = edgePrompt.value;
-    const action = prompt ? game.actions.value[prompt.index] : undefined;
-    if (!prompt || !edgeCanHit.value || action?.type !== 'throw') return;
-    if (!getHittableCups(game.getStateAfter(prompt.index)).includes(cup)) return;
-    const { spinOut: _spinOut, ...edge } = plainEdge(prompt.edge);
-    edgePrompt.value = null;
-    if (edgeTimer) clearTimeout(edgeTimer);
-    game.undo(true);
-    await nextTick();
-    game.selectPlayer(action.player);
-    pendingHitEdge = { index: prompt.index, cup, edge };
-    game.tapCup(cup);
-};
-// Treffer eingetragen (sofort oder nach der Becherauswahl): Kante anhaengen
-watch(() => game.actions.value.length, (length) => {
-    const pending = pendingHitEdge;
-    if (!pending) return;
-    const last = game.actions.value[length - 1];
-    if (length === pending.index + 1 && last?.type === 'throw' && last.outcome === 'hit' && last.cup === pending.cup) {
-        const actions = [...game.actions.value];
-        actions[pending.index] = { ...last, edge: pending.edge };
-        game.replaceActions(actions);
-    }
-    pendingHitEdge = null;
-});
-// Becherauswahl abgebrochen: keine Kante mehr anhaengen
-watch(() => game.pick.value, (pick, before) => { if (before && !pick && game.actions.value.length <= (pendingHitEdge?.index ?? -1)) pendingHitEdge = null; });
 
 // ─── Airball-Shots (nur Anzeige im Spiel, die Bestaetigung merkt sich nur dieses Handy) ───
 const SHOT_EVERY_AIRBALLS = 3;
@@ -856,7 +743,7 @@ const onVisibilityChange = () => {
     if (document.hidden) { fingers.clear(); updateFingers(); }
     game.holdPending('hidden', document.hidden);
 };
-watch(() => paused.value || !!sheet.value || !!confirmDialog.value || !!edgePrompt.value || (shotTeam.value !== null && showsShot(shotTeam.value)),
+watch(() => paused.value || !!sheet.value || !!confirmDialog.value || (shotTeam.value !== null && showsShot(shotTeam.value)),
     covered => game.holdPending('overlay', covered), { immediate: true, flush: 'sync' });
 
 // ─── Fortschritt melden (wird im localStorage gesichert) ───
@@ -1202,29 +1089,6 @@ onUnmounted(() => {
     gap: 8px;
 }
 
-/* ─── Knecht Pro: Nahansicht der Kante ─── */
-.kn-edge-overlay{
-    position: absolute;
-    inset: 0;
-    z-index: 26;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    /* Blockiert den naechsten Wurf nicht: nur die Karte selbst nimmt Tipps an */
-    pointer-events: none;
-}
-.kn-edge-overlay > *{
-    pointer-events: auto;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, .3);
-}
-.kn-edge-enter-active,
-.kn-edge-leave-active{
-    transition: opacity .2s ease;
-}
-.kn-edge-enter-from,
-.kn-edge-leave-to{
-    opacity: 0;
-}
 /* Mehrere Handys: selbst dran. Sitzt im eigenen Tischende (dort wird gerade nicht getippt) */
 .kn-end--own{ position: relative; }
 .kn-myturn{

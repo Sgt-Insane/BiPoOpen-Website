@@ -3,7 +3,7 @@ import { createMissDistribution, getMissQuadrants, type MissDistribution } from 
 import { buildCupHistory, getTurnCupPositions } from '@/components/shared/MatchElement/cupHistory';
 
 // Heatmap fuer das Spielerprofil: auf welche Becherposition (1-10, aus Sicht des Werfers) trifft jemand,
-// und an welchem Becher landet der Ball auf der Kante (Knecht Pro).
+// und an welchem Becher landet der Ball auf der Kante.
 // Aeltere Knecht-Spiele haben keine Re-Rack-Eintraege, ihr Becherverlauf passt dann nicht zusammen. Die Treffer zaehlen
 // trotzdem: dort direkt die getroffene Position (gleiche Nummerierung, der letzte Becher zaehlt an der Spitze).
 
