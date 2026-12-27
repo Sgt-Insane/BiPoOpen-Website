@@ -1,0 +1,378 @@
+import {
+    cupSettingsSchema, gameEventSchema, leagueSettingsSchema, tournamentSettingsSchema, type GameEvent,
+} from '@bipo/shared';
+import type { Prisma, StageType } from '../generated/client';
+import fixedPlaces from './fixed-places.json';
+import seasons from './league-seasons.json';
+import type { LegacyData, LegacyGame, LegacyLocation, LegacySide, LegacyTournament, LegacyTournamentMatch } from './legacy';
+import { getPlayerKey, getPlayerName, normalize, stableId, toSlug } from './names';
+
+// Baut aus den alten Daten die Zeilen der neuen Tabellen. Rechnet nur, liest und schreibt nichts.
+
+// Nur diese Turniere zaehlen heute fuer Profile, Elo und Rekorde (alt: BIPO_OPEN_TOURNAMENT_DATE_MAP)
+const RANKED_TOURNAMENT_DATES: Record<string, string> = {
+    'Weck BiPo Open 2020': '2020-07-01',
+    'Weck BiPo Open 2022': '2022-07-01',
+    'Weck BiPo Open 2023': '2023-07-01',
+    'Weck BiPo Open 2024': '2024-07-01',
+    'Weck BiPo Open 2025': '2025-07-01',
+    'Weck BiPo Open 2026': '2026-07-11',
+};
+const SKIPPED_TOURNAMENTS = ['Weck BiPo Open 2026 Test'];
+
+// Alte Liga-Spiele ohne Angabe gehoeren zur ersten Saison
+const LEGACY_SEASON = '2025-26';
+const LEGACY_LEAGUE = 1;
+
+const DEFAULT_RADIUS = 60;
+const KO_ROUND_NAMES: Record<number, string> = { 8: 'Achtelfinale', 4: 'Viertelfinale', 2: 'Halbfinale' };
+
+export type Rows = {
+    players: Prisma.PlayerCreateManyInput[];
+    teams: Prisma.TeamCreateManyInput[];
+    teamMembers: Prisma.TeamMemberCreateManyInput[];
+    competitions: Prisma.CompetitionCreateManyInput[];
+    competitionTeams: Prisma.CompetitionTeamCreateManyInput[];
+    stages: Prisma.StageCreateManyInput[];
+    stageTeams: Prisma.StageTeamCreateManyInput[];
+    matchups: Prisma.MatchupCreateManyInput[];
+    locations: Prisma.LocationCreateManyInput[];
+    games: Prisma.GameCreateManyInput[];
+    gameSides: Prisma.GameSideCreateManyInput[];
+    gamePlayers: Prisma.GamePlayerCreateManyInput[];
+    gameEvents: Prisma.GameEventCreateManyInput[];
+    shots: Prisma.ShotCreateManyInput[];
+};
+
+export const getSideScore = (side: LegacySide) => side.players.reduce((sum, player) => sum + player.score, 0);
+
+const getDistance = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
+    const rad = Math.PI / 180;
+    const x = (b.lng - a.lng) * rad * Math.cos((a.lat + b.lat) / 2 * rad);
+    return Math.hypot(x, (b.lat - a.lat) * rad) * 6371000;
+};
+
+const toDate = (time: number | null | undefined) => time ? new Date(time) : null;
+
+const byTime = (a: LegacyGame, b: LegacyGame) => (a.time ?? 0) - (b.time ?? 0);
+
+export const getEvents = (game: LegacyGame): GameEvent[] => {
+    const markers = game.events ?? [];
+    const toMarker = (marker: (typeof markers)[number]) =>
+        gameEventSchema.parse({ type: marker.kind, data: {}, side: marker.teamIndex, position: null, time: toDate(marker.time) });
+
+    const turns = game.turns ?? [];
+    return [
+        ...turns.flatMap((turn, index) => [
+            // afterTurnIndex: Das Ereignis steht vor dem Wurf mit diesem Index
+            ...markers.filter(marker => marker.afterTurnIndex === index).map(toMarker),
+            gameEventSchema.parse({ type: turn.type, data: turn.data ?? {}, side: turn.teamIndex, position: turn.playerIndex, time: toDate(turn.time) }),
+        ]),
+        ...markers.filter(marker => marker.afterTurnIndex >= turns.length).map(toMarker),
+    ];
+};
+
+export const transform = (data: LegacyData): Rows => {
+    const rows: Rows = {
+        players: [], teams: [], teamMembers: [], competitions: [], competitionTeams: [], stages: [], stageTeams: [],
+        matchups: [], locations: [], games: [], gameSides: [], gamePlayers: [], gameEvents: [], shots: [],
+    };
+    const tournaments = data.tournaments.filter(tournament => !SKIPPED_TOURNAMENTS.includes(tournament.name));
+
+    // ─── Spieler: Namen, die sich nur in Gross-/Kleinschreibung oder Leerzeichen unterscheiden, sind dieselbe Person ───
+    const spellings = new Map<string, Map<string, number>>();
+    const countName = (name: string) => {
+        const key = getPlayerKey(name);
+        if (!key) return;
+        const counts = spellings.get(key) ?? new Map<string, number>();
+        const spelling = getPlayerName(name);
+        counts.set(spelling, (counts.get(spelling) ?? 0) + 1);
+        spellings.set(key, counts);
+    };
+    data.openGames.forEach(game => [game.team1, game.team2].forEach(side => side.players.forEach(player => countName(player.name))));
+    tournaments.forEach(tournament => tournament.teams.forEach(team => team.players.forEach(countName)));
+    seasons.forEach(season => season.divisions.forEach(division => division.teams.forEach(team => countName(team.playerName))));
+    data.shots.forEach(shot => countName(shot.name));
+
+    const playerIds = new Map<string, string>();
+    const slugs = new Set<string>();
+    for (const [key, counts] of spellings) {
+        const id = stableId('player', key);
+        playerIds.set(key, id);
+        // Haeufigste Schreibweise gewinnt
+        const [name] = [...counts].sort((a, b) => b[1] - a[1])[0]!;
+        // Aehnliche Namen (z.B. "Rene" und "René") koennen verschiedene Personen sein: nicht zusammenlegen, nur die Adresse unterscheiden
+        let slug = toSlug(name);
+        for (let number = 2; slugs.has(slug); number++) slug = `${toSlug(name)}-${number}`;
+        slugs.add(slug);
+        rows.players.push({ id, name, slug });
+    }
+    const findPlayer = (name: string) => playerIds.get(getPlayerKey(name)) ?? null;
+    const getPlayer = (name: string) => {
+        const id = findPlayer(name);
+        if (!id) throw new Error(`Spieler fehlt: "${name}"`);
+        return id;
+    };
+
+    // ─── Teams ───
+    const teamIds = new Set<string>();
+    const getTeam = (name: string, players: string[], shortName?: string) => {
+        const id = stableId('team', normalize(name), ...players.map(getPlayerKey).sort());
+        if (!teamIds.has(id)) {
+            teamIds.add(id);
+            rows.teams.push({ id, name: name.trim(), shortName });
+            players.forEach((player, position) => rows.teamMembers.push({ teamId: id, position, playerId: getPlayer(player) }));
+        }
+        return id;
+    };
+
+    // ─── Orte ───
+    const findFixedPlace = (location: LegacyLocation) => fixedPlaces
+        .map(place => ({ place, distance: getDistance(location, place) }))
+        .filter(({ place, distance }) => distance <= ((place as { radius?: number }).radius ?? DEFAULT_RADIUS))
+        .sort((a, b) => a.distance - b.distance)[0]?.place;
+    fixedPlaces.forEach(place => rows.locations.push({
+        id: stableId('location', place.name), name: place.name, address: place.address, lat: place.lat, lng: place.lng,
+        isFixed: true, radius: (place as { radius?: number }).radius ?? DEFAULT_RADIUS,
+    }));
+    const locationIds = new Set<string>();
+    const getLocation = (location: LegacyLocation | null | undefined) => {
+        if (!location) return null;
+        const fixed = location.approx ? undefined : findFixedPlace(location);
+        if (fixed) return stableId('location', fixed.name);
+        const id = stableId('location', location.name, location.address ?? '', location.lat, location.lng, String(!!location.approx));
+        if (!locationIds.has(id)) {
+            locationIds.add(id);
+            rows.locations.push({ id, name: location.name, address: location.address, lat: location.lat, lng: location.lng, approx: !!location.approx });
+        }
+        return id;
+    };
+
+    // ─── Gemeinsame Bausteine ───
+    const addStage = (competitionId: string, type: StageType, name: string, position: number, bestOf = 1) => {
+        const id = stableId('stage', competitionId, position);
+        rows.stages.push({ id, competitionId, type, name, position, bestOf });
+        return id;
+    };
+    const addMatchup = (stageId: string, position: number, team1Id: string | null, team2Id: string | null, isBye = false) => {
+        const id = stableId('matchup', stageId, position);
+        rows.matchups.push({ id, stageId, position, team1Id, team2Id, isBye });
+        return id;
+    };
+
+    // Offene, Liga- und Pokalspiele. teams: gesetzt, wenn statt eines Spielers der Teamname gespeichert ist
+    const addGame = (game: LegacyGame, extra: { stageId?: string; matchupId?: string; teams?: [LeagueTeam, LeagueTeam] } = {}) => {
+        const id = stableId('game', game._id);
+        const refereeId = game.referee ? findPlayer(game.referee) : null;
+        rows.games.push({
+            id,
+            stageId: extra.stageId,
+            matchupId: extra.matchupId,
+            playedAt: toDate(game.time),
+            endedAt: toDate(game.endTime),
+            locationId: getLocation(game.location),
+            refereeId,
+            refereeName: refereeId ? null : game.referee,
+            cupColors: game.cupColors ?? [],
+            createdAt: toDate(game.time) ?? undefined,
+        });
+        [game.team1, game.team2].forEach((legacySide, side) => {
+            const team = extra.teams?.[side];
+            rows.gameSides.push({ gameId: id, side, teamId: team?.id, score: getSideScore(legacySide) });
+            legacySide.players.forEach((player, position) =>
+                rows.gamePlayers.push({ gameId: id, side, position, playerId: team ? team.playerId : findPlayer(player.name), score: player.score }));
+        });
+        getEvents(game).forEach(({ type, data: eventData, side, position, time }, seq) =>
+            rows.gameEvents.push({ gameId: id, seq, type, side, position, time, data: eventData as Prisma.InputJsonValue }));
+    };
+
+    // ─── Turniere ───
+    const addTournament = (tournament: LegacyTournament) => {
+        const competitionId = stableId('competition', tournament._id);
+        const date = RANKED_TOURNAMENT_DATES[tournament.name];
+        rows.competitions.push({
+            id: competitionId,
+            type: 'tournament',
+            name: tournament.name,
+            slug: toSlug(tournament.name),
+            date: date ? new Date(date) : null,
+            isRanked: !!date,
+            settings: tournamentSettingsSchema.parse({
+                groupCount: Number(tournament.settings.fixedGroupAmmount),
+                advancingTeamsPerGroup: Number(tournament.settings.advancingTeamsPerGroup),
+                trackPlayerShots: tournament.settings.trackPlayerShots,
+            }),
+        });
+
+        const teams = new Map(tournament.teams.map(team => [team._id, { id: getTeam(team.name, team.players), players: team.players }]));
+        for (const { id } of teams.values()) rows.competitionTeams.push({ competitionId, teamId: id });
+
+        const addMatch = (stageId: string, match: LegacyTournamentMatch, position: number) => {
+            const sides = [teams.get(match.team1ID ?? ''), teams.get(match.team2ID ?? '')];
+            const matchupId = addMatchup(stageId, position, sides[0]?.id ?? null, sides[1]?.id ?? null);
+            const { result } = match;
+            if (!result) return;
+            const gameId = stableId('game', match._id);
+            rows.games.push({ id: gameId, stageId, matchupId, playedAt: toDate(match.time), cupColors: [] });
+            const scores = [
+                { total: result.team1Score, players: [result.team1Player1Score, result.team1Player2Score] },
+                { total: result.team2Score, players: [result.team2Player1Score, result.team2Player2Score] },
+            ];
+            sides.forEach((team, side) => {
+                if (!team) throw new Error(`${tournament.name}: Ergebnis ohne Team (${match._id})`);
+                rows.gameSides.push({ gameId, side, teamId: team.id, score: scores[side]!.total });
+                team.players.forEach((player, index) =>
+                    rows.gamePlayers.push({ gameId, side, position: index, playerId: getPlayer(player), score: scores[side]!.players[index] ?? null }));
+            });
+        };
+
+        let position = 0;
+        tournament.groupPhase.groups.forEach((group, index) => {
+            const stageId = addStage(competitionId, 'group', `Gruppe ${String.fromCharCode(65 + index)}`, position++);
+            group.teams.forEach(({ teamID }, teamPosition) => rows.stageTeams.push({ stageId, teamId: teams.get(teamID)!.id, position: teamPosition }));
+            (tournament.groupPhase.matches[index] ?? []).forEach((match, matchPosition) => addMatch(stageId, match, matchPosition));
+        });
+        tournament.koPhase.matches.forEach((round, index) => {
+            if (index < tournament.koPhase.matches.length - 1) {
+                const stageId = addStage(competitionId, 'ko', KO_ROUND_NAMES[round.length] ?? `Runde der letzten ${round.length * 2}`, position++);
+                round.forEach((match, matchPosition) => addMatch(stageId, match, matchPosition));
+                return;
+            }
+            // Letzte Runde: erst das Finale, dann das Spiel um Platz 3
+            const [final, thirdPlace] = round;
+            if (thirdPlace) addMatch(addStage(competitionId, 'ko', 'Spiel um Platz 3', position++), thirdPlace, 0);
+            if (final) addMatch(addStage(competitionId, 'ko', 'Finale', position++), final, 0);
+        });
+    };
+    tournaments.forEach(addTournament);
+
+    // ─── Liga ───
+    type LeagueTeam = { id: string; playerId: string };
+    const seasonTeams = new Map<string, Map<string, LeagueTeam>>();
+    const getLeagueTeams = (game: LegacyGame, season: string) => [game.team1, game.team2].map((side) => {
+        const name = side.players[0]!.name;
+        const team = seasonTeams.get(season)?.get(normalize(name));
+        if (!team) throw new Error(`Saison ${season}: Team "${name}" fehlt`);
+        return team;
+    }) as [LeagueTeam, LeagueTeam];
+
+    for (const season of seasons) {
+        const teamsByName = new Map<string, LeagueTeam>();
+        seasonTeams.set(season.slug, teamsByName);
+        for (const division of season.divisions) {
+            const competitionId = stableId('competition', 'league', season.slug, division.league);
+            rows.competitions.push({
+                id: competitionId,
+                type: 'league',
+                name: `BiPo League ${season.label}, ${division.label}`,
+                slug: `league-${season.slug}-${division.league}`,
+                season: season.slug,
+                division: division.league,
+                settings: leagueSettingsSchema.parse({
+                    finalFourSeeds: division.hasFinalFour ? division.finalFourSeeds : 0,
+                    highlightTopSlots: division.highlightTopSlots,
+                    promotionSlots: division.promotionSlots,
+                    relegationSlots: division.relegationSlots,
+                }),
+            });
+            const teams = division.teams as { teamName: string; shortName?: string; playerName: string; withdrawn?: boolean }[];
+            for (const team of teams) {
+                const id = getTeam(team.teamName, [team.playerName], team.shortName);
+                teamsByName.set(normalize(team.teamName), { id, playerId: getPlayer(team.playerName) });
+                rows.competitionTeams.push({ competitionId, teamId: id, withdrawn: !!team.withdrawn });
+            }
+
+            const seasonStageId = addStage(competitionId, 'season', 'Hauptrunde', 0);
+            const games = data.leagueGames
+                .filter(game => !game.cupId && (game.season ?? LEGACY_SEASON) === season.slug && (game.league ?? LEGACY_LEAGUE) === division.league)
+                .sort(byTime);
+            const activeCount = teams.filter(team => !team.withdrawn).length;
+            const regularCount = activeCount * (activeCount - 1);
+            games.slice(0, regularCount).forEach(game => addGame(game, { stageId: seasonStageId, teams: getLeagueTeams(game, season.slug) }));
+
+            // Alles nach der Hauptrunde ist Final Four: Die ersten beiden Paarungen sind die Halbfinals.
+            // Danach spielen die Sieger das Finale und die Verlierer um Platz 3.
+            const seriesByTeams = new Map<string, LegacyGame[]>();
+            for (const game of games.slice(regularCount)) {
+                const key = getLeagueTeams(game, season.slug).map(team => team.id).sort().join();
+                seriesByTeams.set(key, [...(seriesByTeams.get(key) ?? []), game]);
+            }
+            const series = [...seriesByTeams.values()];
+            if (!series.length) continue;
+            if (series.length > 4) throw new Error(`Saison ${season.slug}: ${series.length} Paarungen im Final Four`);
+
+            const addSeries = (stageId: string, position: number, seriesGames: LegacyGame[]) => {
+                const [team1, team2] = getLeagueTeams(seriesGames[0]!, season.slug);
+                const matchupId = addMatchup(stageId, position, team1.id, team2.id);
+                seriesGames.forEach(game => addGame(game, { stageId, matchupId, teams: getLeagueTeams(game, season.slug) }));
+            };
+            const getWinner = (seriesGames: LegacyGame[]) => {
+                const wins = new Map<string, number>();
+                for (const game of seriesGames) {
+                    const winner = getLeagueTeams(game, season.slug)[getSideScore(game.team1) > getSideScore(game.team2) ? 0 : 1];
+                    wins.set(winner.id, (wins.get(winner.id) ?? 0) + 1);
+                }
+                return [...wins].find(([, count]) => count >= 2)?.[0];
+            };
+
+            const semiFinals = series.slice(0, 2);
+            const semiFinalId = addStage(competitionId, 'final_four', 'Halbfinale', 1, 3);
+            semiFinals.forEach((seriesGames, index) => addSeries(semiFinalId, index, seriesGames));
+            const finalists = semiFinals.map(getWinner);
+            for (const seriesGames of series.slice(2)) {
+                const isFinal = getLeagueTeams(seriesGames[0]!, season.slug).every(team => finalists.includes(team.id));
+                addSeries(addStage(competitionId, 'final_four', isFinal ? 'Finale' : 'Spiel um Platz 3', isFinal ? 3 : 2, 3), 0, seriesGames);
+            }
+        }
+    }
+
+    // ─── Pokal ───
+    for (const cup of data.leagueCups) {
+        const competitionId = stableId('competition', cup._id);
+        const teams = seasonTeams.get(cup.season);
+        const getCupTeam = (name: string) => {
+            const team = teams?.get(normalize(name));
+            if (!team) throw new Error(`Pokal ${cup.season}: Team "${name}" fehlt`);
+            return team;
+        };
+        rows.competitions.push({
+            id: competitionId, type: 'cup', name: `${cup.name} ${cup.season.replace('-', '/')}`, slug: `cup-${cup.season}`,
+            season: cup.season, settings: cupSettingsSchema.parse({}),
+        });
+        cup.participants.forEach(({ teamName }) => rows.competitionTeams.push({ competitionId, teamId: getCupTeam(teamName).id }));
+
+        const matchups = cup.rounds.map((round, roundIndex) => {
+            const stageId = addStage(competitionId, 'cup_round', round.name, roundIndex, round.bestOf);
+            const byTeams = new Map(round.pairings.map((pairing, index) => {
+                const ids = [getCupTeam(pairing.team1).id, getCupTeam(pairing.team2).id] as const;
+                return [[...ids].sort().join(), addMatchup(stageId, index, ...ids)];
+            }));
+            round.byes.forEach((team, index) => addMatchup(stageId, round.pairings.length + index, getCupTeam(team).id, null, true));
+            return { stageId, byTeams };
+        });
+        data.leagueGames.filter(game => game.cupId === cup._id).sort(byTime).forEach((game) => {
+            const gameTeams = getLeagueTeams(game, cup.season);
+            const round = matchups[game.cupRound ?? -1];
+            const matchupId = round?.byTeams.get(gameTeams.map(team => team.id).sort().join());
+            if (!round || !matchupId) throw new Error(`Pokal ${cup.season}: Spiel ${game._id} passt zu keiner Paarung`);
+            addGame(game, { stageId: round.stageId, matchupId, teams: gameTeams });
+        });
+    }
+
+    data.openGames.forEach(game => addGame(game));
+
+    // ─── Shots: Das Spiel steht nur ueber seinen Beginn fest ───
+    const gamesByTime = new Map([...data.openGames, ...data.leagueGames].map(game => [game.time, stableId('game', game._id)]));
+    data.shots.forEach(shot => rows.shots.push({
+        id: stableId('shot', shot._id),
+        playerId: getPlayer(shot.name),
+        gameId: shot.gameTime ? gamesByTime.get(shot.gameTime) : null,
+        teamName: shot.teamName,
+        opponentName: shot.opponentName,
+        reason: shot.reason ?? 'airball',
+        createdAt: new Date(shot.createdAt),
+        drunkAt: toDate(shot.drunkAt),
+    }));
+
+    return rows;
+};

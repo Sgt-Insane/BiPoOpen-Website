@@ -8,6 +8,18 @@
     "scripts": {
         "dev": "npm run dev --workspace=bipoopen-frontend",
         "dev:backend": "npm run dev --workspace=bipoopen-backend",
-        "build": "npm run build --workspace=bipoopen-frontend"
-    }
+        "build": "npm run build --workspace=bipoopen-frontend",
+        "build:local": "node packages/backend-infrastructure/scripts/build-local.mjs",
+        "build:watch:frontend": "node packages/backend-infrastructure/scripts/watch-app.mjs web",
+        "build:watch:knecht": "node packages/backend-infrastructure/scripts/watch-app.mjs knecht",
+        "build:watch:admin": "node packages/backend-infrastructure/scripts/watch-app.mjs admin",
+        "build:watch:api": "node packages/backend-infrastructure/scripts/watch-api.mjs",
+        "stack:up": "docker compose --project-directory infrastructure up -d",
+        "stack:down": "docker compose --project-directory infrastructure down",
+        "typecheck": "pnpm -r --parallel run typecheck",
+        "stack:reset": "docker compose --project-directory infrastructure down --volumes",
+        "db:pull-live": "pnpm --filter @bipo/shared-db run pull-live",
+        "test": "pnpm -r run test"
+    },
+    "packageManager": "pnpm@12.31.0"
 }

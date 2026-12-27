@@ -1,0 +1,21 @@
+# Die alten Pakete packages/frontend und packages/backend fehlen hier absichtlich:
+# Sie laufen bis zur Umstellung weiter mit npm und werden danach entfernt (docs/umstieg-nuxt-docker.md).
+packages:
+  - packages/shared
+  - packages/shared-db
+  - packages/shared-frontend
+  - packages/backend-*
+
+catalog:
+  '@types/node': ^26.6.12
+  nuxt: 4.7.1
+  typescript: ~5.9.3
+  vue: ^3.5.48
+  vue-tsc: ^3.4.5
+  zod: ^4.6.7
+
+# Nur diese Pakete duerfen beim Installieren eigene Skripte ausfuehren
+allowBuilds:
+  '@prisma/engines': true
+  esbuild: true
+  prisma: true

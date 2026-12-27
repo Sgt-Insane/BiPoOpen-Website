@@ -1,0 +1,10 @@
+{
+    "name": "@bipo/backend-infrastructure",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "dependencies": {
+        "@bipo/backend-api": "workspace:*",
+        "esbuild": "^0.28.2"
+    }
+}

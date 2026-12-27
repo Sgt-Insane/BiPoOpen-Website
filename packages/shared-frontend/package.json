@@ -1,0 +1,14 @@
+{
+    "name": "@bipo/shared-frontend",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "main": "./nuxt.config.ts",
+    "dependencies": {
+        "@bipo/backend-api": "workspace:*",
+        "@bipo/shared": "workspace:*",
+        "@elysiajs/eden": "1.4.9",
+        "elysia": "1.4.34"
+    },
+    "devDependencies": { "nuxt": "catalog:", "vue": "catalog:" }
+}

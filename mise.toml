@@ -1,0 +1,4 @@
+# Installiert Node und pnpm in den Versionen dieses Projekts: einmalig "mise install"
+[tools]
+node = "26.15.1"
+pnpm = "12.31.0"

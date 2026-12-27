@@ -1,0 +1,41 @@
+# Einziger Dienst, der von aussen erreichbar ist. Verteilt nach dem Anfang der Adresse.
+# ${...} fuellt das nginx-Image beim Start aus den Umgebungsvariablen (siehe docker-compose.yml).
+
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen ${PROXY_PORT};
+    absolute_redirect off;
+    client_max_body_size 10m;
+
+    # Die Ziele stehen in Variablen: nginx startet so auch, wenn ein Dienst gerade fehlt,
+    # und findet Container nach einem Neustart unter ihrer neuen Adresse wieder.
+    resolver ${DNS_RESOLVER} valid=5s;
+    set $web    http://${WEB_UPSTREAM};
+    set $knecht http://${KNECHT_UPSTREAM};
+    set $admin  http://${ADMIN_UPSTREAM};
+    set $api    http://${API_UPSTREAM};
+
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    # WebSocket: Lobby und Live-Spiel, beim Entwickeln auch das automatische Neuladen von Vite
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connection_upgrade;
+    proxy_read_timeout 1h;
+
+    location /api/    { proxy_pass $api; }
+    location /Knecht/ { proxy_pass $knecht; }
+    location /admin/  { proxy_pass $admin; }
+    location /        { proxy_pass $web; }
+
+    location = /Knecht { return 302 /Knecht/$is_args$args; }
+    location = /admin  { return 302 /admin/; }
+    # Alte Adresse des Admins
+    location ~ ^/Manage(/|$) { return 302 /admin/; }
+}
