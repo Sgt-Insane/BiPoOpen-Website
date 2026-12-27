@@ -8,10 +8,6 @@ import { getScoringTeam } from './knechtStats';
 type Point = { x: number; y: number };
 
 export type MissQuadrant = 'kurz-links' | 'kurz-rechts' | 'lang-links' | 'lang-rechts';
-export const MISS_QUADRANTS: MissQuadrant[] = ['lang-links', 'lang-rechts', 'kurz-links', 'kurz-rechts'];
-export const QUADRANT_LABELS: Record<MissQuadrant, string> = {
-    'kurz-links': 'kurz links', 'kurz-rechts': 'kurz rechts', 'lang-links': 'lang links', 'lang-rechts': 'lang rechts',
-};
 
 // Abstand der Bechermitten in Becherdurchmessern (siehe .kn-pyramid und .kn-row in KnechtRack.vue)
 // Fast Rand an Rand, die Reihen liegen wie auf dem Tisch versetzt ineinander.
@@ -53,24 +49,14 @@ export const getMissQuadrant = (data: { spot?: Point; edge?: EdgeHit } | null | 
     return spot && getQuadrant(spot, standing);
 };
 
-export type MissDistribution = {
-    quadrants: Record<MissQuadrant, number>;
-    total: number;                                  // Nullwuerfe mit bekannter Stelle
-    airballs: { links: number; rechts: number };    // Airballs mit bekannter Seite
-};
-
-export const createMissDistribution = (): MissDistribution => ({
-    quadrants: { 'kurz-links': 0, 'kurz-rechts': 0, 'lang-links': 0, 'lang-rechts': 0 }, total: 0, airballs: { links: 0, rechts: 0 },
-});
-
-// Feld je Nullwurf eines gespeicherten Spiels (turnIndex -> Feld): spielt nach, welche Becher jeweils standen.
-// Leer, wenn der Verlauf nicht zusammenpasst (alte Spiele ohne Re-Rack-Eintraege): lieber nichts als falsche Felder.
-export const getMissQuadrants = (match: Pick<Match, 'turns' | 'events'>): Map<number, MissQuadrant> => {
-    const quadrants = new Map<number, MissQuadrant>();
+// Welche Becher standen vor jedem Eintrag auf dem Tisch, auf den geworfen wird? Spielt das gespeicherte Spiel nach.
+// null, wenn der Verlauf nicht zusammenpasst (alte Spiele ohne Re-Rack-Eintraege): lieber nichts als falsche Becher.
+export const getStandingCups = (match: Pick<Match, 'turns' | 'events'>): number[][] | null => {
     const turns = match.turns ?? [];
     const events = match.events ?? [];
     const standing = [0, 1].map(() => new Set(Array.from({ length: CUP_COUNT }, (_, cup) => cup)));
     const lastFallen: (number | null)[] = [null, null];
+    const result: number[][] = [];
     let throwingTeam: number | null = null;
 
     for (let index = 0; index < turns.length; index++) {
@@ -83,28 +69,35 @@ export const getMissQuadrants = (match: Pick<Match, 'turns' | 'events'>): Map<nu
             }
         });
         const isThrow = turn.type !== 'owncup' && turn.type !== 'penalty';
+        const target = 1 - turn.teamIndex;
         // Neuer Zug: ein einzelner Restbecher steht jetzt an der Spitze (wie im Regelwerk)
         if (isThrow && turn.teamIndex !== throwingTeam) {
             throwingTeam = turn.teamIndex;
-            const target = 1 - turn.teamIndex;
             if (standing[target]?.size === 1) standing[target] = new Set([0]);
         }
-        if (turn.type === 'miss') {
-            const target = 1 - turn.teamIndex;
-            const cups = [...(standing[target] ?? [])];
-            // Letzter Becher schon getroffen: der zweite Ball geht nur noch auf diesen
-            const quadrant = getMissQuadrant(turn.data as { spot?: Point; edge?: EdgeHit } | null, cups.length || lastFallen[target] === null ? cups : [lastFallen[target]!]);
-            if (quadrant) quadrants.set(index, quadrant);
-            continue;
-        }
+        // Letzter Becher schon getroffen: der zweite Ball geht nur noch auf diesen
+        const cups = [...(standing[target] ?? [])];
+        result.push(cups.length || lastFallen[target] === null ? cups : [lastFallen[target]!]);
+        if (turn.type === 'miss') continue;
         const owner = 1 - getScoringTeam(turn);
         for (const cup of getTurnCupPositions(turn)) {
             // Restbecher kam schon mit dem Zugwechsel an die Spitze, ohne dass seitdem jemand geworfen hat (eigener Becher)
             if (cup === 0 && standing[owner]?.size === 1) standing[owner] = new Set([0]);
-            if (!standing[owner]?.delete(cup)) return new Map();
+            if (!standing[owner]?.delete(cup)) return null;
             lastFallen[owner] = cup;
         }
     }
+    return result;
+};
+
+// Feld je Nullwurf eines gespeicherten Spiels (turnIndex -> Feld), leer ohne passenden Verlauf
+export const getMissQuadrants = (match: Pick<Match, 'turns' | 'events'>): Map<number, MissQuadrant> => {
+    const quadrants = new Map<number, MissQuadrant>();
+    getStandingCups(match)?.forEach((standing, index) => {
+        const turn = match.turns![index];
+        const quadrant = turn.type === 'miss' ? getMissQuadrant(turn.data as { spot?: Point; edge?: EdgeHit } | null, standing) : null;
+        if (quadrant) quadrants.set(index, quadrant);
+    });
     return quadrants;
 };
 

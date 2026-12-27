@@ -61,6 +61,9 @@
             </div>
         </section>
 
+        <!-- BiPo Knecht: wo die Baelle aufkommen und welche Becher fallen -->
+        <PlayerThrowMap v-if="hasThrowMap" :throws="profileData.knechtThrows"/>
+
         <PlayerProfilePeers
             v-if="gameTypeData.totalMatches > 0"
             :partners="gameTypeData.partners"
@@ -88,6 +91,7 @@ import { isFeatureOn } from '@/util/featureFlags';
 import PlayerProfilePlaces from './PlayerProfilePlaces.vue';
 import PlayerProfileActivity from './PlayerProfileActivity.vue';
 import PlayerProfileStats from './PlayerProfileStats.vue';
+import PlayerThrowMap from './PlayerThrowMap.vue';
 import PlayerProfilePeers from './PlayerProfilePeers.vue';
 import PlayerProfileHistory from './PlayerProfileHistory.vue';
 import PlayerProfileFollowButton from './PlayerProfileFollowButton.vue';
@@ -113,6 +117,9 @@ const gameTypeOptions: { value: GameType; label: string }[] = [
 // Standard Doppel, ausser der Spieler hat nur Einzel gespielt
 const hasDoubles = props.profileData.matchHistory.some(entry => PROFILE_GAME_TYPE_SOURCES['2v2'].includes(entry.source));
 const gameType = ref<GameType>(hasDoubles ? '2v2' : '1v1');
+
+// Nur Airballs: nichts zu zeichnen
+const hasThrowMap = computed(() => props.profileData.knechtThrows.some(entry => entry.result !== 'airball'));
 
 const gameTypeData = computed(() => filterProfileDataByGameType(props.profileData, gameType.value));
 

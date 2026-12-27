@@ -12,7 +12,7 @@ import { buildPlaces } from "@/components/frontend/places/places";
 import { computePlaceRecord } from "@/components/frontend/places/placeRecord";
 import { getTournamentEntries } from "@/components/frontend/places/tournamentPlaces";
 import { combineResults } from "@/components/frontend/results/resultsUtil";
-import { getPlayerCupHeatmap } from "./playerHeatmap";
+import { getPlayerThrows } from "./playerHeatmap";
 
 const TREND_PERIOD_DAYS: Record<Exclude<TrendPeriod, 'all'>, number> = {
     '1m': 30,
@@ -491,7 +491,7 @@ export const buildPlayerProfileData = (data: GameData, playerName: string, trend
         badges: matchHistory.length ? getPlayerBadges(data, playerName, matchHistory) : [],
         formations: getPlayerFormations([...data.openGames, ...data.leagueGames], playerName),
         knecht: getKnechtCareerStats([...data.openGames, ...data.leagueGames], playerName),
-        knechtHeatmap: getPlayerCupHeatmap([...data.openGames, ...data.leagueGames], playerName),
+        knechtThrows: getPlayerThrows([...data.openGames, ...data.leagueGames], playerName),
     };
 };
 

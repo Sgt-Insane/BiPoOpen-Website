@@ -293,7 +293,7 @@ declare global {
         badges: PlayerBadge[];
         formations: import('./src/components/frontend/playerProfile/playerFormations').PlayerFormation[]; // Stellungen aus dem BiPo Knecht, auch die noch fehlenden
         knecht: import('./src/components/frontend/biPoKnecht/knechtStats').KnechtCareerStats | null; // nur Spiele, die mit dem BiPo Knecht gezaehlt wurden
-        knechtHeatmap: import('./src/components/frontend/playerProfile/playerHeatmap').CupHeatmap | null; // Treffer/Kanten je Becherposition
+        knechtThrows: import('./src/components/frontend/playerProfile/playerHeatmap').PlayerThrow[]; // Wuerfe fuer die Trefferkarte
     };
 
     type PlayerEloSummary = {

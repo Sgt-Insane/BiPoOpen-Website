@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { CUP_SPOTS, getAirballSide, getMissQuadrants, getMissSpot, getQuadrant } from './knechtQuadrants';
 import { replay, type KnechtAction } from './knechtEngine';
-import { getPlayerCupHeatmap } from '@/components/frontend/playerProfile/playerHeatmap';
 
 const all = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 const turn = (teamIndex: number, type: Turn['type'], data: unknown = {}, playerIndex = 0): Turn => ({ teamIndex, playerIndex, type, data: data as Turn['data'], time: 0 });
@@ -77,13 +76,5 @@ describe('Quadranten', () => {
         expect(getAirballSide({ x: -.2, y: 5 }, [6])).toBe('rechts');
         const { state } = replay({ playerCounts: [1, 1], startTeamIndex: 0 }, [{ type: 'throw', player: 0, outcome: 'airball', side: 'links', time: 1 }]);
         expect(state.turns[0].data).toEqual({ side: 'links' });
-    });
-
-    it('zeigt die Verteilung im Profil, auch ohne Treffer', () => {
-        const match = (turns: Turn[]) => ({ _id: 'm', time: 0, team1: { players: [{ name: 'Anna', score: 0 }] }, team2: { players: [{ name: 'Ben', score: 0 }] }, turns }) as unknown as Match;
-        const game = match([turn(0, 'miss', { spot: { x: -1, y: 0 } }), turn(1, 'miss', { spot: { x: 1, y: 0 } }), turn(0, 'airball', { side: 'rechts' })]);
-        const heatmap = getPlayerCupHeatmap([game], 'Anna')!;
-        expect(heatmap.misses).toEqual({ quadrants: { 'kurz-links': 1, 'kurz-rechts': 0, 'lang-links': 0, 'lang-rechts': 0 }, total: 1, airballs: { links: 0, rechts: 1 } });
-        expect(getPlayerCupHeatmap([match([turn(0, 'miss')])], 'Anna')).toBeNull();
     });
 });
