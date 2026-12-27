@@ -12,6 +12,8 @@ import { animationLevel } from './knechtAnimations';
 // Gespeichert wird hier nichts - das passiert erst am Spielende (KnechtUtilFunctions.saveKnechtGame).
 
 export type KnechtMode = 'player' | 'referee';
+// Auto: der Modus folgt der Bildschirm-Orientierung (hochkant = Spieler, quer = Schiedsrichter)
+export type KnechtModeSetting = KnechtMode | 'auto';
 
 // Zusatzbecher waehlen (zweiter Becher beim Bouncer, Becher 2 und 3 bei der Bombe)
 export type CupPick = {

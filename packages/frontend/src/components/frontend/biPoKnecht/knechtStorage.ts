@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 import { getDeviceStorage } from '@/util/deviceStorage';
 import type { KnechtAction } from './knechtEngine';
+import type { KnechtModeSetting } from './useBiPoKnecht';
 import type { LiveBinding } from './knechtLive';
 
 // Laufendes Spiel des BiPo Knecht (ueberlebt Neuladen und gesperrten Bildschirm).
@@ -13,6 +14,7 @@ export type StoredKnechtGame = {
     startTeamIndex: number | null;
     actions: KnechtAction[];
     refereeUsed: boolean;
+    mode?: KnechtModeSetting;       // Schiri ("Live tracken") oder Spieler (Lobby), im Menue umstellbar. Fehlt bei aelteren Spielen
     savedAt: number;
     live?: LiveBinding | null;      // Live-Ticker / mehrere Handys: Schreibrecht fuer das Live-Spiel
     lobby?: string | null;          // aus der Anstoss-Lobby gestartet: deren PIN (Zurueck vor dem ersten Wurf)

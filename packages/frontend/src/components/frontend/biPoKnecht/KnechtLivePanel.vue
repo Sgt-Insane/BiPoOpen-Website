@@ -21,7 +21,7 @@
             <template v-if="live.code">
                 <div class="kl-label">PIN für weitere Handys</div>
                 <div class="kl-code">{{ live.code }}</div>
-                <div class="kl-hint">Auf dem anderen Handy: „+ Spiel“ → „Mehrere Handys“ und PIN eingeben, oder den Link öffnen. Dort wählt man, für wen das Handy einträgt.</div>
+                <div class="kl-hint">Auf dem anderen Handy: „+ Spiel“ → „Mit anderen spielen“ und PIN eingeben, oder den Link öffnen. Dort wählt man, für wen das Handy einträgt.</div>
                 <div v-if="referee" class="kl-hint">Mit mehreren Handys geht der Schiri-Modus nur, wenn dieses Handy für alle einträgt.</div>
                 <button type="button" class="kl-button kl-button--primary" @click="share(getJoinLink(live.code), 'Mit dem BiPo Knecht mittracken')">
                     <i class="pi pi-share-alt"></i> {{ copied === 'join' ? 'Link kopiert ✓' : 'Link für weitere Handys teilen' }}

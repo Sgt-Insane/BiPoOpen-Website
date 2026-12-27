@@ -8,6 +8,7 @@
             :startTeamIndex="game.startTeamIndex"
             :actions="game.actions"
             :refereeUsed="game.refereeUsed"
+            :initialMode="game.mode"
             :initialPaused="!!game.paused"
             :live="isFeatureOn('live') || isFeatureOn('anstossen') || live.binding.value ? liveInfo : null"
             :saveHandler="live.binding.value ? saveShared : undefined"
@@ -54,6 +55,7 @@ import { useToast } from 'primevue/usetoast';
 import router from '@/router.js';
 import BiPoKnecht from './BiPoKnecht.vue';
 import type { KnechtAction } from './knechtEngine';
+import type { KnechtModeSetting } from './useBiPoKnecht';
 import { formatPoints, getResultPath, getTeamColor, getTeamName, normalizeTeams, saveKnechtGame, toRematch } from './KnechtUtilFunctions';
 import { clearStoredGame, loadStoredGame, storeGame } from './knechtStorage';
 import { useKnechtLaunch } from './useKnechtLaunch';
@@ -72,6 +74,7 @@ type ActiveGame = {
     startTeamIndex: number | null;
     actions: KnechtAction[];
     refereeUsed: boolean;
+    mode?: KnechtModeSetting;   // "Live tracken" = Schiri, Lobby/Beitritt = Spieler
     lobby?: string | null;      // PIN der Anstoss-Lobby, aus der das Spiel gestartet wurde
     paused?: boolean;           // pausiert (bleibt beim Fortsetzen pausiert)
 };
@@ -92,6 +95,7 @@ const persist = () => {
         startTeamIndex: game.value.startTeamIndex,
         actions: game.value.actions,
         refereeUsed: game.value.refereeUsed,
+        mode: game.value.mode,
         savedAt: new Date().getTime(),
         live: live.binding.value,
         lobby: game.value.lobby ?? null,
@@ -115,7 +119,7 @@ const joining = ref(false);
 const applyRemote = (progress: LiveProgress) => {
     const current = game.value;
     if (current && progress.match && progress.startTeamIndex === null && !progress.actions.length && current.startTeamIndex !== null && current.actions.length > 0) {
-        game.value = { key: ++gameKey, match: progress.match, startTeamIndex: null, actions: [], refereeUsed: false };
+        game.value = { key: ++gameKey, match: progress.match, startTeamIndex: null, actions: [], refereeUsed: false, mode: current.mode };
         persist();
         toast.add({ severity: 'success', summary: 'Revanche! Das letzte Spiel ist eingetragen', life: 3500 });
         return true;
@@ -259,7 +263,7 @@ const enterGame = async (code: string, binding: LiveDeviceBinding, lobby: string
         const remote = await live.join(code, { name: profileName.value, ...binding });
         const match = remote.match;
         if (remote.startedAt) match.time = remote.startedAt;
-        game.value = { key: ++gameKey, match, startTeamIndex: remote.startTeamIndex, actions: remote.actions, refereeUsed: false, lobby };
+        game.value = { key: ++gameKey, match, startTeamIndex: remote.startTeamIndex, actions: remote.actions, refereeUsed: false, lobby, mode: 'player' };
         persist();
         return true;
     } catch (error) {
@@ -299,7 +303,7 @@ const newGame = (match: Match) => {
     if ((game.value || loadStoredGame()) && !confirm('Das laufende Spiel wird verworfen. Neues Spiel starten?')) return false;
     // Mit anderen Handys laeuft das alte Spiel dort weiter, allein wird es abgebrochen
     if (live.binding.value) live.devices.value.length > 1 ? live.leave() : live.finish('aborted');
-    game.value = { key: ++gameKey, match: normalizeTeams(match), startTeamIndex: null, actions: [], refereeUsed: false };
+    game.value = { key: ++gameKey, match: normalizeTeams(match), startTeamIndex: null, actions: [], refereeUsed: false, mode: 'referee' };
     persist();
     if (isLiveEnabled()) startLive();
     return true;
@@ -308,14 +312,14 @@ const newGame = (match: Match) => {
 const resume = () => {
     const stored = loadStoredGame();
     if (!stored) return false;
-    const { match, startTeamIndex, actions, refereeUsed, lobby, paused } = stored;
-    game.value = { key: ++gameKey, match, startTeamIndex, actions, refereeUsed, lobby, paused };
+    const { match, startTeamIndex, actions, refereeUsed, mode, lobby, paused } = stored;
+    game.value = { key: ++gameKey, match, startTeamIndex, actions, refereeUsed, mode, lobby, paused };
     // Bindung aus einer frueheren Version (erstes/zweites Handy) passt nicht mehr: ohne sie weiter, Live startet neu
     if (isCurrentBinding(stored.live)) live.resume(stored.live);
     return true;
 };
 
-const onChange = (progress: { startTeamIndex: number | null; actions: KnechtAction[]; refereeUsed: boolean; paused: boolean }) => {
+const onChange = (progress: { startTeamIndex: number | null; actions: KnechtAction[]; refereeUsed: boolean; mode: KnechtModeSetting; paused: boolean }) => {
     if (!game.value) return;
     Object.assign(game.value, progress);
     persist();
@@ -411,7 +415,7 @@ const onSaved = async (result: Match, rematch: boolean) => {
     const suffix = isDemoMode ? ' (Demo, nur lokal gespeichert)' : ' eingetragen';
     toast.add({ severity: 'success', summary: `${getTeamName(result, 0)} ${score[0]} : ${score[1]} ${getTeamName(result, 1)}${suffix}`, life: 3500 });
     if (rematch) {
-        game.value = { key: ++gameKey, match: toRematch(result), startTeamIndex: null, actions: [], refereeUsed: false };
+        game.value = { key: ++gameKey, match: toRematch(result), startTeamIndex: null, actions: [], refereeUsed: false, mode: game.value?.mode };
         persist();
         if (live.binding.value) {
             // Gleiche Handys, neues Spiel: Live-Spiel freigeben und zuruecksetzen (neuer Knecht muss erst stehen)

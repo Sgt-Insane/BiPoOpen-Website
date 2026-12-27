@@ -116,23 +116,28 @@
             </div>
             <EloExplainedSheet v-if="eloPreview" v-model:visible="eloExplainedVisible"/>
 
-            <!-- Bleibt beim Scrollen stehen: Tracken und Ergebnis speichern sind immer beide zu sehen -->
+            <!-- Bleibt beim Scrollen stehen. Mit Knecht: Eintragen und Live tracken gleichwertig nebeneinander, beide grau,
+                 solange etwas fehlt - ein Tipp sagt dann, was -->
             <div class="ge-footer">
-                <div v-if="launch" class="ge-track">
-                    <button type="button" class="ge-track-button" :class="{ 'ge-track-button--ready': canLaunch && !hasAnyScore }" :disabled="loading" @click="onLaunch()">
-                        <span aria-hidden="true">🎯</span> Live tracken
-                    </button>
-                    <slot name="track"></slot>
-                </div>
                 <div class="ge-footer-row">
                     <button v-if="remove" type="button" class="ge-button ge-button-delete" :disabled="loading" aria-label="Spiel löschen" @click="onDelete()">
                         <i class="pi pi-trash"></i>
                     </button>
-                    <button type="button" class="ge-button ge-button-save" :disabled="!canSave || loading" @click="onSave()">
+                    <template v-if="launch">
+                        <button type="button" class="ge-button ge-button-save" :class="{ 'ge-button--inactive': !canSave }" :aria-disabled="!canSave" :disabled="loading" @click="canSave ? onSave() : showMissing(saveLabel)">
+                            <i v-if="loading" class="pi pi-spin pi-spinner"></i>
+                            <span v-else>{{ hasAllScores ? `Eintragen · ${totalsLabel}` : 'Eintragen' }}</span>
+                        </button>
+                        <button type="button" class="ge-button ge-button-save" :class="{ 'ge-button--inactive': !canLaunch }" :aria-disabled="!canLaunch" :disabled="loading" @click="canLaunch ? onLaunch() : showMissing()">
+                            Live tracken
+                        </button>
+                    </template>
+                    <button v-else type="button" class="ge-button ge-button-save" :disabled="!canSave || loading" @click="onSave()">
                         <i v-if="loading" class="pi pi-spin pi-spinner"></i>
                         <span v-else>{{ saveLabel }}</span>
                     </button>
                 </div>
+                <slot name="footer"></slot>
             </div>
         </div>
     </BottomSheet>
@@ -144,7 +149,7 @@
  * Standard: Spielersuche pro Platz. Abweichende Auswahl kommt von aussen:
  * - #player: ersetzt die Spielersuche (z.B. Liga-Team-Dropdown)
  * - #top: Inhalt ueber den Seiten (z.B. Pokal-Paarung), setzt die Seiten per setTeams
- * - #track: weiterer Knopf neben "Live tracken" (z.B. mehrere Handys verbinden), Klasse ge-track-button
+ * - #footer: weiterer Knopf unter "Eintragen" und "Live tracken" (z.B. Lobby), Klasse ge-footer-button
  * - lockedNames: Namen stehen fest (Turnier, Pokal), nur Treffer werden gewaehlt
  * - launch: Spiel stattdessen live im BiPo Knecht zaehlen
  * - location: Feld fuer den Ort des Spiels, 'detect' ermittelt beim Oeffnen den Standort
@@ -394,8 +399,6 @@ const onDelete = () => {
 }
 
 // ─── BiPo Knecht ───
-// Namen stehen, noch keine Treffer: dann ist Tracken der naheliegende Schritt und wird hervorgehoben
-const hasAnyScore = computed(() => sides.value.some(side => side.players.some(player => player.score !== null)));
 const canLaunch = computed(() => hasAllNames.value && !hasDuplicateNames.value);
 
 // Was fehlt noch fuer den Knecht? z.B. "Noch 1 Spieler für Team 2"
@@ -406,13 +409,15 @@ const missingLabel = computed(() => {
     return parts.length ? `Noch ${parts.join(' und ')} wählen` : props.incompleteLabel;
 });
 
+// Tipp auf einen grauen Knopf: sagen, was noch fehlt (zuerst immer die Spieler)
+const showMissing = (reason?: string) => {
+    const summary = !allNames.value.length ? 'Bitte zuerst Spieler eintragen' : canLaunch.value && reason ? reason : missingLabel.value;
+    toast.removeAllGroups();
+    toast.add({ severity: 'error', summary, life: 3000 });
+};
+
 const onLaunch = async () => {
-    if (!props.launch || loading.value) return;
-    // Knopf ist immer da: fehlt noch etwas, sagen was
-    if (!canLaunch.value) {
-        toast.add({ severity: 'info', summary: missingLabel.value, life: 3000 });
-        return;
-    }
+    if (!canLaunch.value || !props.launch || loading.value) return;
     const result: GameEntrySide[] = JSON.parse(JSON.stringify(filledSides.value));
     loading.value = true;
     const place = await takeLocation().finally(() => { loading.value = false; });
@@ -694,22 +699,18 @@ const onLaunch = async () => {
     padding-top: 12px;
     background: var(--bp-surface);
 }
-.ge-footer-row,
-.ge-track{
+.ge-footer-row{
     display: flex;
     gap: 8px;
 }
-/* :slotted: der zweite Knopf kommt von aussen (#track) */
-.ge-track-button,
-:slotted(.ge-track-button){
+/* :slotted: der Knopf darunter kommt von aussen (#footer) */
+:slotted(.ge-footer-button){
     display: flex;
-    flex: 1 1 0;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    min-width: 0;
+    width: 100%;
     height: 46px;
-    padding: 0 8px;
     border: 1.5px solid var(--bp-border-strong);
     border-radius: 14px;
     background: var(--bp-surface);
@@ -717,15 +718,9 @@ const onLaunch = async () => {
     font: inherit;
     font-size: 15px;
     font-weight: 700;
-    white-space: nowrap;
     cursor: pointer;
 }
-.ge-track-button--ready{
-    border-color: var(--main-color);
-    background: var(--bp-primary-faint);
-}
-.ge-track-button:focus-visible,
-:slotted(.ge-track-button:focus-visible){
+:slotted(.ge-footer-button:focus-visible){
     outline: 2px solid var(--bp-text-strong);
     outline-offset: 2px;
 }
@@ -743,11 +738,13 @@ const onLaunch = async () => {
     transition: background .2s ease, opacity .2s ease;
 }
 .ge-button-save{
-    flex: 1;
+    flex: 1 1 0;
+    min-width: 0;
     background: var(--main-color);
     color: white;
 }
-.ge-button-save:disabled{
+.ge-button-save:disabled,
+.ge-button--inactive{
     background: var(--bp-border-strong);
     cursor: default;
 }

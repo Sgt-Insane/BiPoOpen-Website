@@ -341,7 +341,7 @@ import KnechtIcon from './KnechtIcon.vue';
 import type { KnechtIconName } from './knechtIcons';
 import { countAirballs, getHittableCups, getTeamPoints, type KnechtAction } from './knechtEngine';
 import { formatPoints, getPlayerName, getTeam, getTeamColor, getTeamName, swapCupColors } from './KnechtUtilFunctions';
-import { useBiPoKnecht, type KnechtMode } from './useBiPoKnecht';
+import { useBiPoKnecht, type KnechtMode, type KnechtModeSetting } from './useBiPoKnecht';
 import KnechtEdgeZoom from './KnechtEdgeZoom.vue';
 import { addShots } from '@/components/frontend/shots/shots';
 import { isVibrationSupported, toggleVibration, vibrationEnabled } from './knechtHaptics';
@@ -357,6 +357,7 @@ const props = defineProps<{
     saveHandler?: (result: Match, rematch: boolean) => Promise<boolean>;    // mehrere Handys: nur eines traegt ein
     savingText?: string;                // ein anderes Handy traegt gerade ein
     fromLobby?: boolean;                // aus der Anstoss-Lobby gestartet: Zurueck fuehrt dorthin
+    initialMode?: KnechtModeSetting;
     initialPaused?: boolean;            // pausiert verlassen: beim Fortsetzen erst nach einem Tipp weiter
 }>();
 
@@ -365,7 +366,7 @@ const emit = defineEmits<{
     lobby: [];                                      // vor dem Start zurueck in die Anstoss-Lobby (fuer alle)
     leave: [];                                      // zur Webseite, Spiel bleibt gespeichert
     saved: [match: Match, rematch: boolean];
-    change: [progress: { startTeamIndex: number | null; actions: KnechtAction[]; refereeUsed: boolean; paused: boolean }];
+    change: [progress: { startTeamIndex: number | null; actions: KnechtAction[]; refereeUsed: boolean; mode: KnechtModeSetting; paused: boolean }];
     live: [action: KnechtLiveAction];
 }>();
 
@@ -373,14 +374,10 @@ const game = useBiPoKnecht(props.match, props.startTeamIndex, props.actions);
 const toast = useToast();
 
 // ─── Einstellungen (bleiben fuer das naechste Spiel erhalten) ───
-// v2: einmalig alle auf Auto zuruecksetzen (fruehere Versionen haben jede Wahl dauerhaft gespeichert)
-const MODE_KEY = 'bipo_knecht_mode_v2';
 const MODE_OPTIONS = [{ label: 'Auto', value: 'auto' }, { label: 'Spieler', value: 'player' }, { label: 'Schiri', value: 'referee' }];
 
-// Auto: der Modus folgt der Bildschirm-Orientierung (hochkant = Spieler, quer = Schiedsrichter)
-type ModeSetting = KnechtMode | 'auto';
-const storedMode = localStorage.getItem(MODE_KEY);
-const modeSetting = ref<ModeSetting>(storedMode === 'referee' || storedMode === 'player' ? storedMode : 'auto');
+// Gilt fuer dieses Spiel: "Live tracken" startet im Schiri-Modus, Spiele aus der Lobby im Spieler-Modus
+const modeSetting = ref<KnechtModeSetting>(props.initialMode ?? 'auto');
 const swapped = ref(false);
 // Mehrere Handys (siehe liveDevices.ts): jedes traegt fuer einen Spieler oder ein Tischende ein
 const devices = computed(() => props.live?.devices ?? []);
@@ -402,9 +399,8 @@ const openTurnEditor = (turnIndex: number) => {
     sheet.value = 'edit';
 };
 
-const setMode = (value: ModeSetting) => {
+const setMode = (value: KnechtModeSetting) => {
     modeSetting.value = value;
-    localStorage.setItem(MODE_KEY, value);
     // Keine Sperre mehr: Schiri geht quer und hochkant (hochkant: Feld oben/unten, nichts gedreht)
     unlockOrientation();
     // Menue bleibt offen: Schalter wie Knecht Pro (nur Schiri) erscheinen sofort sichtbar
@@ -429,7 +425,7 @@ const swapColors = () => {
     swapCupColors(game.match);
     sheet.value = null;
     // Speichern und ans andere Handy/den Ticker schicken (Farben gehoeren zum Spiel)
-    emit('change', { startTeamIndex: game.startTeamIndex.value, actions: game.actions.value, refereeUsed: refereeUsed.value, paused: paused.value });
+    emit('change', { startTeamIndex: game.startTeamIndex.value, actions: game.actions.value, refereeUsed: refereeUsed.value, mode: modeSetting.value, paused: paused.value });
 };
 
 // Seiten durch Drehen:
@@ -894,8 +890,8 @@ const applyRemote = (remote: LiveProgress): boolean => {
 defineExpose({ getProgress, applyRemote });
 
 // ─── Fortschritt melden (wird im localStorage gesichert) ───
-watch([game.actions, game.startTeamIndex, refereeUsed, paused, pauseReady], () => {
-    emit('change', { startTeamIndex: game.startTeamIndex.value, actions: game.actions.value, refereeUsed: refereeUsed.value, paused: paused.value });
+watch([game.actions, game.startTeamIndex, refereeUsed, modeSetting, paused, pauseReady], () => {
+    emit('change', { startTeamIndex: game.startTeamIndex.value, actions: game.actions.value, refereeUsed: refereeUsed.value, mode: modeSetting.value, paused: paused.value });
 });
 
 watch(game.isOver, (isOver) => {

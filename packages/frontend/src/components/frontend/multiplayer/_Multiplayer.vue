@@ -1,6 +1,6 @@
 <template>
     <div class="MultiplayerPage">
-        <PageHeader title="Mehrere Handys" subtitle="Jeder trägt seine Würfe selbst ein">
+        <PageHeader title="Mit anderen spielen" subtitle="Jeder trägt seine Würfe selbst ein">
             <template #title-extra><DevBadge feature="anstossen" /></template>
             <template v-if="session" #actions>
                 <span class="mp-status" :class="{ 'mp-status--offline': offline }">
@@ -198,7 +198,7 @@ const share = async () => {
     } catch { /* abgebrochen */ }
 };
 
-// "+ Spiel" → "Mehrere Handys": immer eine neue Suche. Eine noch offene alte Lobby wird verlassen
+// "+ Spiel" → "Mit anderen spielen": immer eine neue Suche. Eine noch offene alte Lobby wird verlassen
 // (sie wird dort extra mit "Fortsetzen" angeboten), ein laufendes Spiel bleibt im Knecht.
 const startFresh = route.query.anstossen === '1';
 const enterFromRoute = async () => {
@@ -346,7 +346,7 @@ const startGame = async () => {
             const progress = { startTeamIndex: null, startedAt: null, actions: [] };
             const { game, binding } = await createLiveGame(match, progress, { name: profileName.value, team: myTeam.value, player });
             clearStoredGame();
-            storeGame({ match: game.match, startTeamIndex: null, actions: [], refereeUsed: false, savedAt: Date.now(), live: binding, lobby: current.code });
+            storeGame({ match: game.match, startTeamIndex: null, actions: [], refereeUsed: false, mode: 'player', savedAt: Date.now(), live: binding, lobby: current.code });
             await commit(() => ({ live: { id: game.id, code: binding.code } }));
         } catch {
             // Zurueck in die Lobby, alle muessen nochmal bestaetigen (sonst versucht es sofort wieder)

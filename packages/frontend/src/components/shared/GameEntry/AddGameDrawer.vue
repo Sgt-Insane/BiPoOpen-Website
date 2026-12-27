@@ -74,10 +74,10 @@
             <LeagueTeamSelect :modelValue="player.name" :teams="leagueTeams" :excludedNames="excludedNames" @update:modelValue="setName"/>
         </template>
 
-        <template #track>
+        <template #footer>
             <!-- Handys verbinden oder per PIN beitreten: die Teams waehlt man dort in der Lobby -->
-            <button type="button" class="ge-track-button" @click="goConnect">
-                <span aria-hidden="true">📱</span> Mehrere Handys
+            <button type="button" class="ge-footer-button" @click="goConnect">
+                <span aria-hidden="true">🍻</span> Mit anderen spielen
             </button>
         </template>
     </GameEntryDrawer>
