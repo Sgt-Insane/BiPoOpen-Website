@@ -25,6 +25,10 @@ const WINNER_ONLY_TOURNAMENTS = ['Weck BiPo Open 2020'];
 // Turnierspiele hatten keinen Ort. Das BiPo Open findet immer im Stammhaus statt
 const BIPO_OPEN = /^Weck BiPo Open \d{4}$/;
 const BIPO_OPEN_PLACE = 'Stammhaus';
+// Die Hausnummer fehlt in OpenStreetMap, der Punkt liegt mitten auf der Strasse
+const TOURNAMENT_PLACES: Record<string, LegacyLocation> = {
+    'Kirmes 2023': { name: 'Burgweg 30', address: '33378 Rheda-Wiedenbrück', lat: 51.82676, lng: 8.32328 },
+};
 export const SKIPPED_TOURNAMENTS = ['Weck BiPo Open 2026 Test'];
 
 // Alte Liga-Spiele ohne Angabe gehoeren zur ersten Saison
@@ -198,7 +202,7 @@ export const transform = (data: LegacyData): Rows => {
             slug: toSlug(tournament.name),
             date: date ? new Date(date) : null,
             isRanked: !!date,
-            locationId: BIPO_OPEN.test(tournament.name) ? stableId('location', BIPO_OPEN_PLACE) : null,
+            locationId: BIPO_OPEN.test(tournament.name) ? stableId('location', BIPO_OPEN_PLACE) : getLocation(TOURNAMENT_PLACES[tournament.name]),
             settings: tournamentSettingsSchema.parse({
                 groupCount: Number(tournament.settings.fixedGroupAmmount),
                 advancingTeamsPerGroup: Number(tournament.settings.advancingTeamsPerGroup),
