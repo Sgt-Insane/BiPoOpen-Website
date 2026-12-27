@@ -48,6 +48,9 @@
             </div>
         </div>
 
+        <!-- Pro-Modus: auf das gesperrte Feld getippt -->
+        <div v-if="warning && isTarget && game.needsPlayer.value" :key="game.playerAsked.value" class="kn-player-warning" role="alert"><i class="pi pi-stopwatch"></i> Erst Spieler antippen!</div>
+
         <!-- Vor und neben den Bechern: Nullwurf -->
         <div v-if="!readonly" class="kn-front">
             <span v-if="isTarget && !game.pick.value" class="kn-zone-label kn-zone-label-miss">
@@ -180,6 +183,17 @@ const contains = (rect: DOMRect | undefined, { x, y }: Point) => !!rect && x >= 
 const getAirballRect = () => root.value?.querySelector('.kn-zone-airball')?.getBoundingClientRect();
 const markBall = (kind: 'hit' | 'miss' | 'airball', point: Point, radius: number) => props.game.markBall(kind, point.x, point.y, radius * 2 * BALL_TO_CUP);
 
+// Hinweis nach einem Tipp auf das gesperrte Feld (Pro-Modus)
+const WARNING_MS = 1600;
+const warning = ref(false);
+let warningTimer: ReturnType<typeof setTimeout> | null = null;
+watch(() => props.game.playerAsked.value, () => {
+    if (warningTimer) clearTimeout(warningTimer);
+    warning.value = true;
+    warningTimer = setTimeout(() => { warning.value = false; }, WARNING_MS);
+});
+onBeforeUnmount(() => { if (warningTimer) clearTimeout(warningTimer); });
+
 // ─── Tippen = fertig ───
 // time: Finger beruehrt das Feld = Zeitpunkt des Wurfs
 const enterCup = (cup: number, field: RackGeometry, time?: number) => {
@@ -284,7 +298,7 @@ const onPointerDown = (event: PointerEvent) => {
     if (!props.isTarget || props.readonly || event.button !== 0) return;
     if ((event.target as HTMLElement | null)?.closest('.KnechtControls, .kn-pick')) return;
     // Pro-Modus: erst den Werfer antippen (die Karten leuchten)
-    if (props.game.needsPlayer.value) { cancelPress(); vibrate('table'); return; }
+    if (props.game.needsPlayer.value) { cancelPress(); props.game.askForPlayer(); vibrate('edge'); return; }
     // Zweiter Finger, waehrend der erste liegt: zaehlt nicht
     if (press && !event.isPrimary) return;
     cancelPress();
@@ -322,6 +336,7 @@ const onPointerCancel = (event: PointerEvent) => { if (event.pointerId === press
 // Klick ohne Finger oder Maus (Tastatur, Bedienungshilfen): keine Stelle, nur das Ziel
 const onClick = (target: number | 'airball' | null) => {
     if (!props.isTarget || props.readonly) return;
+    if (props.game.needsPlayer.value) return props.game.askForPlayer();
     const field = getGeometry();
     if (!field) return;
     if (props.game.pick.value) { if (typeof target === 'number') enterCup(target, field); }
@@ -428,6 +443,31 @@ onBeforeUnmount(() => {
 .kn-rack--locked .kn-cup{ cursor: default; transform: none; }
 .kn-rack--locked .kn-zone-label-miss .pi{ color: #F5A524; font-size: 17px; }
 .kn-rack--locked .kn-zone-label-miss{ color: var(--bp-text-strong); }
+
+.kn-player-warning{
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 18px;
+    border-radius: 999px;
+    background: #F5A524;
+    color: #1F2328;
+    font-size: 17px;
+    font-weight: 800;
+    white-space: nowrap;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .35);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    animation: kn-player-warning .35s ease-out;
+}
+@keyframes kn-player-warning{
+    0%{ transform: translate(-50%, -50%) scale(.8); opacity: 0; }
+    60%{ transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+}
 
 /* ─── Zonen ─── */
 .kn-zone{

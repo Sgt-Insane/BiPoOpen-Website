@@ -291,9 +291,21 @@ describe('Zugzeit', () => {
         game.throwMiss('miss');
         game.undo();
         expect(game.actions.value).toHaveLength(0);
+        expect(game.heldBalls.value).toMatchObject([{ player: 0, since: 1_000_000 }]);
         wait(1000);
         game.throwMiss('miss');
         expect(game.heldBalls.value).toMatchObject([{ player: 0, since: 1_003_000 }]);
+    });
+
+    it('allein im Team: alles zurueckgenommen, dann laeuft auch keine Uhr mehr', () => {
+        const game = createGame(team('Alice'), team('Bob'));
+        game.takeBall(0);
+        wait(2000);
+        game.throwMiss('miss');
+        game.undo();
+        game.undo();
+        expect(game.heldBalls.value).toHaveLength(0);
+        expect(game.canUndo.value).toBe(false);
     });
 
     it('mehrere Handys: Wurf eines anderen Handys zaehlt ab der Ankunft und nur geschaetzt', () => {

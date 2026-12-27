@@ -154,8 +154,13 @@ describe('KnechtRack: Tippen und Halten', () => {
         tap(60, 30);
         expect(game.pendingBall.value).toBeNull();
         expect(game.actions.value).toHaveLength(0);
+        // Jeder Tipp weist genau einmal darauf hin
+        expect(game.playerAsked.value).toBe(3);
+        await nextTick();
+        expect(document.querySelector('.kn-player-warning')?.textContent).toContain('Erst Spieler antippen!');
         game.takeBall(0);
         await nextTick();
+        expect(document.querySelector('.kn-player-warning')).toBeNull();
         expect(rack.classList.contains('kn-rack--locked')).toBe(false);
         tap(centerOf(4).x, centerOf(4).y);
         expect(game.actions.value).toMatchObject([{ outcome: 'hit', cup: 4 }]);

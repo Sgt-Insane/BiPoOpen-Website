@@ -22,8 +22,8 @@ const KEEP_PAUSES = 20;
 
 // round: Anzahl Wuerfe vor dieser Runde (die Uhr gilt nur fuer diese Runde). caught: Zeit des Fangs (Trickshot-Ball).
 // thrown: Zeit des Wurfs, mit dem der Ball weg war. after: Anzahl Eintraege beim Antippen (fuer Rueckgaengig, fehlt beim
-// zweiten Ball, der von selbst weiterlaeuft)
-export type HeldBall = { team: number; player: number; since: number; round: number; caught?: number; thrown?: number; after?: number };
+// zweiten Ball, der von selbst weiterlaeuft). follows: Zeit des Wurfs, nach dem er weiterlaeuft (weg mit diesem Wurf)
+export type HeldBall = { team: number; player: number; since: number; round: number; caught?: number; thrown?: number; after?: number; follows?: number };
 
 export type TurnClock = {
     balls: HeldBall[];
@@ -71,6 +71,7 @@ export const getHeldBalls = (clock: TurnClock, state: KnechtState, actions: Knec
     return clock.balls.filter(ball => ball.team === state.activeTeamIndex && ball.round === round
         && ball.caught === getCatch(actions, ball.player)
         && (ball.thrown === undefined || !times.has(ball.thrown))
+        && (ball.follows === undefined || times.has(ball.follows))
         && canHoldBall(state, ball.player));
 };
 
@@ -102,7 +103,7 @@ export const continueAlone = (clock: TurnClock, before: KnechtState, actions: Kn
     return { ...taken, balls: taken.balls.map(ball => {
         if (ball.thrown !== undefined || ball.team !== next.activeTeamIndex) return ball;
         const { after: _after, ...rest } = ball;
-        return rest;
+        return { ...rest, follows: action.time };
     }) };
 };
 

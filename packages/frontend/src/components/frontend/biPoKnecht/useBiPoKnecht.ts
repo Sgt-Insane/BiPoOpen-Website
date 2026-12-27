@@ -610,6 +610,9 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
     // Der Trickshot gehoert dem, der den Ball zurueck hat: der ist schon angetippt.
     const playerRequired = ref(false);
     const setPlayerRequired = (value: boolean) => { playerRequired.value = value; };
+    // Trotzdem auf das Feld getippt: zaehlt hoch, Feld und Spielerkarten weisen darauf hin
+    const playerAsked = ref(0);
+    const askForPlayer = () => { playerAsked.value++; };
     const needsPlayer = computed(() => playerRequired.value && state.value.status === 'playing' && !pick.value && !pendingBall.value
         && !trickshotPending.value && canTakeBall(selectedPlayer.value) && !heldBalls.value.some(ball => ball.player === selectedPlayer.value));
 
@@ -715,6 +718,8 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
         setInputFilter,
         setPlayerRequired,
         needsPlayer,
+        playerAsked,
+        askForPlayer,
         banner,
         celebration,
         celebrationGuard,

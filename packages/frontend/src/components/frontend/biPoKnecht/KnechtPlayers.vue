@@ -1,5 +1,6 @@
 <template>
     <div
+        ref="root"
         class="KnechtPlayers"
         :class="{ 'kn-players--active': isActive, 'kn-players--rotated': rotated, 'kn-players--compact': compact }"
         :style="{ '--kn-team-color': getTeamColor(game.match, teamIndex) }"
@@ -159,6 +160,16 @@ const hotPlayers = computed(() => team.value.players
 // Zuschauer: solange beide werfen koennten, ist noch nicht bekannt, wer wirft
 const isThrower = (playerIndex: number) => isActive.value && props.game.selectedPlayer.value === playerIndex
     && (!props.readonly || props.game.allowedThrowers.value.length === 1);
+
+// Pro-Modus: auf das gesperrte Feld getippt, die waehlbaren Karten blinken zweimal kraeftig auf
+const root = ref<HTMLElement | null>(null);
+watch(() => props.game.playerAsked.value, () => {
+    root.value?.querySelectorAll<HTMLElement>('.kn-player--needed').forEach(card => card.animate?.([
+        { transform: 'scale(1)', background: '#F5A524', boxShadow: '0 0 0 4px #F5A524' },
+        { transform: 'scale(1.05)', boxShadow: '0 0 0 12px rgba(245, 165, 36, .55)' },
+        { transform: 'scale(1)', boxShadow: '0 0 0 2px #F5A524' },
+    ], { duration: 380, iterations: 2, easing: 'ease-out' }));
+}, { flush: 'post' });
 
 const getPlayerClass = (playerIndex: number) => {
     const allowed = props.game.allowedThrowers.value.includes(playerIndex);
