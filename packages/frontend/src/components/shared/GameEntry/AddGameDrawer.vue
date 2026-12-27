@@ -2,6 +2,7 @@
     <!-- Ein Formular fuer beides: Namen waehlen, dann Ergebnis eintragen oder mit dem BiPo Knecht tracken -->
     <GameEntryDrawer
         v-model:visible="addGameVisible"
+        title="Neues Spiel"
         :subtitle="subtitle"
         :initialSides="initialSides"
         :location="isFeatureOn('karte') ? 'detect' : undefined"
@@ -73,15 +74,10 @@
             <LeagueTeamSelect :modelValue="player.name" :teams="leagueTeams" :excludedNames="excludedNames" @update:modelValue="setName"/>
         </template>
 
-        <template #afterLaunch>
-            <!-- Mehrere Handys: die Teams waehlt man dort in der Lobby -->
-            <button v-if="isFeatureOn('anstossen')" type="button" class="ag-phones" @click="goConnect">
-                <span class="ag-phones-icon">📱</span>
-                <span class="ag-knecht-text">
-                    <span class="ag-phones-title">Mit mehreren Handys tracken<DevBadge feature="anstossen" /></span>
-                    <span class="ag-phones-subtitle">Handys verbinden oder per PIN beitreten</span>
-                </span>
-                <i class="pi pi-angle-right"></i>
+        <template #track>
+            <!-- Handys verbinden oder per PIN beitreten: die Teams waehlt man dort in der Lobby -->
+            <button type="button" class="ge-track-button" @click="goConnect">
+                <span aria-hidden="true">📱</span> Mehrere Handys
             </button>
         </template>
     </GameEntryDrawer>
@@ -340,29 +336,6 @@ const showNewAwards = async (badgesBefore: Map<string, PlayerBadge[]>, names: st
     font: inherit;
     text-align: left;
     cursor: pointer;
-}
-.ag-phones{
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 14px;
-    border: 1px solid var(--bp-border);
-    border-radius: 16px;
-    background: var(--bp-surface);
-    color: var(--bp-text-strong);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-}
-.ag-phones-icon{ font-size: 22px; }
-.ag-phones-title{
-    font-size: 15px;
-    font-weight: 700;
-}
-.ag-phones .pi{ color: var(--bp-text-faint); }
-.ag-phones-subtitle{
-    font-size: 12px;
-    color: var(--bp-text-muted);
 }
 .ag-knecht-icon{
     font-size: 20px;

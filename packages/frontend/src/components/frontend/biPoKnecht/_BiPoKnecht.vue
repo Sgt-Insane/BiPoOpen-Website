@@ -45,7 +45,7 @@
 </template>
 
 <script setup lang="ts">
-// Nur Spielflaeche: gestartet wird ueber "Spiel eintragen" ("Mit dem BiPo Knecht tracken") oder ueber die
+// Nur Spielflaeche: gestartet wird ueber "Spiel eintragen" ("Live tracken") oder ueber die
 // Anstoss-Lobby (/Mitspielen). Ein laufendes Spiel wird beim Oeffnen fortgesetzt. Ohne Spiel geht es zur Startseite.
 // Mehrere Handys: jedes traegt fuer einen Spieler oder ein Tischende ein (liveDevices.ts), beitreten mit Code.
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';

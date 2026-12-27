@@ -70,7 +70,7 @@
 <script setup lang="ts">
 import DevBadge from '@/components/shared/DevBadge.vue';
 // Anstoss-Lobby: Handys aneinanderstossen (oder Code), Teams waehlen, Spieler ohne Handy dazunehmen, Spielart waehlen
-// (offen, Liga, Cup). Sind alle bereit, legt ein Handy das Live-Spiel an (wie "+ Spiel" → "Mit dem BiPo Knecht tracken"); jedes
+// (offen, Liga, Cup). Sind alle bereit, legt ein Handy das Live-Spiel an (wie "+ Spiel" → "Live tracken"); jedes
 // Handy der Lobby tritt dort als sein Spieler bei. Wer spaeter kommt, tritt mit dem Code bei (Lobby- oder Knecht-Code).
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -198,7 +198,7 @@ const share = async () => {
     } catch { /* abgebrochen */ }
 };
 
-// "+ Spiel" → "Mit mehreren Handys tracken": immer eine neue Suche. Eine noch offene alte Lobby wird verlassen
+// "+ Spiel" → "Mehrere Handys": immer eine neue Suche. Eine noch offene alte Lobby wird verlassen
 // (sie wird dort extra mit "Fortsetzen" angeboten), ein laufendes Spiel bleibt im Knecht.
 const startFresh = route.query.anstossen === '1';
 const enterFromRoute = async () => {

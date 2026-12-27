@@ -116,24 +116,23 @@
             </div>
             <EloExplainedSheet v-if="eloPreview" v-model:visible="eloExplainedVisible"/>
 
-            <!-- Spiel live mit dem BiPo Knecht tracken statt das Ergebnis einzutragen -->
-            <button v-if="launch" type="button" class="ge-launch" :disabled="!canLaunch" @click="onLaunch()">
-                <span class="ge-launch-icon">🎯</span>
-                <span class="ge-launch-text">
-                    <span class="ge-launch-title">Mit dem BiPo Knecht tracken</span>
-                    <span class="ge-launch-subtitle">{{ canLaunch ? 'Jeden Wurf live zählen, Ergebnis wird automatisch eingetragen' : missingLabel }}</span>
-                </span>
-                <i class="pi pi-angle-right"></i>
-            </button>
-            <slot name="afterLaunch"></slot>
+            <!-- Bleibt beim Scrollen stehen: Tracken und Ergebnis speichern sind immer beide zu sehen -->
             <div class="ge-footer">
-                <button v-if="remove" type="button" class="ge-button ge-button-delete" :disabled="loading" aria-label="Spiel löschen" @click="onDelete()">
-                    <i class="pi pi-trash"></i>
-                </button>
-                <button type="button" class="ge-button ge-button-save" :disabled="!canSave || loading" @click="onSave()">
-                    <i v-if="loading" class="pi pi-spin pi-spinner"></i>
-                    <span v-else>{{ saveLabel }}</span>
-                </button>
+                <div v-if="launch" class="ge-track">
+                    <button type="button" class="ge-track-button" :class="{ 'ge-track-button--ready': canLaunch && !hasAnyScore }" :disabled="loading" @click="onLaunch()">
+                        <span aria-hidden="true">🎯</span> Live tracken
+                    </button>
+                    <slot name="track"></slot>
+                </div>
+                <div class="ge-footer-row">
+                    <button v-if="remove" type="button" class="ge-button ge-button-delete" :disabled="loading" aria-label="Spiel löschen" @click="onDelete()">
+                        <i class="pi pi-trash"></i>
+                    </button>
+                    <button type="button" class="ge-button ge-button-save" :disabled="!canSave || loading" @click="onSave()">
+                        <i v-if="loading" class="pi pi-spin pi-spinner"></i>
+                        <span v-else>{{ saveLabel }}</span>
+                    </button>
+                </div>
             </div>
         </div>
     </BottomSheet>
@@ -145,7 +144,7 @@
  * Standard: Spielersuche pro Platz. Abweichende Auswahl kommt von aussen:
  * - #player: ersetzt die Spielersuche (z.B. Liga-Team-Dropdown)
  * - #top: Inhalt ueber den Seiten (z.B. Pokal-Paarung), setzt die Seiten per setTeams
- * - #afterLaunch: Inhalt unter dem Knecht-Knopf (z.B. mehrere Handys verbinden)
+ * - #track: weiterer Knopf neben "Live tracken" (z.B. mehrere Handys verbinden), Klasse ge-track-button
  * - lockedNames: Namen stehen fest (Turnier, Pokal), nur Treffer werden gewaehlt
  * - launch: Spiel stattdessen live im BiPo Knecht zaehlen
  * - location: Feld fuer den Ort des Spiels, 'detect' ermittelt beim Oeffnen den Standort
@@ -395,6 +394,8 @@ const onDelete = () => {
 }
 
 // ─── BiPo Knecht ───
+// Namen stehen, noch keine Treffer: dann ist Tracken der naheliegende Schritt und wird hervorgehoben
+const hasAnyScore = computed(() => sides.value.some(side => side.players.some(player => player.score !== null)));
 const canLaunch = computed(() => hasAllNames.value && !hasDuplicateNames.value);
 
 // Was fehlt noch fuer den Knecht? z.B. "Noch 1 Spieler für Team 2"
@@ -406,7 +407,12 @@ const missingLabel = computed(() => {
 });
 
 const onLaunch = async () => {
-    if (!canLaunch.value || !props.launch || loading.value) return;
+    if (!props.launch || loading.value) return;
+    // Knopf ist immer da: fehlt noch etwas, sagen was
+    if (!canLaunch.value) {
+        toast.add({ severity: 'info', summary: missingLabel.value, life: 3000 });
+        return;
+    }
     const result: GameEntrySide[] = JSON.parse(JSON.stringify(filledSides.value));
     loading.value = true;
     const place = await takeLocation().finally(() => { loading.value = false; });
@@ -676,59 +682,52 @@ const onLaunch = async () => {
 .ge-elo-up{ color: var(--bp-success); }
 .ge-elo-down{ color: var(--bp-danger); }
 
-/* ─── BiPo Knecht ─── */
-.ge-launch{
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 14px;
-    border: 1px solid var(--bp-border);
-    border-radius: 16px;
-    background: var(--bp-surface);
-    color: var(--bp-text-strong);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-    transition: background .2s ease, opacity .2s ease;
-}
-.ge-launch:hover:not(:disabled){
-    background: var(--bp-fill-soft);
-}
-.ge-launch:disabled{
-    opacity: .55;
-    cursor: default;
-}
-.ge-launch-icon{
-    font-size: 22px;
-}
-.ge-launch-text{
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-width: 0;
-}
-.ge-launch-title{
-    font-size: 15px;
-    font-weight: 700;
-}
-.ge-launch-subtitle{
-    font-size: 12px;
-    color: var(--bp-text-muted);
-}
-.ge-launch .pi{
-    color: var(--bp-text-faint);
-}
-
 /* ─── Footer ─── */
 .ge-footer{
     position: sticky;
     bottom: 0;
     z-index: 1;
     display: flex;
+    flex-direction: column;
     gap: 8px;
     margin-top: auto;
     padding-top: 12px;
     background: var(--bp-surface);
+}
+.ge-footer-row,
+.ge-track{
+    display: flex;
+    gap: 8px;
+}
+/* :slotted: der zweite Knopf kommt von aussen (#track) */
+.ge-track-button,
+:slotted(.ge-track-button){
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    height: 46px;
+    padding: 0 8px;
+    border: 1.5px solid var(--bp-border-strong);
+    border-radius: 14px;
+    background: var(--bp-surface);
+    color: var(--bp-text-strong);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.ge-track-button--ready{
+    border-color: var(--main-color);
+    background: var(--bp-primary-faint);
+}
+.ge-track-button:focus-visible,
+:slotted(.ge-track-button:focus-visible){
+    outline: 2px solid var(--bp-text-strong);
+    outline-offset: 2px;
 }
 .ge-button{
     display: flex;
