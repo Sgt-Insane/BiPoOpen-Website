@@ -39,7 +39,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { AFTER_HOLD_MS, contactPoint, type BallContact } from './knechtBallPath';
 import type { RackGeometry } from './knechtEdges';
 
@@ -52,9 +52,10 @@ const props = defineProps<{
     flipped?: boolean;              // Werfer sitzt am oberen Rand des Bildschirms
 }>();
 
-const LOUPE_SIZE = 180;
+// Fast zwei Drittel der Breite, auf niedrigen Bildschirmen kleiner (sie muss ueber oder unter den Finger passen)
+const LOUPE_SIZE = Math.round(Math.min(window.innerWidth * .64, window.innerHeight * .36, 300));
 const LOUPE_GAP = 40;
-const ZOOM = 2.4;
+const ZOOM = 3;
 
 const balls = computed(() => props.path.map(contact => contactPoint(contact, props.geometry)));
 const last = computed(() => balls.value[balls.value.length - 1]);
@@ -82,11 +83,19 @@ const activeCup = computed(() => {
 const cups = computed(() => props.geometry.standing.map(index => ({ index, ...props.geometry.centers[index] })));
 const span = LOUPE_SIZE / ZOOM / 2;
 const viewBox = computed(() => `${last.value.x - span} ${last.value.y - span} ${span * 2} ${span * 2}`);
+// Seite der Lupe: vom Werfer aus hinter dem Finger. Beim Ziehen bleibt sie dort, solange sie passt (sonst springt sie hin und her)
+const side = ref<'above' | 'below'>('above');
+const fits = (value: 'above' | 'below', y: number) => value === 'above' ? y - LOUPE_SIZE - LOUPE_GAP >= 8 : y + LOUPE_GAP + LOUPE_SIZE <= window.innerHeight - 8;
+watch(() => [props.holding, last.value?.y] as const, ([holding, y], before) => {
+    if (!holding || y === undefined) return;
+    if (!before?.[0]) side.value = props.flipped ? 'below' : 'above';
+    const other = side.value === 'above' ? 'below' : 'above';
+    if (!fits(side.value, y) && fits(other, y)) side.value = other;
+}, { immediate: true, flush: 'sync' });
 const loupeStyle = computed(() => {
     const { x, y } = last.value;
-    const above = y - LOUPE_SIZE - LOUPE_GAP;
-    const below = y + LOUPE_GAP;
-    const top = props.flipped ? (below + LOUPE_SIZE > window.innerHeight - 8 ? above : below) : (above < 8 ? below : above);
+    const wanted = side.value === 'above' ? y - LOUPE_SIZE - LOUPE_GAP : y + LOUPE_GAP;
+    const top = Math.min(Math.max(wanted, 8), window.innerHeight - LOUPE_SIZE - 8);
     return {
         left: `${Math.min(Math.max(x - LOUPE_SIZE / 2, 8), window.innerWidth - LOUPE_SIZE - 8)}px`,
         top: `${top}px`,
@@ -184,13 +193,13 @@ const loupeStyle = computed(() => {
 .kbp-loupe-label{
     position: absolute;
     left: 50%;
-    bottom: 8px;
+    bottom: 14px;
     transform: translateX(-50%) rotate(var(--kbp-turn));
     padding: 2px 8px;
     border-radius: 10px;
     background: rgba(31, 35, 40, .85);
     color: white;
-    font-size: 13px;
+    font-size: 16px;
     font-weight: 700;
     white-space: nowrap;
 }
