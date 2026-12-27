@@ -1,10 +1,9 @@
-import { createServer, type AddressInfo } from 'node:net';
 import type { Game, GameCreate, GameQuery } from '@bipo/shared';
-import { createAdmin, type Db } from '@bipo/shared-db';
-import { createTestDb, type LegacyData, type LegacyGame } from '@bipo/shared-db/testing';
+import type { LegacyData, LegacyGame } from '@bipo/shared-db/testing';
 import { treaty } from '@elysiajs/eden';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createApp, type App } from '../src/app';
+import type { App } from '../src/app';
+import { startApi, type Api } from './server';
 
 const leagueGame = (id: string, team1: string, team2: string, extra: Partial<LegacyGame>): LegacyGame => ({
     _id: id, time: 1_700_000_000_000, season: '2026-27', league: 1,
@@ -41,46 +40,19 @@ const openGame = (extra: Partial<GameCreate> = {}): GameCreate => ({
     ...extra,
 });
 
-let testDb: Awaited<ReturnType<typeof createTestDb>>;
-let db: Db;
-let app: App;
-let stopServer: (() => unknown) | undefined;
+let api: Api;
+let db: Api['db'];
 let baseUrl: string;
 let sessionCookie: string;
-let guest: ReturnType<typeof treaty<App>>['api'];
-let admin: typeof guest;
-
-const logIn = (password: string, address = '1.1.1.1', headers = {}) => fetch(`${baseUrl}/api/auth/login`, {
-    method: 'POST', headers: { 'content-type': 'application/json', 'x-real-ip': address, ...headers }, body: JSON.stringify({ name: 'Chef', password }),
-});
+let guest: Api['guest'];
+let admin: Api['admin'];
+let logIn: Api['logIn'];
 
 beforeAll(async () => {
-    testDb = await createTestDb(data);
-    db = testDb.db;
-    await createAdmin(db, 'Chef', 'geheim');
-    app = createApp(db);
-    // Der Adapter verraet nicht, welchen Port er bei "0" bekommt: vorher einen freien suchen
-    const port = await new Promise<number>((resolve) => {
-        const probe = createServer().listen(0, '127.0.0.1', () => {
-            const { port } = probe.address() as AddressInfo;
-            probe.close(() => resolve(port));
-        });
-    });
-    await new Promise<void>((resolve) => {
-        app.listen({ port, hostname: '127.0.0.1' }, (server) => {
-            stopServer = () => server.stop();
-            resolve();
-        });
-    });
-    baseUrl = `http://127.0.0.1:${port}`;
-    guest = treaty<App>(baseUrl).api;
-    sessionCookie = (await logIn('geheim')).headers.get('set-cookie')!.split(';')[0]!;
-    admin = treaty<App>(baseUrl, { headers: { cookie: sessionCookie } }).api;
+    api = await startApi(data);
+    ({ db, baseUrl, sessionCookie, guest, admin, logIn } = api);
 });
-afterAll(async () => {
-    await stopServer?.();
-    await testDb?.close();
-});
+afterAll(() => api?.stop());
 
 const create = async (game: GameCreate, api = guest) => {
     const { data: created, error } = await api.games.post(game);
@@ -90,10 +62,10 @@ const create = async (game: GameCreate, api = guest) => {
 
 describe('Anmeldung', () => {
     it('unterscheidet Gast und Admin', async () => {
-        expect((await guest.auth.me.get()).data).toEqual({ user: null, permissions: ['game.create'] });
+        expect((await guest.auth.me.get()).data).toEqual({ user: null, permissions: ['game.create', 'shot.write', 'player.image'] });
         const { data: me } = await admin.auth.me.get();
         expect(me?.user?.name).toBe('Chef');
-        expect(me?.permissions).toContain('tournament.manage');
+        expect(me?.permissions).toContain('competition.manage');
     });
 
     it('setzt ein sicheres Cookie und speichert nur den Hash', async () => {
@@ -310,7 +282,7 @@ describe('Wettbewerbe', () => {
     it('nimmt Ligaspiele nur von Teams der Liga an', async () => {
         const { data: league } = await guest.competitions({ slug: 'league-2026-27-1' }).get();
         const stageId = league!.stages[0]!.id;
-        const [team1, team2] = league!.teams;
+        const [team1, team2] = league!.teams.filter(team => !team.withdrawn);
         const side = (teamId: string, score: number, name = '') => ({ teamId, score, players: [{ name, score }] });
         const game = await create(openGame({ stageId, sides: [side(team1!.id, 10), side(team2!.id, 9)] }));
         expect(game.sides[0].players[0]!.player!.name).toBe(team1!.players[0]!.name);

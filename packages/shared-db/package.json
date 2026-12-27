@@ -16,6 +16,7 @@
         "@bipo/shared": "workspace:*",
         "@prisma/adapter-pg": "7.10.1",
         "@prisma/client": "7.10.1",
+        "image-size": "^2.0.2",
         "pg": "^8.23.1"
     },
     "devDependencies": {

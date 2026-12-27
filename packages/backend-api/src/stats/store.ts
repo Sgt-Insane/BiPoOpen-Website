@@ -1,5 +1,5 @@
 import { computeElo, getTournamentStart, tournamentSettingsSchema, type EloEntry, type Pair, type Player, type StatGame } from '@bipo/shared';
-import type { Db } from '@bipo/shared-db';
+import type { Db, Prisma } from '@bipo/shared-db';
 import { listCompetitionDetails } from '../competitions/service';
 import { listPlayers } from '../players/service';
 
@@ -10,9 +10,9 @@ const MAX_AGE_MS = 5 * 60 * 1000;
 
 const KIND_ORDER: StatGame['kind'][] = ['open', 'league', 'cup', 'tournament'];
 
-const loadGames = async (db: Db): Promise<StatGame[]> => {
+export const loadGames = async (db: Prisma.TransactionClient, where: Prisma.GameWhereInput = {}): Promise<StatGame[]> => {
     const rows = await db.game.findMany({
-        where: { deletedAt: null },
+        where: { ...where, deletedAt: null },
         select: {
             id: true, stageId: true, matchupId: true, playedAt: true, endedAt: true,
             stage: { select: { position: true, competition: { select: { id: true, type: true, date: true, isRanked: true, settings: true } } } },

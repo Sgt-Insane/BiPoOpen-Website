@@ -1,5 +1,5 @@
 import {
-    cupSettingsSchema, DEFAULT_PLACE_RADIUS, FINAL_STAGE_NAME, findPlace, gameEventSchema, getPlayerKey, getPlayerName, leagueSettingsSchema, normalize,
+    cupSettingsSchema, DEFAULT_PLACE_RADIUS, FINAL_FOUR_BEST_OF, FINAL_STAGE_NAME, findPlace, gameEventSchema, getKoRoundName, getKoRounds, getPlayerKey, getPlayerName, leagueSettingsSchema, normalize,
     THIRD_PLACE_STAGE_NAME, toSlug, tournamentSettingsSchema, type GameEvent,
 } from '@bipo/shared';
 import type { Prisma, StageType } from '../generated/client';
@@ -21,13 +21,11 @@ const RANKED_TOURNAMENT_DATES: Record<string, string> = {
 };
 // Nur der Sieger ist erfasst, alle Spiele stehen als 10:0 drin
 const WINNER_ONLY_TOURNAMENTS = ['Weck BiPo Open 2020'];
-const SKIPPED_TOURNAMENTS = ['Weck BiPo Open 2026 Test'];
+export const SKIPPED_TOURNAMENTS = ['Weck BiPo Open 2026 Test'];
 
 // Alte Liga-Spiele ohne Angabe gehoeren zur ersten Saison
 const LEGACY_SEASON = '2025-26';
 const LEGACY_LEAGUE = 1;
-
-const KO_ROUND_NAMES: Record<number, string> = { 8: 'Achtelfinale', 4: 'Viertelfinale', 2: 'Halbfinale' };
 
 export type Rows = {
     players: Prisma.PlayerCreateManyInput[];
@@ -45,6 +43,8 @@ export type Rows = {
     gameEvents: Prisma.GameEventCreateManyInput[];
     shots: Prisma.ShotCreateManyInput[];
 };
+
+export const getTeamId = (name: string, players: string[]) => stableId('team', normalize(name), ...players.map(getPlayerKey).sort());
 
 export const getSideScore = (side: LegacySide) => side.players.reduce((sum, player) => sum + player.score, 0);
 
@@ -113,7 +113,7 @@ export const transform = (data: LegacyData): Rows => {
     // ─── Teams ───
     const teamIds = new Set<string>();
     const getTeam = (name: string, players: string[], shortName?: string) => {
-        const id = stableId('team', normalize(name), ...players.map(getPlayerKey).sort());
+        const id = getTeamId(name, players);
         if (!teamIds.has(id)) {
             teamIds.add(id);
             rows.teams.push({ id, name: name.trim(), shortName });
@@ -228,7 +228,7 @@ export const transform = (data: LegacyData): Rows => {
         });
         tournament.koPhase.matches.forEach((round, index) => {
             if (index < tournament.koPhase.matches.length - 1) {
-                const stageId = addStage(competitionId, 'ko', KO_ROUND_NAMES[round.length] ?? `Runde der letzten ${round.length * 2}`, position++);
+                const stageId = addStage(competitionId, 'ko', getKoRoundName(round.length), position++);
                 round.forEach((match, matchPosition) => addMatch(stageId, match, matchPosition));
                 return;
             }
@@ -292,7 +292,7 @@ export const transform = (data: LegacyData): Rows => {
                 seriesByTeams.set(key, [...(seriesByTeams.get(key) ?? []), game]);
             }
             const series = [...seriesByTeams.values()];
-            if (!series.length) continue;
+            if (!division.hasFinalFour) continue;
             if (series.length > 4) throw new Error(`Saison ${season.slug}: ${series.length} Paarungen im Final Four`);
 
             const addSeries = (stageId: string, position: number, seriesGames: LegacyGame[]) => {
@@ -309,14 +309,16 @@ export const transform = (data: LegacyData): Rows => {
                 return [...wins].find(([, count]) => count >= 2)?.[0];
             };
 
-            const semiFinals = series.slice(0, 2);
-            const semiFinalId = addStage(competitionId, 'final_four', 'Halbfinale', 1, 3);
-            semiFinals.forEach((seriesGames, index) => addSeries(semiFinalId, index, seriesGames));
-            const finalists = semiFinals.map(getWinner);
-            for (const seriesGames of series.slice(2)) {
-                const isFinal = getLeagueTeams(seriesGames[0]!, season.slug).every(team => finalists.includes(team.id));
-                addSeries(addStage(competitionId, 'final_four', isFinal ? FINAL_STAGE_NAME : THIRD_PLACE_STAGE_NAME, isFinal ? 3 : 2, 3), 0, seriesGames);
-            }
+            // Die Runden gibt es auch schon, bevor sie gespielt werden. Ihre Teams traegt die API nach der Hauptrunde ein
+            const [semiFinalId, thirdPlaceId, finalId] = getKoRounds(4).map((round, index) => addStage(competitionId, 'final_four', round.name, index + 1, FINAL_FOUR_BEST_OF));
+            const addSeriesOrEmpty = (stageId: string, position: number, seriesGames: LegacyGame[] | undefined) =>
+                (seriesGames ? addSeries(stageId, position, seriesGames) : void addMatchup(stageId, position, null, null));
+            const semiFinals = [series[0], series[1]];
+            semiFinals.forEach((seriesGames, index) => addSeriesOrEmpty(semiFinalId!, index, seriesGames));
+            const finalists = semiFinals.map(seriesGames => seriesGames && getWinner(seriesGames));
+            const isFinal = (seriesGames: LegacyGame[]) => getLeagueTeams(seriesGames[0]!, season.slug).every(team => finalists.includes(team.id));
+            addSeriesOrEmpty(thirdPlaceId!, 0, series.slice(2).find(seriesGames => !isFinal(seriesGames)));
+            addSeriesOrEmpty(finalId!, 0, series.slice(2).find(isFinal));
         }
     }
 

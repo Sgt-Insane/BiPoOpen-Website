@@ -48,7 +48,8 @@ services:
     command: node --enable-source-maps server.mjs
     environment:
       DATABASE_URL: postgresql://bipo:bipo@db:5432/bipo
-    volumes: ['./apps/api:/app:ro']
+      MEDIA_DIR: /media
+    volumes: ['./apps/api:/app:ro', 'media:/media']
     depends_on:
       db-setup:
         condition: service_completed_successfully
@@ -61,12 +62,14 @@ services:
     environment:
       DATABASE_URL: postgresql://bipo:bipo@db:5432/bipo
       SEED_FILE: /seed/live.json
+      MEDIA_DIR: /media
       # Zugang zum Admin, nur fuer den lokalen Stack
       ADMIN_NAME: admin
       ADMIN_PASSWORD: admin
     volumes:
       - ./apps/db:/app:ro
       - ./seed:/seed:ro
+      - media:/media
     depends_on:
       db:
         condition: service_healthy
@@ -92,3 +95,4 @@ services:
 
 volumes:
   db:
+  media:

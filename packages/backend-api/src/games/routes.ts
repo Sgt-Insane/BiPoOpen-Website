@@ -19,7 +19,7 @@ export const gameRoutes = (db: Db, stats: Stats) => new Elysia({ prefix: '/games
     }, { permission: null, query: gameQuerySchema, response: gameListSchema })
     .get('/:id', ({ params, viewer }) => getGame(db, stats, params.id, canSeeDeleted(viewer)), { permission: null, params, response: gameDetailSchema })
     .post('/', async ({ body, viewer }) => {
-        const { id } = await createGame(db, body, viewer);
+        const id = await createGame(db, body, viewer);
         stats.invalidate();
         return getGame(db, stats, id, canSeeDeleted(viewer));
     }, { permission: 'game.create', body: gameCreateSchema, response: gameDetailSchema })

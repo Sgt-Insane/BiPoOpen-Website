@@ -7,3 +7,6 @@ export const playerSchema = z.object({
     imageId: z.uuid().nullable(),
 });
 export type Player = z.infer<typeof playerSchema>;
+
+export const playerUpdateSchema = z.object({ name: z.string().trim().min(1).max(80) });
+export const playerMergeSchema = z.object({ intoPlayerId: z.uuid() });

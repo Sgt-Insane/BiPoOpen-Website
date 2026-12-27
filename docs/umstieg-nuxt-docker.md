@@ -1,6 +1,6 @@
 # Umstieg auf Nuxt, Elysia, PostgreSQL und Docker (#93)
 
-Grober Umsetzungsplan, Stand 27.12.2026. Schritt 1 und der Kern von Schritt 3 sind gebaut und laufen im lokalen Docker-Stack. Von Schritt 4 stehen Anmeldung, Spieler, Wettbewerbe (nur lesen), Spiele, Statistik, Tabellen und Elo.
+Grober Umsetzungsplan, Stand 27.12.2026. Schritt 1 und der Kern von Schritt 3 sind gebaut und laufen im lokalen Docker-Stack. Von Schritt 4 stehen Anmeldung, Spieler, Wettbewerbe samt Verwaltung, Spiele, Shots, Bilder, Statistik, Tabellen und Elo.
 
 ## 1. Zielbild
 
@@ -10,7 +10,6 @@ Browser ──HTTPS──> proxy (nginx)
                      ├── /Knecht/     → knecht   (Nuxt)
                      ├── /admin/      → admin    (Nuxt)
                      ├── /api/        → api      (Elysia, auch WebSocket)
-                     └── /media/      → Bilder aus dem Volume "media"
                                           api ──> db (PostgreSQL, Volume "db")
                                           backup ──> tägliche Sicherung von db und media
 ```
@@ -123,7 +122,7 @@ Das erste Admin-Konto entsteht beim Hochfahren aus `ADMIN_NAME` und `ADMIN_PASSW
 
 Der Admin-Login ist kein Sonderfall, sondern das erste Stück des späteren Kontosystems (#29):
 - Ein Admin ist ein normales Konto mit der Rolle `admin`. Neue Rollen brauchen keinen Umbau.
-- Rechte wie `game.create`, `game.edit`, `game.delete` oder `tournament.manage` stehen in `shared`, dazu welche Rolle welche Rechte hat. Die API prüft immer das Recht, nie die Rolle.
+- Rechte wie `game.create`, `game.edit`, `game.delete` oder `competition.manage` stehen in `shared`, dazu welche Rolle welche Rechte hat. Die API prüft immer das Recht, nie die Rolle.
 - „Nicht angemeldet“ ist auch eine Rolle (`guest`) und darf zuerst Spiele eintragen. Soll das später nur mit Konto gehen, ändert sich eine Zeile.
 - `games.created_by` merkt sich das Konto, falls vorhanden. So geht später „eigene Spiele bearbeiten“.
 - Die Anmeldung läuft über ein sicheres Cookie und gilt damit für Web, Knecht und Admin zugleich.
@@ -133,7 +132,9 @@ Umgesetzt in `packages/shared-db/src/import`. Der Import liest die öffentliche 
 - Namen, die sich nur in Groß-/Kleinschreibung oder Leerzeichen unterscheiden, werden zusammengelegt. Ähnliche Namen wie „Rene Manke“ und „René Manke“ nicht, außer sie stehen in der Korrekturliste in `names.ts` (bisher Luisa Wieneke und Nina Bienek).
 - Der **Prüfbericht** läuft nach jedem Import mit: Anzahl Spiele, Würfe und Shots, Spiele, Siege und Treffer je Spieler, Turniersieger. Stand 27.12.2026: 1.577 Spiele, 290 Spieler, keine Abweichung.
 - Turnier 2021 ist schon heute unvollständig: 8 Spiele mit Ergebnis, K.o.-Runde ohne Teams.
-- Noch offen: Profilbilder und Teamlogos (Schritt 4), Push-Anmeldungen (erst bei der Umstellung, braucht Zugang zu MongoDB), Elo, Ranglisten, Tabellen und Profile sind Wert für Wert mit der alten Seite verglichen, ohne Abweichung.
+- Profilbilder und Teamlogos kommen mit (93 Bilder). Ein Profilbild passt wegen anderer Schreibweise des Namens zu keinem Spieler.
+- Noch offen: Push-Anmeldungen (erst bei der Umstellung, braucht Zugang zu MongoDB), das Winter-Logo von Lokomotive Wiedenbrück (mit der Webseite).
+- Elo, Ranglisten, Tabellen und Profile sind Wert für Wert mit der alten Seite verglichen, ohne Abweichung.
 
 ## 5. Externe Dienste
 
@@ -150,7 +151,7 @@ Umgesetzt in `packages/shared-db/src/import`. Der Import liest die öffentliche 
 | Luftbild und Adresssuche der Karte (Esri, Photon) | bleiben extern, selbst betreiben lohnt nicht |
 | Push | läuft technisch immer über Google, Apple und Mozilla |
 
-Für Uploads reicht ein Volume, das nginx ausliefert. Ein S3-Dienst im Stack wäre für 38 Profilbilder und die Teamlogos nur mehr Wartung.
+Für Uploads reicht das Volume `media`. Die API liefert die Bilder unter `/api/media/:id` aus, der Browser behält sie dauerhaft. Ein S3-Dienst im Stack wäre für 38 Profilbilder und die Teamlogos nur mehr Wartung.
 
 **Hosting:** ein einzelner Linux-Server mit Docker, 4 Kerne und 8 GB RAM, Standort Deutschland. Ein VPS bei Hetzner in dieser Größe kostet laut mehreren Quellen etwa 10,50 € netto im Monat. Preise haben sich 2026 mehrfach geändert, und günstige Tarife waren zeitweise nicht bestellbar, also vor dem Bestellen prüfen. Der Stack läuft bei jedem anderen Anbieter genauso. Eine Kopie der Backups sollte außerhalb des Servers liegen.
 
@@ -162,8 +163,10 @@ Die alte Seite läuft auf Vercel weiter, bis Schritt 9 abgeschlossen ist.
 2. **`shared`:** Zod-Schemas, Engine und Statistik mit bestehenden Tests umziehen.
 3. **`shared-db`:** Schema, Migrationen, Import, Prüfbericht, Seed. *Fertig, wenn alt und neu übereinstimmen.*
 4. **`backend-api`:** Endpunkte, Bilder, Push, WebSocket, Anmeldung für den Admin.
-   - Fertig: `/api/auth`, `/api/players`, `/api/competitions` (lesen), `/api/games` (lesen, eintragen, bearbeiten, ausblenden, wiederherstellen), `/api/ranking`, Profile unter `/api/players/:slug`, Tabellen unter `/api/competitions/:slug/standings`.
-   - Offen: Wettbewerbe verwalten, Bilder, Shots, Push, Lobby und Live-Spiel über WebSocket. Rekorde, Badges, Heatmap und Wurfstatistik ziehen mit der Webseite um.
+   - Fertig: `/api/auth`, `/api/players`, `/api/competitions` (lesen), `/api/games` (lesen, eintragen, bearbeiten, ausblenden, wiederherstellen), `/api/shots`, `/api/media`, `/api/ranking`, Profile unter `/api/players/:slug`, Tabellen unter `/api/competitions/:slug/standings`.
+   - Verwalten unter `/api/manage`: Wettbewerbe anlegen, ändern und löschen, Teams, Auslosung, Pokalrunden, Spieler umbenennen und zusammenführen.
+   - K.o.-Runde und Final Four füllen sich nach jedem Ergebnis von selbst. Eine Änderung, die eine schon gespielte Paarung verschieben würde, lehnt die API ab.
+   - Offen: Push, Lobby und Live-Spiel über WebSocket. Rekorde, Badges, Heatmap und Wurfstatistik ziehen mit der Webseite um.
 5. **`backend-admin`:** kleinste App, testet das Zusammenspiel.
 6. **`backend-web`:** Seiten umziehen, Server-Rendering, Link-Vorschauen. Damit ist auch #91 erledigt.
 7. **`backend-knecht`:** Knecht, Lobby, Aufnahme.

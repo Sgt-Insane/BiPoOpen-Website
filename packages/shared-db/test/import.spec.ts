@@ -1,6 +1,10 @@
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hashPassword, verifyPassword, type Db } from '../src/index';
 import type { LegacyData, LegacyGame } from '../src/import/legacy';
+import { getLeagueLogoRef, loadMedia } from '../src/import/media';
 import { report } from '../src/import/report';
 import { getEvents, transform } from '../src/import/transform';
 import { migrate } from '../src/migrate';
@@ -125,5 +129,23 @@ describe('Datenbank', () => {
         const cupGame = await db.game.findFirstOrThrow({ where: { stage: { type: 'cup_round' } } });
         const other = await db.stage.findFirstOrThrow({ where: { type: 'group' } });
         await expect(db.game.update({ where: { id: cupGame.id }, data: { stageId: other.id } })).rejects.toThrow();
+    });
+
+    it('uebernimmt Bilder und behaelt fruehere Logos', async () => {
+        const folder = await mkdtemp(join(tmpdir(), 'bipo-import-'));
+        const [from, to] = [folder, join(folder, 'media')];
+        const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+        const [face, unknown, broken, logo] = Array.from({ length: 4 }, () => crypto.randomUUID()) as [string, string, string, string];
+        for (const id of [face, unknown, logo]) await writeFile(join(from, id), png);
+        await writeFile(join(from, broken), 'kein Bild');
+        const images = { players: { 'anna alt': face, 'Gibt Es Nicht': unknown, 'Ben Bunt': broken }, logos: { [getLeagueLogoRef('Hopfenstreife.webp')]: logo } };
+
+        const problems = await loadMedia(db, data, images, from, to);
+        expect(problems).toHaveLength(2);
+        expect((await db.player.findFirstOrThrow({ where: { name: 'Anna Alt' } })).imageId).toBe(face);
+        expect((await db.player.findFirstOrThrow({ where: { name: 'Ben Bunt' } })).imageId).toBeNull();
+        expect((await db.team.findMany({ where: { name: 'Hopfenstreife' } })).every(team => team.logoId === logo)).toBe(true);
+        expect((await readdir(to)).sort()).toEqual([face, unknown, logo].sort());
+        await rm(folder, { recursive: true });
     });
 });

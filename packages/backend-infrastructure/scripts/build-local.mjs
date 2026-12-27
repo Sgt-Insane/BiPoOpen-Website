@@ -25,8 +25,9 @@ replaceFolder(join(packages, 'backend-api/dist'), join(target, 'apps/api'));
 replaceFolder(join(packages, 'shared-db/dist'), join(target, 'apps/db'));
 
 mkdirSync(join(target, 'seed'), { recursive: true });
-const liveData = join(packages, 'shared-db/live/live.json');
-if (existsSync(liveData)) cpSync(liveData, join(target, 'seed/live.json'));
+const live = join(packages, 'shared-db/live');
+for (const file of ['live.json', 'images.json']) if (existsSync(join(live, file))) cpSync(join(live, file), join(target, 'seed', file));
+if (existsSync(join(live, 'media'))) replaceFolder(join(live, 'media'), join(target, 'seed/media'));
 
 mkdirSync(join(target, 'proxy'), { recursive: true });
 cpSync(join(packages, 'backend-proxy/default.conf.template'), join(target, 'proxy/default.conf.template'));

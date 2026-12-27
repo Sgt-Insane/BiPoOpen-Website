@@ -3,6 +3,7 @@ import { PrismaClient } from './generated/client';
 
 export * from './generated/client';
 export * from './accounts';
+export * from './image';
 
 export const createDb = (connectionString: string, poolSize = 10) =>
     new PrismaClient({ adapter: new PrismaPg({ connectionString, max: poolSize, connectionTimeoutMillis: 5000 }) });

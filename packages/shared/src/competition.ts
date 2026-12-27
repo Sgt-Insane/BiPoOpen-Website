@@ -10,7 +10,7 @@ export const tournamentSettingsSchema = z.strictObject({
 });
 
 export const leagueSettingsSchema = z.strictObject({
-    finalFourSeeds: z.number().int().min(0),        // 0 = kein Final Four
+    finalFourSeeds: z.union([z.literal(0), z.literal(4)]),      // 0 = kein Final Four
     highlightTopSlots: z.number().int().min(0),     // nur Anzeige: so viele Plaetze oben hervorheben
     promotionSlots: z.number().int().min(0),
     relegationSlots: z.number().int().min(0),
@@ -78,3 +78,54 @@ export const competitionDetailSchema = z.object({
 
 export type Competition = z.infer<typeof competitionSchema>;
 export type CompetitionDetail = z.infer<typeof competitionDetailSchema>;
+
+// ─── Verwalten ───
+
+const nameSchema = z.string().trim().min(1).max(80);
+export const teamInputSchema = z.object({
+    name: nameSchema,
+    shortName: z.string().trim().max(20).nullish(),
+    players: z.array(nameSchema).min(1).max(4),
+    withdrawn: z.boolean().optional(),
+});
+
+const createFields = z.object({
+    name: nameSchema,
+    date: z.iso.date().nullish(),
+    isRanked: z.boolean().optional(),
+    teamIds: z.array(z.uuid()).max(200).optional(),     // Teams uebernehmen, z.B. aus der letzten Saison
+});
+const seasonSchema = z.string().regex(/^\d{4}-\d{2}$/);
+
+export const competitionCreateSchema = z.discriminatedUnion('type', [
+    createFields.extend({ type: z.literal('tournament'), settings: tournamentSettingsSchema }),
+    createFields.extend({ type: z.literal('league'), season: seasonSchema, division: z.number().int().min(1).max(9), settings: leagueSettingsSchema }),
+    createFields.extend({ type: z.literal('cup'), season: seasonSchema }),
+]);
+
+export const competitionUpdateSchema = z.object({
+    name: nameSchema.optional(),
+    date: z.iso.date().nullish(),
+    isRanked: z.boolean().optional(),
+    settings: z.union([tournamentSettingsSchema, leagueSettingsSchema]).optional(),
+});
+
+// Gruppen auslosen: legt den ganzen Spielplan samt K.o.-Runde neu an
+export const groupsInputSchema = z.object({
+    groups: z.array(z.array(z.uuid()).min(2)).min(1).max(26),
+    advancingTeamsPerGroup: z.number().int().min(1).max(16),
+});
+
+export const cupRoundInputSchema = z.object({
+    pairings: z.array(z.tuple([z.uuid(), z.uuid()])),
+    byes: z.array(z.uuid()),
+});
+
+export const matchupInputSchema = z.object({ team1Id: z.uuid().nullable(), team2Id: z.uuid().nullable() });
+
+export type TeamInput = z.infer<typeof teamInputSchema>;
+export type CompetitionCreate = z.infer<typeof competitionCreateSchema>;
+export type CompetitionUpdate = z.infer<typeof competitionUpdateSchema>;
+export type GroupsInput = z.infer<typeof groupsInputSchema>;
+export type CupRoundInput = z.infer<typeof cupRoundInputSchema>;
+export type MatchupInput = z.infer<typeof matchupInputSchema>;

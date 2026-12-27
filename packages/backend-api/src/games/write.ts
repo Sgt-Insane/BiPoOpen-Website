@@ -1,5 +1,6 @@
 import { findPlace, getPlayerKey, type GameCreate, type GameEvent, type GameUpdate, type LocationInput, type Permission, type Viewer } from '@bipo/shared';
 import type { Db, Prisma } from '@bipo/shared-db';
+import { withProgress } from '../competitions/progress';
 import { ApiError } from '../errors';
 import { findOrCreatePlayer, findPlayer } from '../players/service';
 
@@ -10,9 +11,8 @@ const requirePermission = (viewer: Viewer, permission: Permission) => {
     if (!viewer.permissions.includes(permission)) throw new ApiError(viewer.user ? 403 : 401, 'Dafür fehlt dir das Recht');
 };
 
-// Eine Paarung nimmt nur so viele Spiele auf, wie sie braucht. Die Sperre reiht gleichzeitige Eintraege hintereinander.
+// Eine Paarung nimmt nur so viele Spiele auf, wie sie braucht
 const checkSeriesIsOpen = async (tx: Tx, matchupId: string, bestOf: number, gameId: string) => {
-    await tx.$queryRaw`SELECT id FROM matchups WHERE id = ${matchupId}::uuid FOR UPDATE`;
     const games = await tx.game.findMany({ where: { matchupId, deletedAt: null, id: { not: gameId } }, include: { sides: true } });
     const wins = new Map<string | null, number>();
     for (const { sides } of games) {
@@ -21,6 +21,15 @@ const checkSeriesIsOpen = async (tx: Tx, matchupId: string, bestOf: number, game
     }
     if (Math.max(0, ...wins.values()) > bestOf / 2) throw new ApiError(409, 'Diese Paarung ist schon entschieden');
 };
+
+// Hauptrunde der Liga: jeder zweimal gegen jeden
+const checkPairIsOpen = async (tx: Tx, stageId: string, teamIds: string[], gameId: string) => {
+    const played = await tx.game.count({ where: { stageId, deletedAt: null, id: { not: gameId }, AND: teamIds.map(teamId => ({ sides: { some: { teamId } } })) } });
+    if (played >= 2) throw new ApiError(409, 'Hin- und Rückspiel dieser beiden Teams sind schon gespielt');
+};
+
+const checkIsOpen = async (tx: Tx, stage: { id: string; bestOf: number }, matchupId: string | null | undefined, teamIds: string[], gameId: string) =>
+    (matchupId ? checkSeriesIsOpen(tx, matchupId, stage.bestOf, gameId) : checkPairIsOpen(tx, stage.id, teamIds, gameId));
 
 const getOpenSides = async (tx: Tx, input: GameUpdate): Promise<SideRow[]> => {
     if (input.matchupId || input.sides.some(side => side.teamId)) throw new ApiError(400, 'Offene Spiele haben weder Paarung noch Teams');
@@ -41,20 +50,20 @@ const getOpenSides = async (tx: Tx, input: GameUpdate): Promise<SideRow[]> => {
 const getCompetitionSides = async (tx: Tx, input: GameUpdate, stageId: string, gameId: string, viewer: Viewer): Promise<SideRow[]> => {
     const stage = await tx.stage.findUnique({ where: { id: stageId }, include: { competition: { include: { teams: true } } } });
     if (!stage) throw new ApiError(400, 'Diese Runde gibt es nicht');
-    if (stage.competition.type === 'tournament') requirePermission(viewer, 'tournament.manage');
+    if (stage.competition.type === 'tournament') requirePermission(viewer, 'competition.manage');
 
     const teamIds = input.sides.map(side => side.teamId ?? null);
     if (!teamIds[0] || !teamIds[1] || teamIds[0] === teamIds[1]) throw new ApiError(400, 'Es fehlen zwei verschiedene Teams');
-    if (!teamIds.every(teamId => stage.competition.teams.some(team => team.teamId === teamId)))
-        throw new ApiError(400, 'Ein Team nimmt an diesem Wettbewerb nicht teil');
+    if (!teamIds.every(teamId => stage.competition.teams.some(team => team.teamId === teamId && !team.withdrawn)))
+        throw new ApiError(400, 'Ein Team nimmt an diesem Wettbewerb nicht (mehr) teil');
     if (input.sides[0].score === input.sides[1].score) throw new ApiError(400, 'Ein Unentschieden gibt es nur bei offenen Spielen');
 
     if (input.matchupId) {
         const matchup = await tx.matchup.findFirst({ where: { id: input.matchupId, stageId } });
         if (!matchup) throw new ApiError(400, 'Diese Paarung gibt es in der Runde nicht');
         if (!teamIds.includes(matchup.team1Id) || !teamIds.includes(matchup.team2Id)) throw new ApiError(400, 'Die Teams passen nicht zur Paarung');
-        await checkSeriesIsOpen(tx, matchup.id, stage.bestOf, gameId);
     } else if (stage.type !== 'season') throw new ApiError(400, 'Es fehlt die Paarung');
+    await checkIsOpen(tx, stage, input.matchupId, teamIds as string[], gameId);
 
     const members = await tx.teamMember.findMany({ where: { teamId: { in: teamIds as string[] } }, orderBy: { position: 'asc' }, include: { player: true } });
     return input.sides.map(({ score, players }, side) => {
@@ -115,48 +124,56 @@ const writeSides = async (tx: Tx, gameId: string, sides: SideRow[]) => {
     await tx.gamePlayer.createMany({ data: sides.flatMap(({ players }, side) => players.map((player, position) => ({ gameId, side, position, ...player }))) });
 };
 
-// Liefert false, wenn es das Spiel schon gibt
+const getCompetitionId = async (tx: Tx, stageId: string | null | undefined) =>
+    (stageId ? (await tx.stage.findUnique({ where: { id: stageId }, select: { competitionId: true } }))?.competitionId : undefined);
+
 export const createGame = (db: Db, { id = crypto.randomUUID(), ...input }: GameCreate, viewer: Viewer) => db.$transaction(async (tx) => {
     // Die Sperre haelt dieselbe Anfrage auf, falls sie doppelt gleichzeitig ankommt
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${id}, 0))`;
-    if (await tx.game.findUnique({ where: { id }, select: { id: true } })) return { id, isNew: false };
+    if (await tx.game.findUnique({ where: { id }, select: { id: true } })) return id;
 
-    const { game, sides } = await prepare(tx, input, id, viewer);
-    checkEvents(input.events ?? [], sides);
-    await tx.game.create({ data: { id, ...game, createdById: viewer.user?.id } });
-    await writeSides(tx, id, sides);
-    if (input.events) await tx.gameEvent.createMany({ data: toEventRows(id, input.events) });
-    if (input.recording) {
-        const { engineVersion, actions } = input.recording;
-        await tx.gameRecording.create({ data: { gameId: id, engineVersion, actions: actions as Prisma.InputJsonValue } });
-    }
-    return { id, isNew: true };
+    await withProgress(tx, [await getCompetitionId(tx, input.stageId)], async () => {
+        const { game, sides } = await prepare(tx, input, id, viewer);
+        checkEvents(input.events ?? [], sides);
+        await tx.game.create({ data: { id, ...game, createdById: viewer.user?.id } });
+        await writeSides(tx, id, sides);
+        if (input.events) await tx.gameEvent.createMany({ data: toEventRows(id, input.events) });
+        if (input.recording) {
+            const { engineVersion, actions } = input.recording;
+            await tx.gameRecording.create({ data: { gameId: id, engineVersion, actions: actions as Prisma.InputJsonValue } });
+        }
+    });
+    return id;
 });
 
 export const updateGame = (db: Db, id: string, input: GameUpdate, viewer: Viewer) => db.$transaction(async (tx) => {
     const existing = await tx.game.findUnique({ where: { id }, include: { events: true, stage: { include: { competition: true } } } });
     if (!existing || existing.deletedAt) throw new ApiError(404, 'Dieses Spiel gibt es nicht');
-    if (existing.stage?.competition.type === 'tournament') requirePermission(viewer, 'tournament.manage');
+    if (existing.stage?.competition.type === 'tournament') requirePermission(viewer, 'competition.manage');
 
-    const { game, sides } = await prepare(tx, input, id, viewer);
-    checkEvents(input.events ?? existing.events as Pick<GameEvent, 'side' | 'position'>[], sides);
-    await tx.game.update({ where: { id }, data: game });
-    // Loescht die Spieler der Seiten mit
-    await tx.gameSide.deleteMany({ where: { gameId: id } });
-    await writeSides(tx, id, sides);
-    if (input.events) {
-        await tx.gameEvent.deleteMany({ where: { gameId: id } });
-        await tx.gameEvent.createMany({ data: toEventRows(id, input.events) });
-        // Die rohen Eingaben gehoeren zu den alten Wuerfen
-        await tx.gameRecording.deleteMany({ where: { gameId: id } });
-    }
+    await withProgress(tx, [existing.stage?.competitionId, await getCompetitionId(tx, input.stageId)], async () => {
+        const { game, sides } = await prepare(tx, input, id, viewer);
+        checkEvents(input.events ?? existing.events as Pick<GameEvent, 'side' | 'position'>[], sides);
+        await tx.game.update({ where: { id }, data: game });
+        // Loescht die Spieler der Seiten mit
+        await tx.gameSide.deleteMany({ where: { gameId: id } });
+        await writeSides(tx, id, sides);
+        if (input.events) {
+            await tx.gameEvent.deleteMany({ where: { gameId: id } });
+            await tx.gameEvent.createMany({ data: toEventRows(id, input.events) });
+            // Die rohen Eingaben gehoeren zu den alten Wuerfen
+            await tx.gameRecording.deleteMany({ where: { gameId: id } });
+        }
+    });
 });
 
 export const setGameDeleted = (db: Db, id: string, isDeleted: boolean) => db.$transaction(async (tx) => {
-    const game = await tx.game.findUnique({ where: { id }, include: { stage: true } });
+    const game = await tx.game.findUnique({ where: { id }, include: { stage: true, sides: true } });
     if (!game) throw new ApiError(404, 'Dieses Spiel gibt es nicht');
     if (!!game.deletedAt === isDeleted) return;
-    // Inzwischen kann ein anderes Ergebnis eingetragen sein
-    if (!isDeleted && game.matchupId && game.stage) await checkSeriesIsOpen(tx, game.matchupId, game.stage.bestOf, id);
-    await tx.game.update({ where: { id }, data: { deletedAt: isDeleted ? new Date() : null } });
+    await withProgress(tx, [game.stage?.competitionId], async () => {
+        // Inzwischen kann ein anderes Ergebnis eingetragen sein
+        if (!isDeleted && game.stage) await checkIsOpen(tx, game.stage, game.matchupId, game.sides.map(side => side.teamId!), id);
+        await tx.game.update({ where: { id }, data: { deletedAt: isDeleted ? new Date() : null } });
+    });
 });

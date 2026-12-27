@@ -5,12 +5,15 @@ export const permissionSchema = z.enum([
     'game.create',          // offene Spiele, Liga und Pokal eintragen
     'game.edit',
     'game.delete',          // ausblenden, wiederherstellen und ausgeblendete Spiele sehen
-    'tournament.manage',    // Turniere verwalten und ihre Ergebnisse eintragen
+    'shot.write',           // Shots eintragen und abhaken
+    'player.image',         // Profilbilder aendern
+    'player.manage',        // Spieler umbenennen und zusammenfuehren
+    'competition.manage',   // Turniere, Ligen und Pokale verwalten, Turnierergebnisse eintragen
 ]);
 export type Permission = z.infer<typeof permissionSchema>;
 
 const ROLE_PERMISSIONS: Record<string, readonly Permission[]> = {
-    guest: ['game.create'],                 // nicht angemeldet
+    guest: ['game.create', 'shot.write', 'player.image'],       // nicht angemeldet, wie auf der alten Seite
     admin: permissionSchema.options,
 };
 

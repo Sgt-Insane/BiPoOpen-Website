@@ -26,8 +26,20 @@ model Player {
   shots       Shot[]
   pushFollows PushFollow[]
   user        User?
+  aliases     PlayerAlias[]
 
   @@map("players")
+}
+
+// Fruehere Schreibweise nach dem Zusammenfuehren: Wer sie wieder eintippt, landet beim richtigen Spieler
+model PlayerAlias {
+  key      String @id // kleingeschrieben, siehe getPlayerKey in packages/shared
+  playerId String @map("player_id") @db.Uuid
+
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@index([playerId])
+  @@map("player_aliases")
 }
 
 // Gleicher Name und gleiche Spieler = dasselbe Team, auch ueber mehrere Jahre
@@ -217,7 +229,6 @@ model Game {
   players   GamePlayer[]
   events    GameEvent[]
   recording GameRecording?
-  shots     Shot[]
 
   @@index([playedAt(sort: Desc)])
   @@index([stageId])
@@ -303,7 +314,7 @@ model Location {
 model Shot {
   id           String    @id @default(uuid(7)) @db.Uuid
   playerId     String    @map("player_id") @db.Uuid
-  gameId       String?   @map("game_id") @db.Uuid
+  gameId       String?   @map("game_id") @db.Uuid // ohne Fremdschluessel: Der Knecht meldet Shots, bevor das Spiel gespeichert ist
   teamName     String?   @map("team_name")
   opponentName String?   @map("opponent_name")
   reason       String    @default("airball")
@@ -311,7 +322,6 @@ model Shot {
   drunkAt      DateTime? @map("drunk_at") @db.Timestamptz(3)
 
   player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
-  game   Game?  @relation(fields: [gameId], references: [id], onDelete: SetNull)
 
   @@index([playerId])
   @@index([gameId])

@@ -11,7 +11,7 @@ export const listCompetitions = async (db: Db) => {
     return competitions.map(competition => competitionSchema.parse(competition));
 };
 
-const detailInclude = {
+export const detailInclude = {
     teams: {
         include: { team: { include: { members: { orderBy: { position: 'asc' }, include: { player: { select: playerSelect } } } } } },
         orderBy: { team: { name: 'asc' } },
@@ -22,7 +22,7 @@ const detailInclude = {
     },
 } satisfies Prisma.CompetitionInclude;
 
-const toDetail = (competition: Prisma.CompetitionGetPayload<{ include: typeof detailInclude }>): CompetitionDetail => ({
+export const toDetail = (competition: Prisma.CompetitionGetPayload<{ include: typeof detailInclude }>): CompetitionDetail => ({
     competition: competitionSchema.parse(competition),
     teams: competition.teams.map(({ team, withdrawn, logoId }) => ({
         id: team.id, name: team.name, shortName: team.shortName, withdrawn,
