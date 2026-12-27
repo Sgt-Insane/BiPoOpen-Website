@@ -119,6 +119,7 @@
             <!-- Bleibt beim Scrollen stehen. Mit Knecht: Eintragen und Live tracken gleichwertig nebeneinander, beide grau,
                  solange etwas fehlt - ein Tipp sagt dann, was -->
             <div class="ge-footer">
+                <div v-if="missingHint" class="ge-missing" role="alert"><i class="pi pi-exclamation-circle"></i> {{ missingHint }}</div>
                 <div class="ge-footer-row">
                     <button v-if="remove" type="button" class="ge-button ge-button-delete" :disabled="loading" aria-label="Spiel löschen" @click="onDelete()">
                         <i class="pi pi-trash"></i>
@@ -410,11 +411,11 @@ const missingLabel = computed(() => {
 });
 
 // Tipp auf einen grauen Knopf: sagen, was noch fehlt (zuerst immer die Spieler)
+const missingHint = ref('');
 const showMissing = (reason?: string) => {
-    const summary = !allNames.value.length ? 'Bitte zuerst Spieler eintragen' : canLaunch.value && reason ? reason : missingLabel.value;
-    toast.removeAllGroups();
-    toast.add({ severity: 'error', summary, life: 3000 });
+    missingHint.value = !allNames.value.length ? 'Bitte zuerst Spieler eintragen' : canLaunch.value && reason ? reason : missingLabel.value;
 };
+watch([sides, visible], () => { missingHint.value = ''; }, { deep: true });
 
 const onLaunch = async () => {
     if (!canLaunch.value || !props.launch || loading.value) return;
@@ -698,6 +699,16 @@ const onLaunch = async () => {
     margin-top: auto;
     padding-top: 12px;
     background: var(--bp-surface);
+}
+.ge-missing{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--bp-danger);
+    text-align: center;
 }
 .ge-footer-row{
     display: flex;
