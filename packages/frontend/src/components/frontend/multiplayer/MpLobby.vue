@@ -34,7 +34,7 @@
 
                 <!-- Spieler ohne eigenes Handy: kleine Option, ein Handy des Teams traegt fuer ihn ein -->
                 <form v-if="guestTeam === team" class="ml-guest" @submit.prevent="addGuest">
-                    <PlayerSearchAutoComplete v-model="guestName" placeholder="Name …" className="ml-guest-input" @item-select="onGuestSelect" />
+                    <PlayerSearchAutoComplete v-model="guestName" placeholder="Name …" className="ml-guest-input" recentFirst :excludedNames="session.players.map(player => player.name)" @item-select="onGuestSelect" />
                     <button type="submit" class="ml-guest-add" :disabled="!guestName.trim()" aria-label="Hinzufügen"><i class="pi pi-check"></i></button>
                 </form>
                 <button v-else-if="hasRoom(team)" v-hint="'Ein Handy seines Teams trägt für ihn ein'" type="button" class="ml-add" @click="openGuest(team)">+ Ohne Handy</button>
@@ -73,6 +73,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import Avatar from '@/components/shared/Avatar.vue';
+import { rememberPlayers } from '@/components/shared/recentPlayers';
 import PlayerSearchAutoComplete from '@/components/shared/PlayerSearchAutoComplete.vue';
 import { TEAM_COLORS } from '../biPoKnecht/KnechtUtilFunctions';
 import { MAX_PLAYERS_PER_TEAM, allReady, getTeamPlayers, hasPhone, isReady, type MpSession } from './multiplayerTypes';
@@ -121,6 +122,7 @@ const openGuest = (team: number) => {
 const addGuest = () => {
     const name = guestName.value.trim();
     if (!name || guestTeam.value === null) return;
+    rememberPlayers([name]);
     emit('addGuest', guestTeam.value, name);
     guestTeam.value = null;
 };

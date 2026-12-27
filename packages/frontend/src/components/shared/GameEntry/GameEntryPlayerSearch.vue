@@ -64,6 +64,7 @@ import EloChip from '@/components/shared/EloChip.vue';
 import { useEloRatings } from '@/components/shared/useEloRatings';
 import { getAllPlayerNames, getPlayerMatchCounts } from '@/components/frontend/playerProfile/PlayerProfileUtilFunctions';
 import { rankPlayerNames } from '@/components/shared/playerNameSearch';
+import { getRecentPlayers } from '@/components/shared/recentPlayers';
 
 const MAX_RESULTS = 6;
 
@@ -87,6 +88,7 @@ const query = ref('');
 const isFocused = ref(false);
 const names = ref<string[]>([]);
 const matchCounts = ref<Record<string, number>>({});
+const recentNames = ref<string[]>([]);
 
 const { loadEloRatings, getElo } = useEloRatings();
 loadEloRatings();
@@ -95,15 +97,16 @@ const normalize = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase
 
 const onFocus = async () => {
     isFocused.value = true;
+    recentNames.value = getRecentPlayers();
     if (names.value.length) return;
     [names.value, matchCounts.value] = await Promise.all([getAllPlayerNames(), getPlayerMatchCounts()]);
 }
 
-// Leere Suche: die aktivsten Spieler zur schnellen Auswahl. Sonst: Namensanfang zuerst (playerNameSearch).
+// Leere Suche: zuletzt auf diesem Handy eingetragene, danach die aktivsten Spieler zur schnellen Auswahl. Sonst: Namensanfang zuerst (playerNameSearch).
 const suggestions = computed(() => {
     const search = normalize(query.value);
     const excluded = props.excludedNames.map(normalize);
-    return rankPlayerNames(names.value.filter(name => !excluded.includes(normalize(name))), search, matchCounts.value)
+    return rankPlayerNames(names.value.filter(name => !excluded.includes(normalize(name))), search, matchCounts.value, recentNames.value)
         .slice(0, MAX_RESULTS);
 });
 
