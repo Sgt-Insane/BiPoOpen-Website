@@ -1,4 +1,4 @@
-import { competitionSchema, type CompetitionDetail } from '@bipo/shared';
+import { competitionSchema, getTeamLogoId, type CompetitionDetail } from '@bipo/shared';
 import type { Db, Prisma } from '@bipo/shared-db';
 import { ApiError } from '../errors';
 import { playerSelect } from '../players/service';
@@ -26,7 +26,7 @@ export const toDetail = (competition: Prisma.CompetitionGetPayload<{ include: ty
     competition: competitionSchema.parse(competition),
     teams: competition.teams.map(({ team, withdrawn, logoId }) => ({
         id: team.id, name: team.name, shortName: team.shortName, withdrawn,
-        logoId: logoId ?? team.logoId,
+        logoId: getTeamLogoId(team, logoId),
         players: team.members.map(({ player }) => player),
     })),
     stages: competition.stages.map(({ teams, matchups, id, type, name, bestOf }) => ({

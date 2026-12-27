@@ -9,7 +9,7 @@ export const createMedia = (db: Db, folder: string) => {
 
     // Raeumt Bilder weg, die niemand mehr nutzt: ersetzte und die von geloeschten Teams
     const removeUnused = async () => {
-        const isUnused = { players: { none: {} }, teams: { none: {} }, competitionTeams: { none: {} }, registrations: { none: {} } };
+        const isUnused = { players: { none: {} }, teams: { none: {} }, winterTeams: { none: {} }, competitionTeams: { none: {} }, registrations: { none: {} } };
         for (const { id } of await db.media.findMany({ where: isUnused, select: { id: true } })) {
             const { count } = await db.media.deleteMany({ where: { id, ...isUnused } });
             if (count) await rm(getPath(id), { force: true });

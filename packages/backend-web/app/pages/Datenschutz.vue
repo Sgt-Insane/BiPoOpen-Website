@@ -37,7 +37,7 @@ usePageMeta('Datenschutz', 'Welche Daten diese Seite verarbeitet, warum, und wie
         <p>Eintragen geht ohne Konto. Damit niemand massenhaft Unsinn einträgt, merkt sich der Server für höchstens eine Stunde, wie oft von einer IP-Adresse etwas eingetragen wurde. Das steht nur im Arbeitsspeicher und nicht beim Spiel (Art. 6 Abs. 1 lit. f DSGVO).</p>
 
         <h2>Speicher auf deinem Gerät</h2>
-        <p>Wir merken uns im Browser nur, was für die Funktionen nötig ist: zum Beispiel helles oder dunkles Design, dein laufendes Spiel im BiPo Knecht und welche Hinweise du schon gesehen hast. Ein Cookie setzen wir nur, wenn du dich anmeldest. Es hält dich 30 Tage angemeldet. Dafür ist keine Einwilligung nötig (§ 25 Abs. 2 Nr. 2 TDDDG). Du kannst alles jederzeit in deinem Browser löschen.</p>
+        <p>Wir merken uns im Browser nur, was für die Funktionen nötig ist: zum Beispiel helles oder dunkles Design, dein laufendes Spiel im BiPo Knecht und welche Hinweise du schon gesehen hast. Seiten und Bilder, die du geöffnet hast, bleiben auf deinem Gerät gespeichert, damit sie auch ohne Internet gehen. Ein Cookie setzen wir nur, wenn du dich anmeldest. Es hält dich 30 Tage angemeldet. Dafür ist keine Einwilligung nötig (§ 25 Abs. 2 Nr. 2 TDDDG). Du kannst alles jederzeit in deinem Browser löschen.</p>
 
         <h2>Benachrichtigungen</h2>
         <p>Wenn du sie einschaltest, speichern wir die Adresse, unter der dein Browser Nachrichten empfängt, und welche Themen und Spieler dich interessieren. Zugestellt wird über den Dienst deines Browsers, etwa von Google, Apple, Mozilla oder Microsoft. Die Nachrichten sind dabei verschlüsselt. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Beim Abschalten löschen wir die Daten.</p>

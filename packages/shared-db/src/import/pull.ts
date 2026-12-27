@@ -5,7 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { LegacyCup, LegacyData } from './legacy';
 import seasons from './league-seasons.json';
-import { getLeagueLogoRef, LEAGUE_FALLBACK_LOGO, type LegacyImages } from './media';
+import { getLeagueLogoRef, LEAGUE_FALLBACK_LOGO, type LeagueTeam, type LegacyImages } from './media';
 import { stableId } from './stableId';
 
 const BACKEND = process.env.LEGACY_BACKEND_URL ?? 'https://bipoopen-backend.vercel.app';
@@ -72,7 +72,7 @@ if (logoRefs.length) {
     }
 }
 const leagueFolder = fileURLToPath(new URL('../../../frontend/src/assets/league/teams', import.meta.url));
-for (const file of new Set(seasons.flatMap(({ divisions }) => divisions.flatMap(({ teams }) => teams.map(({ logo }) => logo))))) {
+for (const file of new Set(seasons.flatMap(({ divisions }) => divisions.flatMap(({ teams }) => (teams as LeagueTeam[]).flatMap(({ logo, winterLogo }) => [logo, winterLogo ?? []].flat()))))) {
     if (file === LEAGUE_FALLBACK_LOGO) continue;
     const id = images.logos[getLeagueLogoRef(file)] = stableId('media', getLeagueLogoRef(file));
     copyFileSync(join(leagueFolder, file), join(mediaFolder, id));

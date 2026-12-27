@@ -145,17 +145,18 @@ describe('Datenbank', () => {
         const folder = await mkdtemp(join(tmpdir(), 'bipo-import-'));
         const [from, to] = [folder, join(folder, 'media')];
         const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
-        const [face, unknown, broken, logo] = Array.from({ length: 4 }, () => crypto.randomUUID()) as [string, string, string, string];
-        for (const id of [face, unknown, logo]) await writeFile(join(from, id), png);
+        const [face, unknown, broken, logo, winterLogo] = Array.from({ length: 5 }, () => crypto.randomUUID()) as [string, string, string, string, string];
+        for (const id of [face, unknown, logo, winterLogo]) await writeFile(join(from, id), png);
         await writeFile(join(from, broken), 'kein Bild');
-        const images = { players: { 'anna alt': face, 'Gibt Es Nicht': unknown, 'Ben Bunt': broken }, logos: { [getLeagueLogoRef('Hopfenstreife.webp')]: logo } };
+        const images = { players: { 'anna alt': face, 'Gibt Es Nicht': unknown, 'Ben Bunt': broken }, logos: { [getLeagueLogoRef('Hopfenstreife.webp')]: logo, [getLeagueLogoRef('Lokomotive-Wiedenbrueck-Winter.webp')]: winterLogo } };
 
         const problems = await loadMedia(db, data, images, from, to);
         expect(problems).toHaveLength(2);
         expect((await db.player.findFirstOrThrow({ where: { name: 'Anna Alt' } })).imageId).toBe(face);
         expect((await db.player.findFirstOrThrow({ where: { name: 'Ben Bunt' } })).imageId).toBeNull();
         expect((await db.team.findMany({ where: { name: 'Hopfenstreife' } })).every(team => team.logoId === logo)).toBe(true);
-        expect((await readdir(to)).sort()).toEqual([face, unknown, logo].sort());
+        expect(await db.team.findMany({ where: { winterLogoId: { not: null } }, select: { name: true, winterLogoId: true } })).toEqual([{ name: 'Lokomotive Wiedenbrück', winterLogoId: winterLogo }]);
+        expect((await readdir(to)).sort()).toEqual([face, unknown, logo, winterLogo].sort());
         await rm(folder, { recursive: true });
     });
 });

@@ -49,8 +49,10 @@ model Team {
   name      String
   shortName String? @map("short_name") // fuer schmale Tabellen
   logoId    String? @map("logo_id") @db.Uuid
+  winterLogoId String? @map("winter_logo_id") @db.Uuid // ersetzt das Logo in der Winterzeit (isWinterSeason)
 
-  logo         Media?            @relation(fields: [logoId], references: [id], onDelete: SetNull)
+  logo         Media?            @relation("logo", fields: [logoId], references: [id], onDelete: SetNull)
+  winterLogo   Media?            @relation("winterLogo", fields: [winterLogoId], references: [id], onDelete: SetNull)
   members      TeamMember[]
   competitions CompetitionTeam[]
   groups       StageTeam[]
@@ -377,7 +379,8 @@ model Media {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   players          Player[]
-  teams            Team[]
+  teams            Team[]            @relation("logo")
+  winterTeams      Team[]            @relation("winterLogo")
   competitionTeams CompetitionTeam[]
   registrations    Registration[]
 

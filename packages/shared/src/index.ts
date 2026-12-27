@@ -14,3 +14,4 @@ export * from './player';
 export * from './registration';
 export * from './shot';
 export * from './stats';
+export * from './winter';

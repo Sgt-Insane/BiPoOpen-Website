@@ -30,7 +30,8 @@
                     {
                         "teamName": "Lokomotive Wiedenbrück",
                         "playerName": "Simon Weck",
-                        "logo": "Lokomotive-Wiedenbrueck.webp"
+                        "logo": "Lokomotive-Wiedenbrueck.webp",
+                        "winterLogo": "Lokomotive-Wiedenbrueck-Winter.webp"
                     },
                     {
                         "teamName": "Don Promillo",
@@ -123,7 +124,8 @@
                     {
                         "teamName": "Lokomotive Wiedenbrück",
                         "playerName": "Simon Weck",
-                        "logo": "Lokomotive-Wiedenbrueck.webp"
+                        "logo": "Lokomotive-Wiedenbrueck.webp",
+                        "winterLogo": "Lokomotive-Wiedenbrueck-Winter.webp"
                     },
                     {
                         "teamName": "Don Promillo",

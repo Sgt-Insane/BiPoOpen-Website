@@ -25,7 +25,6 @@ const imageId = computed(() => (props.imageId && props.imageId !== failedId.valu
     justify-content: center;
     width: var(--avatar-size, 36px);
     height: var(--avatar-size, 36px);
-    overflow: hidden;
     border-radius: 50%;
     /* --main-color mit 70 % Deckkraft auf der Flaeche, ohne den Text abzuschwaechen */
     background: color-mix(in srgb, var(--main-color) 75%, var(--bp-surface));
@@ -47,6 +46,7 @@ const imageId = computed(() => (props.imageId && props.imageId !== failedId.valu
 img{
     width: 100%;
     height: 100%;
+    border-radius: inherit;
     object-fit: cover;
 }
 .is-team img{

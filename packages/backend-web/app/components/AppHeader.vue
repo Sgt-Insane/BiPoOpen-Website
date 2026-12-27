@@ -5,6 +5,7 @@ const route = useRoute();
 const { isSearchOpen, isTournamentsOpen, isAddGameOpen } = useSheets();
 const { isDark, toggleColorScheme } = useColorScheme();
 const { canInstall, install } = usePwaInstall();
+const { isWinter } = useWinter();
 </script>
 
 <template>
@@ -28,6 +29,7 @@ const { canInstall, install } = usePwaInstall();
             <button type="button" class="bp-round-btn" :aria-label="isDark ? 'Helles Design' : 'Dunkles Design'" @click="toggleColorScheme"><i class="pi" :class="isDark ? 'pi-sun' : 'pi-moon'" /></button>
             <button type="button" class="bp-round-btn" aria-label="Spieler suchen" @click="isSearchOpen = true"><i class="pi pi-search" /></button>
         </div>
+        <LazyWinterLights v-if="isWinter" />
     </header>
 </template>
 

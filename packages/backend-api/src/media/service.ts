@@ -23,6 +23,7 @@ export const assignTeamLogo = async (tx: Prisma.TransactionClient, competitionId
     const earlier = others.filter(other => getYear(other.competition) !== getYear(entry.competition)).map(other => other.competitionId);
     await tx.competitionTeam.updateMany({ where: { teamId, competitionId: { in: earlier } }, data: { logoId: entry.team.logoId } });
     await tx.competitionTeam.update({ where: { competitionId_teamId: { competitionId, teamId } }, data: { logoId: null } });
-    await tx.team.update({ where: { id: teamId }, data: { logoId } });
+    // Das Winterlogo war eine Fassung des alten Logos
+    await tx.team.update({ where: { id: teamId }, data: { logoId, winterLogoId: null } });
 };
 export const setTeamLogo = (media: Media, competitionId: string, teamId: string, file: Blob) => media.save(file, (tx, logoId) => assignTeamLogo(tx, competitionId, teamId, logoId));

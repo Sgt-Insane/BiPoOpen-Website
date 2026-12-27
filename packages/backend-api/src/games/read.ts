@@ -1,4 +1,4 @@
-import { gameEventSchema, type Game, type GameDetail, type GameQuery } from '@bipo/shared';
+import { gameEventSchema, getTeamLogoId, type Game, type GameDetail, type GameQuery } from '@bipo/shared';
 import { Prisma, type Db } from '@bipo/shared-db';
 import { ApiError } from '../errors';
 import { playerSelect } from '../players/service';
@@ -21,7 +21,7 @@ const toGame = (row: GameRow, gameElo: StatsData['gameElo']): Game => {
     const [side1, side2] = row.sides.map(({ team, score, players }) => ({
         team: team && {
             id: team.id, name: team.name, shortName: team.shortName,
-            logoId: competition?.teams.find(({ teamId }) => teamId === team.id)?.logoId ?? team.logoId,
+            logoId: getTeamLogoId(team, competition?.teams.find(({ teamId }) => teamId === team.id)?.logoId),
         },
         score,
         players: players.map(({ player, score }) => ({ player, score })),

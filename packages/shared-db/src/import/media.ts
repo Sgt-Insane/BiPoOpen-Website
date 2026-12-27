@@ -10,6 +10,7 @@ import { getTeamId, SKIPPED_TOURNAMENTS } from './transform';
 // Geschrieben von pull.ts. Die Werte sind die ids der Bilder, so heissen auch ihre Dateien
 export type LegacyImages = { players: Record<string, string>; logos: Record<string, string> };
 
+export type LeagueTeam = { teamName: string; playerName: string; logo: string; winterLogo?: string };
 export const getLeagueLogoRef = (file: string) => `league/${file}`;
 // Zeichen der Liga, das auf der alten Seite fuer Teams ohne eigenes Logo steht
 export const LEAGUE_FALLBACK_LOGO = 'BiPo-League-Logo.webp';
@@ -51,6 +52,10 @@ export const loadMedia = async (db: Db, data: LegacyData, images: LegacyImages, 
             if (!count) problems.push(`Bild von "${name}": kein Spieler mit diesem Namen`);
         }
         for (const [id, logoId] of latest) await tx.team.updateMany({ where: { id }, data: { logoId } });
+        for (const { teamName, playerName, winterLogo } of seasons.flatMap(({ divisions }) => divisions.flatMap(({ teams }) => teams as LeagueTeam[]))) {
+            const winterLogoId = winterLogo && images.logos[getLeagueLogoRef(winterLogo)];
+            if (winterLogoId && media.has(winterLogoId)) await tx.team.updateMany({ where: { id: getTeamId(teamName, [playerName]) }, data: { winterLogoId } });
+        }
         for (const { competitionId, teamId, logoId } of logos)
             if (latest.get(teamId) !== logoId) await tx.competitionTeam.updateMany({ where: { competitionId, teamId }, data: { logoId } });
     }, { timeout: 60_000 });
