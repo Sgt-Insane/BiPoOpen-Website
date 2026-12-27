@@ -1,0 +1,54 @@
+// Angaben des BiPo Knecht zum Ballweg: Landestelle, Kante und Seite eines Airballs. Nur Statistik, aendern nie den Spielstand.
+// Ungueltige Angaben fallen weg, der Wurf selbst bleibt. Gueltige bleiben unveraendert (dasselbe Objekt): die Handys
+// vergleichen ihren Stand mit dem des Servers.
+
+const EDGE_SIDES = ['vorne', 'vorne-rechts', 'rechts', 'hinten-rechts', 'hinten', 'hinten-links', 'links', 'vorne-links'];
+const EDGE_KEYS = ['cup', 'side', 'angle', 'double', 'second', 'contacts', 'count', 'spinOut'];
+const MAX_CONTACTS = 20;
+const MAX_DISTANCE = 100;       // Becherdurchmesser, weit mehr als ein Tisch
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+const hasOnly = (value: Record<string, unknown>, keys: string[]) => Object.keys(value).every(key => keys.includes(key));
+const isNumber = (value: unknown, max: number): value is number => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= max;
+const isCup = (value: unknown) => Number.isInteger(value) && (value as number) >= 0 && (value as number) < 10;
+const isOptional = (value: unknown, check: (value: unknown) => boolean) => value === undefined || value === null || check(value);
+const isFlag = (value: unknown) => typeof value === 'boolean';
+const isAngle = (value: unknown) => isNumber(value, 360);
+
+export const isValidSpot = (value: unknown) =>
+    isObject(value) && hasOnly(value, ['x', 'y']) && isNumber(value.x, MAX_DISTANCE) && isNumber(value.y, MAX_DISTANCE);
+
+const isContact = (value: unknown) => isObject(value) && hasOnly(value, ['cup', 'angle']) && isCup(value.cup) && isAngle(value.angle);
+
+export const isValidEdge = (value: unknown) =>
+    isObject(value) && hasOnly(value, EDGE_KEYS) && isCup(value.cup) && EDGE_SIDES.includes(value.side as string)
+    && isOptional(value.angle, isAngle) && isOptional(value.double, isFlag) && isOptional(value.spinOut, isFlag)
+    && isOptional(value.second, isContact)
+    && isOptional(value.contacts, contacts => Array.isArray(contacts) && contacts.length <= MAX_CONTACTS && contacts.every(isContact))
+    && isOptional(value.count, count => Number.isInteger(count) && (count as number) >= 1 && (count as number) <= MAX_CONTACTS);
+
+const isValidSide = (value: unknown) => value === 'links' || value === 'rechts';
+
+const CHECKS: Record<string, (value: unknown) => boolean> = { spot: isValidSpot, bounceSpot: isValidSpot, edge: isValidEdge, side: isValidSide };
+
+const cleanDetails = <T>(value: T): T => {
+    if (!isObject(value)) return value;
+    const invalid = Object.keys(CHECKS).filter(key => value[key] !== undefined && !CHECKS[key](value[key]));
+    if (!invalid.length) return value;
+    return Object.fromEntries(Object.entries(value).filter(([key]) => !invalid.includes(key))) as T;
+};
+
+// Laufendes Spiel: die Angaben stehen direkt an der Aktion
+export const cleanActions = (actions: any[]): any[] => actions.map(cleanDetails);
+
+// Gespeichertes Spiel: die Angaben stehen in data des Eintrags
+export const cleanTurns = (turns: unknown): any => Array.isArray(turns)
+    ? turns.map(turn => {
+        if (!isObject(turn)) return turn;
+        const data = cleanDetails(turn.data);
+        return data === turn.data ? turn : { ...turn, data };
+    })
+    : turns;
+
+// Aenderungen an einem Spiel: nur wenn der Verlauf mitkommt
+export const withCleanTurns = (body: any) => body && Array.isArray(body.turns) ? { ...body, turns: cleanTurns(body.turns) } : body;

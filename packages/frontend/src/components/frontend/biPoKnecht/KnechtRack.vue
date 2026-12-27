@@ -2,17 +2,18 @@
     <div
         ref="root"
         class="KnechtRack"
-        :class="[`kn-rack--${direction}`, { 'kn-rack--target': isTarget, 'kn-rack--waiting': !isTarget, 'kn-rack--rotated': rotated, 'kn-rack--picking': !!game.pick.value, 'kn-rack--hold': holdEnabled, 'kn-rack--readonly': readonly }]"
+        :class="[`kn-rack--${direction}`, { 'kn-rack--target': isTarget, 'kn-rack--waiting': !isTarget, 'kn-rack--rotated': rotated, 'kn-rack--picking': !!game.pick.value, 'kn-rack--readonly': readonly }]"
         :style="{ '--kn-team-color': getTeamColor(game.match, teamIndex) }"
-        @click="onTableClick"
-        @pointerdown.capture="onPointerDown"
+        @click="onClick(null)"
+        @pointerdown="onPointerDown"
         @pointermove="onPointerMove"
         @pointerup="onPointerUp"
-        @pointercancel="cancelHold"
+        @pointercancel="onPointerCancel"
         @contextmenu="onContextMenu"
+        @dragstart.prevent
     >
         <!-- Hinter den Bechern: Airball (Ball ueber den Tisch) -->
-        <div v-if="isTarget && !readonly" class="kn-zone kn-zone-airball" @click.stop="onAirballClick">
+        <div v-if="isTarget && !readonly" class="kn-zone kn-zone-airball" @click.stop="onClick('airball')">
             <span class="kn-zone-label"><KnechtIcon name="airball" /> Airball</span>
         </div>
 
@@ -27,7 +28,7 @@
                     :disabled="!isTarget || readonly"
                     :data-cup="cup"
                     :aria-label="`Becher ${cup + 1}`"
-                    @click.stop="onCupClick(cup, $event)"
+                    @click.stop="onClick(cup)"
                 >
                     <KnechtIcon v-if="getCupMark(cup)" :name="getCupMark(cup)!" class="kn-cup-mark" />
                     <!-- In dieser Runde getroffen: der Ball liegt im Becher. Grosse Bombe in der Mitte, falls ein Treffer hier eine Bombe waere -->
@@ -50,23 +51,22 @@
         <!-- Vor und neben den Bechern: Nullwurf -->
         <div v-if="!readonly" class="kn-front">
             <span v-if="isTarget && !game.pick.value" class="kn-zone-label kn-zone-label-miss">
-                <template v-if="bounceStep === 'spot'"><KnechtIcon name="bouncer" /> Bouncer · tippe, wo der Ball aufkam</template>
-                <template v-else-if="bounceStep === 'cup'"><KnechtIcon name="bouncer" /> Bouncer · in welchen Becher? (daneben = Nullwurf)</template>
-                <template v-else><KnechtIcon name="miss" /> Nullwurf · neben die Becher tippen</template>
+                <template v-if="game.pendingBall.value"><span>Wohin danach?<br />Becher = rein · Tisch = weg</span></template>
+                <template v-else-if="game.bouncerArmed.value"><KnechtIcon name="bouncer" /> <span>Bouncer · in welchen Becher?<br />Daneben = Nullwurf</span></template>
+                <template v-else><KnechtIcon name="miss" /> <span>Tisch tippen = Nullwurf<br />Halten = Kante / Bouncer</span></template>
             </span>
             <slot name="front"></slot>
         </div>
 
-        <!-- Knecht Pro, Ballweg: erst bestaetigen, dann eintragen (es zaehlt der letzte Ball) -->
-        <div v-if="isTarget && path.length && !game.pick.value" class="kn-path-bar" @click.stop @pointerdown.stop>
-            <span class="kn-path-text" :class="{ 'kn-path-text--bad': !pathResult }">{{ pathText }}</span>
-            <div class="kn-path-actions">
-                <button type="button" class="kn-path-button" aria-label="Letzten Ball entfernen" @click="removeLastBall"><i class="pi pi-undo"></i></button>
-                <button type="button" class="kn-path-button" aria-label="Ballweg verwerfen" @click="clearPath"><i class="pi pi-times"></i></button>
-                <button type="button" class="kn-path-button kn-path-button--primary" :disabled="!pathResult" @click="commitPath">Eintragen</button>
+        <!-- Ball an der Kante oder auf dem Tisch (Halten), danach "Wohin danach?" -->
+        <KnechtBallPath v-if="showPath" :path="path" :holding="!!holdContact" :countdown="game.pendingCountdown.value" :geometry="geometry!" :ballSize="geometry!.radius * 2 * BALL_TO_CUP" :flipped="rotated" />
+
+        <!-- Nullwurf: das Feld (kurz/lang, links/rechts) leuchtet kurz auf -->
+        <Teleport v-if="flash" to="body">
+            <div :key="flash.id" class="kn-quadrant" :style="flash.style" aria-hidden="true" @animationend="flash = null">
+                <span :style="{ transform: flash.turned ? 'rotate(180deg)' : undefined }">{{ flash.label }}</span>
             </div>
-        </div>
-        <KnechtBallPath v-if="isTarget && (path.length || hold?.active)" :path="path" :problems="pathProblems" :hold="loupe" :geometry="holdGeometry" :hittable="game.hittableCups.value" :ballSize="getBallSize()" />
+        </Teleport>
 
         <!-- Zusatzbecher waehlen (Bouncer, Bombe) -->
         <div v-if="isTarget && game.pick.value" class="kn-pick" @click.stop>
@@ -78,16 +78,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import KnechtIcon from './KnechtIcon.vue';
 import KnechtBallPath from './KnechtBallPath.vue';
 import Avatar from '@/components/shared/Avatar.vue';
-import { classifyPoint, describePath, getPathProblems, getPathResult, isSameZone, type BallZone, type PathBall } from './knechtBallPath';
+import { HOLD_MS, addContact, cupAt, rimContact, tableContact, type BallContact } from './knechtBallPath';
 import type { CupRemoval } from './knechtCupOwners';
-import { classifyMiss, type RackGeometry } from './knechtEdges';
+import { classifyMiss, getSpot, type RackGeometry } from './knechtEdges';
 import { vibrate } from './knechtHaptics';
-import { CUP_ROWS, getStandingCups } from './knechtEngine';
+import { CUP_ROWS, getAimedCups, getStandingCups } from './knechtEngine';
 import type { KnechtIconName } from './knechtIcons';
+import { QUADRANT_LABELS, getAirballSide, getQuadrantRect } from './knechtQuadrants';
 import { getTeamColor } from './KnechtUtilFunctions';
 import type { BiPoKnechtGame } from './useBiPoKnecht';
 
@@ -100,14 +101,7 @@ const props = defineProps<{
     owners?: Map<number, CupRemoval> | null;        // mehrere Handys: wer welchen Becher abgeraeumt hat
     showDrinkers?: boolean;                         // eigene Becher: wer sie trinken muss
     readonly?: boolean;                             // nur zuschauen (Live-Seite): ohne Eingabeflaechen
-    pro?: boolean;                                  // Knecht Pro: Bouncer in zwei Tipps (Aufprall, dann Becher)
 }>();
-
-// Knecht Pro, Bouncer aktiv: erst die Aufprallstelle, dann der Becher
-const bounceStep = computed(() => {
-    if (!props.pro || !props.game.bouncerArmed.value || props.game.pick.value) return null;
-    return props.game.bounceSpot.value ? 'cup' : 'spot';
-});
 
 const getOwner = (cup: number) => standing.value.has(cup) ? null : props.owners?.get(cup) ?? null;
 const getPlayer = (team: number, player: number) => {
@@ -160,39 +154,8 @@ const pickText = computed(() => {
 // Ball (40 mm) zu Becheroeffnung (ca. 95 mm): der Ball wird immer im echten Verhaeltnis zum Becher gezeichnet
 const BALL_TO_CUP = 0.42;
 const root = ref<HTMLElement | null>(null);
-const getBallSize = () => (root.value?.querySelector('.kn-cup')?.getBoundingClientRect().width ?? 44) * BALL_TO_CUP;
 
-// Wo der Finger wirklich war: Chrome rueckt Tipps auf dem Handy auf nahe Schaltflaechen (Touch-Korrektur),
-// das Klick-Ereignis landet dann auf dem Becher, obwohl knapp daneben (= Kante) getippt wurde.
-// pointerdown kommt unkorrigiert, daher zaehlt diese Position.
-const lastPointer = ref<{ x: number; y: number; time: number } | null>(null);
-const rememberPointer = (event: PointerEvent) => { lastPointer.value = { x: event.clientX, y: event.clientY, time: event.timeStamp }; };
-const getTapPoint = (event: MouseEvent) => {
-    const pointer = lastPointer.value;
-    return pointer && event.timeStamp - pointer.time < 1000 ? pointer : { x: event.clientX, y: event.clientY };
-};
-
-const onCupClick = (cup: number, event: MouseEvent) => {
-    if (takeClick(event)) return;
-    // Tipp ausserhalb des runden Bechers (Touch-Korrektur): ist ein Wurf auf den Tisch bzw. an die Kante.
-    // Tastatur (detail 0) hat keine Position und trifft immer.
-    const cupRect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    const tap = getTapPoint(event);
-    if (!props.game.pick.value && event.detail > 0 && Math.hypot(tap.x - (cupRect.left + cupRect.width / 2), tap.y - (cupRect.top + cupRect.height / 2)) > cupRect.width / 2) return onTableClick(event);
-    // Platz eines abgeraeumten Bechers (oder sonst nicht treffbar): zaehlt wie ein Tipp auf den Tisch
-    const pick = props.game.pick.value;
-    const tappable = pick ? pick.candidates.includes(cup) || pick.cup === cup : props.game.hittableCups.value.has(cup);
-    if (!tappable) return onTableClick(event);
-    // Knecht Pro: Bouncer braucht erst die Aufprallstelle - ein Tipp auf einen Becher zaehlt dann als Aufprall dort
-    if (bounceStep.value === 'spot') return onTableClick(event);
-    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    if (props.game.tapCup(cup)) {
-        props.game.markBall('hit', rect.left + rect.width / 2, rect.top + rect.height / 2, rect.width * BALL_TO_CUP);
-        vibrate('hit');
-    }
-};
-
-// Lage der Becher auf dem Bildschirm (nach allen Drehungen), fuer die Kanten-Erkennung
+// Lage der Becher auf dem Bildschirm (nach allen Drehungen)
 const getGeometry = (): RackGeometry | null => {
     const cups = [...(root.value?.querySelectorAll<HTMLElement>('.kn-cup[data-cup]') ?? [])];
     if (cups.length !== 10) return null;
@@ -201,173 +164,211 @@ const getGeometry = (): RackGeometry | null => {
     cups.forEach(element => {
         const rect = element.getBoundingClientRect();
         centers[Number(element.dataset.cup)] = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-        radius = Math.min(rect.width, rect.height) / 2;
+        // Groesster Wert: ein gerade gedrueckter Becher ist etwas verkleinert
+        radius = Math.max(radius, Math.min(rect.width, rect.height) / 2);
     });
     const hit = new Set(rack.value.hit);
     return { centers, radius, standing: centers.map((_, cup) => cup).filter(cup => !hit.has(cup)) };
 };
+// Fuer die Anzeige des Balls: folgt dem Feld, wenn es sich verschiebt (Handy gedreht, Tisch wird groesser)
+const geometry = shallowRef<RackGeometry | null>(null);
+const refreshGeometry = () => { if (props.isTarget && (holdContact.value || props.game.pendingBall.value)) geometry.value = getGeometry(); };
 
-// Tippen auf den freien Tisch = Nullwurf, nur auf dem Feld, auf das geworfen wird
-const onTableClick = (event: MouseEvent) => {
-    if (takeClick(event)) return;
-    if (!props.isTarget || props.game.pick.value) return;
-    const geometry = getGeometry();
-    const tap = getTapPoint(event);
-    const detail: { spot?: { x: number; y: number }; edge?: EdgeHit } = geometry ? classifyMiss(tap, geometry) : {};
-    // Knecht Pro: erster Tipp beim Bouncer = Aufprallstelle (kein Nullwurf)
-    if (bounceStep.value === 'spot') {
-        props.game.setBounceSpot(detail.spot ?? { x: 0, y: 0 });
-        props.game.markBall('miss', tap.x, tap.y, getBallSize());
-        vibrate('table');
+type Point = { x: number; y: number };
+const contains = (rect: DOMRect | undefined, { x, y }: Point) => !!rect && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+const getAirballRect = () => root.value?.querySelector('.kn-zone-airball')?.getBoundingClientRect();
+const markBall = (kind: 'hit' | 'miss' | 'airball', point: Point, radius: number) => props.game.markBall(kind, point.x, point.y, radius * 2 * BALL_TO_CUP);
+
+// ─── Tippen = fertig ───
+const enterCup = (cup: number, field: RackGeometry) => {
+    if (!props.game.tapCup(cup)) return;
+    markBall('hit', field.centers[cup], field.radius);
+    vibrate('hit');
+};
+
+// Airball, bzw. "Wohin danach?": Ball ist ueber den Tisch weg
+const enterAirball = (field: RackGeometry, tap?: Point) => {
+    const wasPending = !!props.game.pendingBall.value;
+    const side = tap && getAirballSide(getSpot(tap, field), getAimedCups(props.game.state.value));
+    if (!props.game.throwMiss('airball', { side })) return;
+    vibrate(wasPending ? 'table' : 'airball');
+    const rect = getAirballRect();
+    const point = tap ?? (rect && { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+    if (point) markBall('airball', point, field.radius);
+};
+
+const enterTable = (field: RackGeometry, tap?: Point) => {
+    const detail: ReturnType<typeof classifyMiss> | undefined = tap && classifyMiss(tap, field);
+    const atEdge = !!detail?.edge && !props.game.pendingBall.value;
+    if (!props.game.throwMiss('miss', detail)) return;
+    if (tap) markBall('miss', tap, field.radius);
+    vibrate(atEdge ? 'edge' : 'table');
+};
+
+const enterTap = (tap: Point) => {
+    const field = getGeometry();
+    if (!field) return;
+    const pick = props.game.pick.value;
+    if (pick) {
+        // Zusatzbecher: nur die moeglichen Becher zaehlen, dafuer mit etwas mehr Spielraum
+        const cup = cupAt(tap, field, 1.4, pick.candidates);
+        if (cup !== null) enterCup(cup, field);
         return;
     }
-    if (props.game.throwMiss('miss', detail)) {
-        props.game.markBall('miss', tap.x, tap.y, getBallSize());
-        vibrate(detail.edge ? 'edge' : 'table');
-    }
+    if (contains(getAirballRect(), tap)) return enterAirball(field, tap);
+    // Platz eines abgeraeumten Bechers (oder sonst nicht treffbar): zaehlt wie ein Tipp auf den Tisch
+    // Nach dem Halten darf der Tipp etwas neben dem Becher liegen: "rein" ist dann viel wahrscheinlicher als "weg"
+    const cup = cupAt(tap, field, props.game.pendingBall.value ? 1.2 : 1);
+    if (cup !== null && props.game.hittableCups.value.has(cup)) return enterCup(cup, field);
+    enterTable(field, tap);
 };
 
-// Airball: der Ball landet irgendwo hinter dem Tisch
-const onAirballClick = (event: MouseEvent) => {
-    if (takeClick(event)) return;
-    if (props.game.pick.value) return;
-    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    if (props.game.throwMiss('airball')) {
-        vibrate('airball');
-        props.game.markBall('airball', rect.left + rect.width * (.15 + Math.random() * .7), rect.top + rect.height * (.2 + Math.random() * .6), getBallSize());
-    }
+// ─── Tippen oder Halten ───
+// Ausgewertet wird der Finger selbst und nicht das Klick-Ereignis: der Browser verschiebt Klicks auf nahe Schaltflaechen und
+// laesst sie ausfallen, wenn der Finger etwas rutscht. Es zaehlt die Stelle, an der der Finger aufgesetzt hat.
+const TAP_SLIP = 24;                    // so weit darf der Finger beim Tippen rutschen, darueber war es ein Wischen
+type Press = { pointerId: number; start: Point; at: Point; time: number; timer: ReturnType<typeof setTimeout> | null };
+let press: Press | null = null;
+// Finger haelt: der Ball klebt an der Kante bzw. liegt auf dem Tisch unter dem Finger
+const holdContact = shallowRef<BallContact | null>(null);
+
+const cancelPress = () => {
+    if (press?.timer) clearTimeout(press.timer);
+    press = null;
+    holdContact.value = null;
 };
 
-// ─── Knecht Pro: Ballweg mit Lupe ───
-// Finger halten: Lupe erscheint, die Stelle unter dem Finger (Kante, Becher, Tisch) wird hervorgehoben, Loslassen legt
-// einen Ball ab. Weitere Baelle (halten oder einfach tippen) zeigen den Weg, ein Ball laesst sich mit Halten verschieben.
-// Eingetragen wird erst mit "Eintragen": es zaehlt, wo der letzte Ball liegt.
-const HOLD_MS = 320;
-const MOVE_TOLERANCE = 12;
-const path = ref<PathBall[]>([]);
-type Hold = { pointerId: number; startX: number; startY: number; x: number; y: number; zone: BallZone; active: boolean; moving: number | null; timer: ReturnType<typeof setTimeout> | null };
-const hold = ref<Hold | null>(null);
-const holdGeometry = ref<RackGeometry | null>(null);
-let swallowClickUntil = 0;
-
-// Halten nur, wenn gerade normal eingetragen wird (nicht beim Bouncer in zwei Tipps oder bei der Becherauswahl)
-const holdEnabled = computed(() => !!props.pro && props.isTarget && !props.game.pick.value && !props.game.bouncerArmed.value);
-const pathProblems = computed(() => getPathProblems(path.value, props.game.hittableCups.value));
-const pathResult = computed(() => getPathResult(path.value, props.game.hittableCups.value));
-const pathText = computed(() => {
-    const firstProblem = pathProblems.value.find(Boolean);
-    return firstProblem ? `Ball ${pathProblems.value.indexOf(firstProblem) + 1}: ${firstProblem}` : describePath(path.value, pathResult.value);
-});
-const loupe = computed(() => hold.value?.active ? { x: hold.value.x, y: hold.value.y, zone: hold.value.zone, moving: hold.value.moving } : null);
-
-const isInAirball = (x: number, y: number) => {
-    const rect = root.value?.querySelector('.kn-zone-airball')?.getBoundingClientRect();
-    return !!rect && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+// Der Browser schickt nach dem Loslassen noch einen Klick. Das Feld hat sich dann schon geaendert, er koennte sonst
+// einen zweiten Wurf eintragen oder einen Knopf treffen, der gerade erst erschienen ist.
+const swallowClick = (event: Event) => { stopSwallowing(); event.stopPropagation(); event.preventDefault(); };
+let swallowTimer: ReturnType<typeof setTimeout> | null = null;
+const stopSwallowing = () => {
+    if (swallowTimer) clearTimeout(swallowTimer);
+    swallowTimer = null;
+    window.removeEventListener('click', swallowClick, true);
+    window.removeEventListener('pointerdown', stopSwallowing, true);
 };
-const zoneAt = (x: number, y: number): BallZone | null => {
-    if (isInAirball(x, y)) return { kind: 'airball' };
-    const geometry = holdGeometry.value ?? getGeometry();
-    return geometry ? classifyPoint({ x, y }, geometry) : null;
+const swallowNextClick = () => {
+    stopSwallowing();
+    window.addEventListener('click', swallowClick, true);
+    window.addEventListener('pointerdown', stopSwallowing, true);
+    swallowTimer = setTimeout(stopSwallowing, 500);
 };
-const ZONE_HAPTICS = { cup: 'hit', rim: 'edge', table: 'table', airball: 'airball' } as const;
 
-const clearTimer = () => { if (hold.value?.timer) clearTimeout(hold.value.timer); };
-const cancelHold = () => { clearTimer(); hold.value = null; };
+const clampToRack = ({ x, y }: Point): Point => {
+    const rect = root.value!.getBoundingClientRect();
+    return { x: Math.min(Math.max(x, rect.left), rect.right), y: Math.min(Math.max(y, rect.top), rect.bottom) };
+};
+
+const startHold = () => {
+    if (!press) return;
+    press.timer = null;
+    const field = getGeometry();
+    if (!field || !props.isTarget || props.game.pick.value) return;
+    geometry.value = field;
+    // Der Becher unter dem Finger beim Aufsetzen gilt, der Ball bleibt an ihm (auch wenn der Finger ihn verlaesst)
+    const cup = cupAt(press.start, field);
+    holdContact.value = cup === null ? tableContact(clampToRack(press.at), field) : rimContact(press.at, cup, field);
+    vibrate(cup === null ? 'table' : 'edge');
+};
 
 const onPointerDown = (event: PointerEvent) => {
-    rememberPointer(event);
-    if (!holdEnabled.value || hold.value || (event.target as HTMLElement | null)?.closest('.kn-path-bar')) return;
-    const zone = zoneAt(event.clientX, event.clientY);
-    if (!zone) return;
-    // Auf einem schon gelegten Ball: dieser wird verschoben
-    const size = getBallSize();
-    const moving = path.value.findIndex(ball => Math.hypot(ball.x - event.clientX, ball.y - event.clientY) <= size);
-    hold.value = {
-        pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY, zone, active: false,
-        moving: moving >= 0 ? moving : null,
-        timer: setTimeout(() => {
-            if (!hold.value) return;
-            holdGeometry.value = getGeometry();
-            hold.value = { ...hold.value, active: true, timer: null };
-            try { root.value?.setPointerCapture(event.pointerId); } catch { /* egal */ }
-            vibrate(ZONE_HAPTICS[hold.value.zone.kind]);
-        }, HOLD_MS),
-    };
+    if (!props.isTarget || props.readonly || event.button !== 0) return;
+    if ((event.target as HTMLElement | null)?.closest('.KnechtControls, .kn-pick')) return;
+    // Zweiter Finger, waehrend der erste liegt: zaehlt nicht
+    if (press && !event.isPrimary) return;
+    cancelPress();
+    const point = { x: event.clientX, y: event.clientY };
+    const canHold = !props.game.pick.value && !contains(getAirballRect(), point);
+    press = { pointerId: event.pointerId, start: point, at: point, time: Date.now(), timer: canHold ? setTimeout(startHold, HOLD_MS) : null };
+    try { root.value?.setPointerCapture(event.pointerId); } catch { /* egal */ }
 };
 
 const onPointerMove = (event: PointerEvent) => {
-    const current = hold.value;
-    if (!current || event.pointerId !== current.pointerId) return;
-    if (!current.active) {
-        if (Math.hypot(event.clientX - current.startX, event.clientY - current.startY) > MOVE_TOLERANCE) cancelHold();
-        return;
-    }
-    const zone = zoneAt(event.clientX, event.clientY) ?? current.zone;
-    if (!isSameZone(zone, current.zone)) vibrate(ZONE_HAPTICS[zone.kind]);
-    hold.value = { ...current, x: event.clientX, y: event.clientY, zone };
+    if (!press || event.pointerId !== press.pointerId) return;
+    press.at = { x: event.clientX, y: event.clientY };
+    const contact = holdContact.value;
+    if (!contact || !geometry.value) return;
+    holdContact.value = contact.kind === 'rim'
+        ? rimContact(press.at, contact.cup, geometry.value, contact.angle)
+        : tableContact(clampToRack(press.at), geometry.value);
 };
 
 const onPointerUp = (event: PointerEvent) => {
-    const current = hold.value;
-    if (!current || event.pointerId !== current.pointerId) return;
-    clearTimer();
-    hold.value = null;
-    if (!current.active) return;
-    // Der Klick nach dem Loslassen soll nichts eintragen
-    swallowClickUntil = event.timeStamp + 600;
-    const ball: PathBall = { x: current.x, y: current.y, zone: current.zone };
-    path.value = current.moving !== null ? path.value.map((entry, index) => index === current.moving ? ball : entry) : [...path.value, ball];
+    if (event.button === 0 && !(event.target as HTMLElement | null)?.closest('.KnechtControls, .kn-pick')) swallowNextClick();
+    if (!press || event.pointerId !== press.pointerId) return;
+    const { start, time } = press;
+    const contact = holdContact.value;
+    const slip = Math.hypot(event.clientX - start.x, event.clientY - start.y);
+    cancelPress();
+    if (contact) props.game.placeBall(contact, time);
+    else if (slip <= TAP_SLIP) enterTap(start);
+};
+
+const onPointerCancel = (event: PointerEvent) => { if (event.pointerId === press?.pointerId) cancelPress(); };
+
+// Klick ohne Finger oder Maus (Tastatur, Bedienungshilfen): keine Stelle, nur das Ziel
+const onClick = (target: number | 'airball' | null) => {
+    if (!props.isTarget || props.readonly) return;
+    const field = getGeometry();
+    if (!field) return;
+    if (props.game.pick.value) { if (typeof target === 'number') enterCup(target, field); }
+    else if (target === 'airball') enterAirball(field);
+    else if (target !== null && props.game.hittableCups.value.has(target)) enterCup(target, field);
+    else enterTable(field);
 };
 
 // Lange druecken oeffnet sonst das Kontextmenue des Browsers
-const onContextMenu = (event: Event) => { if (holdEnabled.value) event.preventDefault(); };
+const onContextMenu = (event: Event) => { if (props.isTarget) event.preventDefault(); };
 
-// true: der Klick ist erledigt (direkt nach dem Halten, oder als weiterer Ball im Ballweg)
-const takeClick = (event: MouseEvent) => {
-    if (event.timeStamp < swallowClickUntil) { event.stopPropagation(); return true; }
-    if (!path.value.length || !props.isTarget || props.game.pick.value || event.detail === 0) return false;
-    event.stopPropagation();
-    const tap = getTapPoint(event);
-    const zone = zoneAt(tap.x, tap.y);
-    if (!zone) return true;
-    path.value = [...path.value, { x: tap.x, y: tap.y, zone }];
-    vibrate(ZONE_HAPTICS[zone.kind]);
-    return true;
-};
+// ─── Ball auf dem Feld ───
+const path = computed(() => {
+    const placed = props.game.pendingBall.value?.path ?? [];
+    return holdContact.value ? addContact(placed, holdContact.value) : placed;
+});
+const showPath = computed(() => props.isTarget && !props.readonly && !!path.value.length && !!geometry.value && !props.game.pendingHolds.value.has('overlay'));
 
-const removeLastBall = () => { path.value = path.value.slice(0, -1); };
-const clearPath = () => { path.value = []; holdGeometry.value = null; };
+// Anderer Werfer oder anderes Team, waehrend der Finger liegt: das Halten gehoert nicht mehr zu diesem Wurf
+watch(() => [props.isTarget, props.game.selectedPlayer.value, props.game.pick.value], cancelPress);
+watch(() => props.game.pendingBall.value, refreshGeometry, { flush: 'post' });
 
-const commitPath = () => {
-    const result = pathResult.value;
-    if (!result) return;
-    const last = path.value[path.value.length - 1];
-    clearPath();
-    if (result.outcome === 'airball') {
-        if (props.game.throwMiss('airball')) vibrate('airball');
-        return;
+// ─── Feld des Nullwurfs ───
+// Synchron: der Tisch liegt dann noch so da wie beim Wurf (danach ist oft das andere Team dran)
+const flash = shallowRef<{ id: number; label: string; turned: boolean; style: Record<string, string> } | null>(null);
+watch(() => props.game.missFlash.value, miss => {
+    if (!miss || props.readonly || miss.rackTeam !== props.teamIndex || !root.value) return;
+    const field = getGeometry();
+    const { left, top, right, bottom } = root.value.getBoundingClientRect();
+    const bounds = { left, top, right, bottom };
+    // Die Airball-Zone liegt hinter dem Tisch und gehoert nicht zum Feld
+    const airball = getAirballRect();
+    if (airball && airball.width > airball.height) {
+        if (airball.top + airball.bottom < top + bottom) bounds.top = airball.bottom; else bounds.bottom = airball.top;
+    } else if (airball) {
+        if (airball.left + airball.right < left + right) bounds.left = airball.right; else bounds.right = airball.left;
     }
-    if (result.outcome === 'miss') {
-        if (props.game.throwMiss('miss', { ...(result.spot && { spot: result.spot }), ...(result.edge && { edge: result.edge }) })) {
-            props.game.markBall('miss', last.x, last.y, getBallSize());
-            vibrate(result.edge ? 'edge' : 'table');
-        }
-        return;
-    }
-    // Treffer, vorher auf dem Tisch = Bouncer (Aufprallstelle wie beim Bouncer in zwei Tipps)
-    if (result.bounceSpot) {
-        if (!props.game.bouncerArmed.value) props.game.toggleBouncer();
-        props.game.setBounceSpot(result.bounceSpot);
-    }
-    if (props.game.tapCup(result.cup, result.edge)) {
-        props.game.markBall('hit', last.x, last.y, getBallSize());
-        vibrate('hit');
-    }
-};
+    const rect = field && getQuadrantRect(miss.quadrant, miss.standing, field, bounds);
+    if (!rect) return;
+    flash.value = {
+        id: miss.id, label: QUADRANT_LABELS[miss.quadrant], turned: !!props.rotated,
+        style: { left: `${rect.left}px`, top: `${rect.top}px`, width: `${Math.max(0, rect.right - rect.left)}px`, height: `${Math.max(0, rect.bottom - rect.top)}px` },
+    };
+}, { flush: 'sync' });
 
-// Anderes Team am Zug, Spielstand geaendert (z.B. Rueckgaengig) oder Pro aus: offener Ballweg verfaellt
-watch(() => [props.isTarget, props.pro, props.game.actions.value.length], () => { cancelHold(); clearPath(); });
-onBeforeUnmount(cancelHold);
+let observer: ResizeObserver | null = null;
+onMounted(() => {
+    refreshGeometry();
+    window.addEventListener('resize', refreshGeometry);
+    if (typeof ResizeObserver === 'undefined' || !root.value) return;
+    observer = new ResizeObserver(refreshGeometry);
+    observer.observe(root.value);
+});
+onBeforeUnmount(() => {
+    cancelPress();
+    stopSwallowing();
+    window.removeEventListener('resize', refreshGeometry);
+    observer?.disconnect();
+});
 </script>
 
 <style scoped>
@@ -386,65 +387,13 @@ onBeforeUnmount(cancelHold);
 .kn-rack--left{ flex-direction: row; }
 .kn-rack--right{ flex-direction: row-reverse; }
 .kn-rack--rotated{ transform: rotate(180deg); }
-/* Knecht Pro: Halten fuer die Lupe, ohne dass der Browser scrollt, markiert oder ein Menue oeffnet */
-.kn-rack--hold{
+
+/* Halten, ohne dass der Browser scrollt, markiert oder ein Menue oeffnet */
+.kn-rack--target:not(.kn-rack--readonly){
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
-}
-
-/* ─── Knecht Pro: Ballweg bestaetigen ─── */
-.kn-path-bar{
-    position: absolute;
-    left: 8px;
-    right: 8px;
-    bottom: 8px;
-    z-index: 6;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 8px 10px;
-    border-radius: 14px;
-    background: var(--bp-surface);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, .2);
-}
-.kn-path-text{
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--bp-text-strong);
-}
-.kn-path-text--bad{
-    color: #E5484D;
-}
-.kn-path-actions{
-    display: flex;
-    gap: 6px;
-}
-.kn-path-button{
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    height: 40px;
-    padding: 0 12px;
-    border: 1px solid var(--bp-border);
-    border-radius: 10px;
-    background: var(--bp-surface);
-    color: var(--bp-text-strong);
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-}
-.kn-path-button--primary{
-    flex: 1;
-    border: none;
-    background: var(--main-color);
-    color: white;
-}
-.kn-path-button:disabled{
-    opacity: .4;
-    cursor: default;
 }
 
 .kn-rack--target{
@@ -695,6 +644,9 @@ onBeforeUnmount(cancelHold);
 .kn-rack--waiting.kn-rack--left .kn-front,
 .kn-rack--waiting.kn-rack--right .kn-front{ display: none; }
 .kn-zone-label-miss{
+    /* Immer zwei Zeilen: die Becher verschieben sich nicht, wenn der Hinweis wechselt */
+    min-height: 30px;
+    line-height: 1.4;
     font-size: 10px;
     text-align: center;
 }
@@ -708,6 +660,33 @@ onBeforeUnmount(cancelHold);
     letter-spacing: .03em;
     overflow-wrap: anywhere;
     hyphens: auto;
+}
+
+/* ─── Feld des Nullwurfs (Bildschirmkoordinaten, ueber dem Knecht) ─── */
+.kn-quadrant{
+    position: fixed;
+    z-index: 1040;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid rgba(245, 165, 36, .8);
+    border-radius: 14px;
+    background: rgba(245, 165, 36, .22);
+    pointer-events: none;
+    animation: kn-quadrant-flash .7s ease-out forwards !important;
+}
+.kn-quadrant span{
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #1F2328;
+    color: white;
+    font-size: 12px;
+    font-weight: 700;
+}
+@keyframes kn-quadrant-flash{
+    0%{ opacity: 0; }
+    15%, 55%{ opacity: 1; }
+    100%{ opacity: 0; }
 }
 
 /* ─── Zusatzbecher waehlen ─── */

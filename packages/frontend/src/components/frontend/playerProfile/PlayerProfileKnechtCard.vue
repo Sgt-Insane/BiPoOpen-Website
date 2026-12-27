@@ -27,7 +27,7 @@
             </div>
 
             <!-- Heatmap: wohin trifft man (aus Sicht des Werfers), bei Knecht Pro auch die Kanten -->
-            <div v-if="heatmap" class="pp-heat">
+            <div v-if="heatmap && hasHits" class="pp-heat">
                 <div class="pp-heat-head">
                     <span class="pp-heat-title">Wo du triffst</span>
                     <div v-if="hasEdges" class="pp-heat-switch" role="radiogroup" aria-label="Heatmap">
@@ -53,6 +53,26 @@
                 </div>
             </div>
 
+            <!-- Fehlwuerfe: kurz/lang und links/rechts um die Mitte der Becher, die gerade standen -->
+            <div v-if="hasMisses" class="pp-heat">
+                <span class="pp-heat-title">Wohin du verfehlst</span>
+                <div class="pp-heat-body">
+                    <div v-if="missFields.length" class="pp-miss">
+                        <div class="pp-miss-grid">
+                            <div v-for="field in missFields" :key="field.quadrant" class="pp-miss-field" :style="field.style" v-hint.tap="`${field.label}: ${field.count} von ${misses!.total} Nullwürfen`">
+                                <b>{{ field.share }} %</b>
+                                <span>{{ field.label }}</span>
+                            </div>
+                        </div>
+                        <div class="pp-heat-thrower">▲ du wirfst von hier</div>
+                    </div>
+                    <div class="pp-heat-facts">
+                        <div v-if="misses!.total"><b>{{ misses!.total }}</b><span>{{ misses!.total === 1 ? 'Nullwurf' : 'Nullwürfe' }} mit Stelle</span></div>
+                        <div v-if="airballSides"><b>{{ airballSides }}</b><span>Airballs links / rechts</span></div>
+                    </div>
+                </div>
+            </div>
+
             <div v-if="highlights.length" class="pp-knecht-highlights">
                 <span v-for="highlight in highlights" :key="highlight.label" class="pp-knecht-chip">
                     <KnechtIcon :name="highlight.icon" />
@@ -69,6 +89,7 @@ import GlossaryWord from '@/components/shared/GlossaryWord.vue';
 import KnechtIcon from '@/components/frontend/biPoKnecht/KnechtIcon.vue';
 import type { KnechtIconName } from '@/components/frontend/biPoKnecht/knechtIcons';
 import { getAccuracy, type KnechtCareerStats } from '@/components/frontend/biPoKnecht/knechtStats';
+import { MISS_QUADRANTS, QUADRANT_LABELS } from '@/components/frontend/biPoKnecht/knechtQuadrants';
 import type { CupHeatmap } from './playerHeatmap';
 
 const props = defineProps<{ stats: KnechtCareerStats; heatmap?: CupHeatmap | null }>();
@@ -92,6 +113,29 @@ const topCups = computed(() => {
 const frontShare = computed(() => {
     const total = heatValues.value.reduce((sum, value) => sum + value, 0);
     return total ? Math.round((heatValues.value[0] + heatValues.value[1] + heatValues.value[2]) / total * 100) : 0;
+});
+
+const hasHits = computed(() => !!props.heatmap?.hits.some(Boolean));
+
+// ─── Fehlwuerfe je Feld ───
+const misses = computed(() => props.heatmap?.misses ?? null);
+const airballSides = computed(() => {
+    const airballs = misses.value?.airballs;
+    return airballs && (airballs.links || airballs.rechts) ? `${airballs.links} / ${airballs.rechts}` : '';
+});
+const hasMisses = computed(() => !!misses.value?.total || !!airballSides.value);
+const missFields = computed(() => {
+    const { quadrants, total } = misses.value!;
+    if (!total) return [];
+    const max = Math.max(1, ...Object.values(quadrants));
+    return MISS_QUADRANTS.map(quadrant => {
+        const count = quadrants[quadrant];
+        const strength = count / max;
+        return {
+            quadrant, count, label: QUADRANT_LABELS[quadrant], share: Math.round(count / total * 100),
+            style: { '--heat': `${Math.round(12 + strength * 88)}%`, color: strength > .55 ? 'white' : 'var(--bp-text-strong)' },
+        };
+    });
 });
 
 const formatDecimal = (value: number) => value.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -212,6 +256,36 @@ const highlights = computed(() => {
 .pp-heat-facts span{
     font-size: 12px;
     color: var(--bp-text-muted);
+}
+
+/* ─── Fehlwuerfe je Feld ─── */
+.pp-miss{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+.pp-miss-grid{
+    display: grid;
+    grid-template-columns: 84px 84px;
+    gap: 4px;
+}
+.pp-miss-field{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 56px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--main-color) var(--heat), var(--bp-surface));
+    border: 1.5px solid color-mix(in srgb, var(--main-color) 35%, transparent);
+    line-height: 1.2;
+}
+.pp-miss-field b{
+    font-size: 15px;
+}
+.pp-miss-field span{
+    font-size: 11px;
 }
 
 .pp-knecht-games {

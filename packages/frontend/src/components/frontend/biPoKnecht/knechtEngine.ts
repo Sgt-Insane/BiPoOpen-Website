@@ -29,8 +29,8 @@ export type KnechtConfig = {
 export type ThrowOutcome = 'hit' | 'miss' | 'airball';
 
 export type KnechtAction =
-    | { type: 'throw'; player: number; outcome: ThrowOutcome; cup?: number; bouncer?: boolean; extraCups?: number[]; time: number; spot?: { x: number; y: number }; edge?: EdgeHit }
-    | { type: 'trickshot'; player: number; catcher: number; time: number }   // player hat verfehlt, catcher wirft den Trickshot
+    | { type: 'throw'; player: number; outcome: ThrowOutcome; cup?: number; bouncer?: boolean; extraCups?: number[]; time: number; spot?: { x: number; y: number }; edge?: EdgeHit; side?: 'links' | 'rechts' }    // side: Airball
+    | { type: 'trickshot'; player: number; catcher: number; time: number; spot?: { x: number; y: number }; edge?: EdgeHit }   // player hat verfehlt, catcher wirft den Trickshot
     | { type: 'reRack'; time: number }
     | { type: 'turnStart'; time: number }
     // Ellenbogen ueber der Tischkante (Schiedsrichter): 1. Call je Person gelb, ab dem 2. rot mit Strafbecher
@@ -208,6 +208,12 @@ export const getHittableCups = (state: KnechtState): number[] => {
     if (state.status !== 'playing') return [];
     if (state.decider?.teamIndex === state.activeTeamIndex) return [state.decider.cup];
     return sorted([...getStandingCups(getTargetRack(state)), ...getBombTargets(state)]);
+};
+
+// Becher, auf die gerade gezielt wird (Mitte fuer die Fehlwurf-Felder): die stehenden, am Ende der letzte getroffene
+export const getAimedCups = (state: KnechtState): number[] => {
+    const standing = getStandingCups(getTargetRack(state));
+    return standing.length || !state.decider ? standing : [state.decider.cup];
 };
 
 export type HitPreview = {
@@ -487,8 +493,9 @@ const applyThrow = (state: KnechtState, action: Extract<KnechtAction, { type: 't
 
     if (!preview) {
         state.streaks[team][action.player] = 0;
-        // Nullwurf: Landestelle und Kante (nur Statistik, aendert nichts am Spielstand)
-        const data = action.outcome === 'miss' ? { ...(action.spot && { spot: action.spot }), ...(action.edge && { edge: action.edge }) } : {};
+        // Nullwurf: Landestelle und Kante, Airball: links oder rechts (nur Statistik, aendert nichts am Spielstand)
+        const data = action.outcome === 'miss' ? { ...(action.spot && { spot: action.spot }), ...(action.edge && { edge: action.edge }) }
+            : { ...(action.side && { side: action.side }) };
         pushTurn(state, { playerIndex: action.player, teamIndex: team, type: action.outcome, data }, action.time, []);
         return endBall(state, action.time);
     }
@@ -575,7 +582,7 @@ const applyTrickshot = (state: KnechtState, action: Extract<KnechtAction, { type
     state.streaks[team][action.player] = 0;
     // Ein Trickshot setzt keine Serie fort: der Faenger beginnt eine neue
     state.streaks[team][action.catcher] = 0;
-    pushTurn(state, { playerIndex: action.player, teamIndex: team, type: 'trickshot', data: { catcherIndex: action.catcher } }, action.time, []);
+    pushTurn(state, { playerIndex: action.player, teamIndex: team, type: 'trickshot', data: { catcherIndex: action.catcher, ...(action.spot && { spot: action.spot }), ...(action.edge && { edge: action.edge }) } }, action.time, []);
     // Der Ball ist noch nicht entschieden: der Faenger wirft ihn erneut
     ball.lockedPlayer = action.catcher;
 };

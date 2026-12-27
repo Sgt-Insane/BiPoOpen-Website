@@ -138,10 +138,10 @@ declare global {
         cup: number; side: EdgeSide; angle?: number; double?: boolean; second?: { cup: number; angle: number };
         contacts?: { cup: number; angle: number }[]; count?: number; spinOut?: boolean;
     };
-    type AirballTurn = { };
+    type AirballTurn = { side?: 'links' | 'rechts' };   // aus Sicht des Werfers, bezogen auf die stehenden Becher (aeltere Eintraege ohne)
     type BombTurn = { cupIndex1: number, cupIndex2?: number, cupIndex3?: number, cupIndex4?: number, bouncer?: boolean };   // cupIndex4 / bouncer: Bombe per Bouncer (4 Becher)
     type BouncerTurn = { cupIndex1: number, cupIndex2?: number };
-    type TrickshotTurn = { catcherIndex?: number };     // wer den Ball gefangen hat und den Trickshot wirft
+    type TrickshotTurn = { catcherIndex?: number; spot?: { x: number; y: number }; edge?: EdgeHit };     // wer den Ball gefangen hat und den Trickshot wirft; spot/edge: was der Ball vorher beruehrt hat
     type OnFireTurn = { cupIndex: number, cupIndex2?: number, bouncer?: boolean };
     type BallsBackTurn = { cupIndex1: number, cupIndex2?: number, bouncer?: boolean };
     type LastCupTurn = { cupIndex: number, double?: boolean };   // double: weiterer Ball in den letzten Becher (Sofortsieg)

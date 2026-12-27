@@ -3,6 +3,7 @@ import crypto from "crypto";
 import LiveGame from "../models/LiveGame";
 import KnechtSession from "../models/KnechtSession";
 import { STREAM_ALIVE_MS } from "./LiveStream";
+import { cleanActions } from "../util/ballDetails";
 
 // Live-Spiele: nach dieser Zeit ohne Aenderung gilt ein Spiel als verlassen und wird abgeraeumt
 const STALE_MS = 2 * 60 * 60 * 1000;
@@ -125,7 +126,7 @@ const create = async (req: Request, res: Response) => {
             match,
             startTeamIndex: req.body.startTeamIndex ?? null,
             startedAt: req.body.startedAt ?? null,
-            actions: req.body.actions,
+            actions: cleanActions(req.body.actions),
             devices: [device],
             createdAt: now,
             updatedAt: now,
@@ -270,7 +271,7 @@ const sync = async (req: Request, res: Response) => {
     const { token, baseVersion } = req.body ?? {};
     if (typeof baseVersion !== 'number' || !isValidPayload(req.body)) return res.status(400).json({ message: 'invalid payload' });
     try {
-        const update: Record<string, unknown> = { actions: req.body.actions, updatedAt: Date.now() };
+        const update: Record<string, unknown> = { actions: cleanActions(req.body.actions), updatedAt: Date.now() };
         if (req.body.startTeamIndex !== undefined) update.startTeamIndex = req.body.startTeamIndex;
         if (typeof req.body.paused === 'boolean') update.paused = req.body.paused;
         if (typeof req.body.pausedBy === 'string' || req.body.pausedBy === null) update.pausedBy = typeof req.body.pausedBy === 'string' ? req.body.pausedBy.slice(0, 40) : null;

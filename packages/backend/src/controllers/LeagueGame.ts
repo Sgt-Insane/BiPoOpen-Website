@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import LeagueGame from "../models/LeagueGame";
 import { cardTeam, describeResult, gamePlayerNames, notify, pushEndpointOf, resultImageUrl } from "../util/notify";
 import { cleanLocation, withCleanLocation } from "../util/gameLocation";
+import { cleanTurns, withCleanTurns } from "../util/ballDetails";
 
 const createLeagueGame = (req: Request, res: Response, next: NextFunction) => {
     const { team1, team2, time, turns, endTime, season, league, cupId, cupRound, referee, events, cupColors, location } = req.body;
@@ -21,7 +22,7 @@ const createLeagueGame = (req: Request, res: Response, next: NextFunction) => {
         events,
         cupColors,
         location: cleanLocation(location),
-        turns: turns || [] // Falls noch keine Runden vorhanden sind
+        turns: cleanTurns(turns) || [] // Falls noch keine Runden vorhanden sind
     });
 
     leagueGame
@@ -63,7 +64,7 @@ const updateLeagueGame = (req: Request, res: Response, next: NextFunction) => {
     LeagueGame.findById(leagueGameId)
         .then((leagueGame) => {
             if (leagueGame) {
-                leagueGame.set(withCleanLocation(req.body));
+                leagueGame.set(withCleanTurns(withCleanLocation(req.body)));
 
                 leagueGame
                     .save()

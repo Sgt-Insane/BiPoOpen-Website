@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import OpenGame from "../models/OpenGame";
 import { cardTeam, describeResult, gamePlayerNames, notify, playerProfilePath, pushEndpointOf, resultImageUrl } from "../util/notify";
 import { cleanLocation, withCleanLocation } from "../util/gameLocation";
+import { cleanTurns, withCleanTurns } from "../util/ballDetails";
 
 const createOpenGame = (req: Request, res: Response, next: NextFunction) => {
     const { team1, team2, time, turns, endTime, referee, events, cupColors, location } = req.body;
@@ -17,7 +18,7 @@ const createOpenGame = (req: Request, res: Response, next: NextFunction) => {
         events,
         cupColors,
         location: cleanLocation(location),
-        turns: turns || [] // Falls noch keine Runden vorhanden sind
+        turns: cleanTurns(turns) || [] // Falls noch keine Runden vorhanden sind
     });
 
     openGame
@@ -78,7 +79,7 @@ const updateOpenGame = (req: Request, res: Response, next: NextFunction) => {
     OpenGame.findById(openGameId)
         .then((openGame) => {
             if (openGame) {
-                openGame.set(withCleanLocation(req.body));
+                openGame.set(withCleanTurns(withCleanLocation(req.body)));
 
                 openGame
                     .save({ validateBeforeSave: false})

@@ -181,7 +181,8 @@ const buildAction = (): KnechtAction | null => {
     if (draft.outcome === 'trickshot') return { type: 'trickshot', player: draft.player, catcher: draft.catcher, time: current.time };
     if (draft.outcome !== 'hit') {
         // Landestelle und Kante eines Nullwurfs bleiben beim Korrigieren erhalten
-        const keep = draft.outcome === 'miss' && current.type === 'throw' && current.outcome === 'miss' ? { spot: current.spot, edge: current.edge } : {};
+        const keep = draft.outcome === 'miss' && current.type === 'throw' && current.outcome === 'miss' ? { spot: current.spot, edge: current.edge }
+            : draft.outcome === 'airball' && current.type === 'throw' && current.outcome === 'airball' ? { side: current.side } : {};
         return { type: 'throw', player: draft.player, outcome: draft.outcome, time: current.time, ...keep };
     }
     if (draft.cup === undefined || !hittable.value.includes(draft.cup)) return null;
@@ -189,7 +190,9 @@ const buildAction = (): KnechtAction | null => {
     const preview = previewHit(stateBefore.value, draft.cup, draft.bouncer, draft.player);
     const kept = (current.type === 'throw' ? current.extraCups ?? [] : []).filter(cup => preview.extraCandidates.includes(cup));
     const extraCups = [...kept, ...preview.extraCandidates.filter(cup => !kept.includes(cup))].slice(0, preview.extrasNeeded);
-    return { type: 'throw', player: draft.player, outcome: 'hit', cup: draft.cup, bouncer: draft.bouncer, extraCups, time: current.time };
+    return { type: 'throw', player: draft.player, outcome: 'hit', cup: draft.cup, bouncer: draft.bouncer, extraCups, time: current.time,
+        // Kante und Aufprallstelle gehoeren zum Ball, auch wenn Werfer oder Becher korrigiert werden
+        ...(current.type === 'throw' && current.outcome === 'hit' && { ...(draft.bouncer && current.spot && { spot: current.spot }), ...(current.edge && { edge: current.edge }) }) };
 };
 
 const names = (teamIndex: number, playerIndex: number) => getPlayerName(props.game.match, teamIndex, playerIndex);
