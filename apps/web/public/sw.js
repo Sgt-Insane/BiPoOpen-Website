@@ -26,6 +26,50 @@ self.addEventListener('activate', (event) => {
     })());
 });
 
+// ─── Benachrichtigungen (Inhalt: PushMessage in packages/shared/src/push.ts) ───
+
+// Zahl auf dem App-Symbol: angezeigte, noch nicht weggetippte Nachrichten
+const updateBadge = async () => {
+    if (!self.navigator.setAppBadge) return;
+    const { length } = await self.registration.getNotifications();
+    await (length ? self.navigator.setAppBadge(length) : self.navigator.clearAppBadge());
+};
+
+self.addEventListener('push', (event) => {
+    const read = () => { try { return event.data?.json() ?? {}; } catch { return { body: event.data.text() }; } };
+    const { title = 'Weck BiPo Open', body = '', url = '/', image, tag, actions = [] } = read();
+    event.waitUntil((async () => {
+        await self.registration.showNotification(title, {
+            body, image, tag,
+            icon: '/pwa-icon-192.png',
+            badge: '/push-badge.png',       // Statusleiste auf Android, dort zaehlt nur die Form
+            renotify: !!tag,
+            actions: actions.slice(0, 2).map(({ action, title }) => ({ action, title })),
+            data: { url, actionUrls: Object.fromEntries(actions.map(({ action, url }) => [action, url])) },
+        });
+        await updateBadge();
+    })());
+});
+
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const { url = '/', actionUrls = {} } = event.notification.data ?? {};
+    const target = actionUrls[event.action] ?? url;
+    event.waitUntil((async () => {
+        await updateBadge();
+        // Offene Webseite: dort wechseln, ohne neu zu laden (composables/usePush.ts). Admin und Knecht bleiben ungestoert
+        const windows = await self.clients.matchAll({ type: 'window' });
+        const open = windows.find(client => !FOREIGN.test(new URL(client.url).pathname));
+        if (!open) return self.clients.openWindow(target);
+        open.postMessage({ type: 'push-navigate', url: target });
+        return open.focus();
+    })());
+});
+
+self.addEventListener('notificationclose', event => event.waitUntil(updateBadge()));
+
+// ─── Speicher ───
+
 const save = async ({ name, max }, request, response) => {
     const cache = await caches.open(name);
     // Neu eintragen, damit die aeltesten vorne stehen

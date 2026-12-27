@@ -61,6 +61,7 @@ usePageMeta(() => player.value.name, () => {
             <button type="button" class="back" aria-label="Zurück" @click="goBack"><i class="pi pi-chevron-left" /></button>
             <button type="button" class="image" aria-label="Profilbild ändern" @click="isImageOpen = true"><PlayerAvatar :name="player.name" :imageId="player.imageId" /><span><i class="pi pi-pencil" /></span></button>
             <div><h1>{{ player.name }}</h1><p class="bp-subtitle">{{ summary }}</p><PlayerDebts v-if="debts" :debts="debts" /></div>
+            <PlayerFollowButton :player="player" />
         </header>
         <PlayerEloCard v-if="profile.elo" :elo="profile.elo" />
         <PlayerLeagueCard :competitions="profile.competitions" />

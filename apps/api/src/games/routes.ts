@@ -1,10 +1,12 @@
-import { gameCreateSchema, gameDetailSchema, gameListSchema, gameQuerySchema, gameUpdateSchema, type Viewer } from '@bipo/shared';
+import { gameCreateSchema, gameDetailSchema, gameListSchema, gameQuerySchema, gameUpdateSchema, PUSH_ENDPOINT_HEADER, type Viewer } from '@bipo/shared';
 import type { Db } from '@bipo/db';
 import { Elysia } from 'elysia';
 import { z } from 'zod';
 import { authPlugin } from '../auth/plugin';
 import { ApiError } from '../errors';
 import { createLimit, MINUTE } from '../limit';
+import { createGameMessage } from '../push/gameMessage';
+import type { Push } from '../push/service';
 import type { Stats } from '../stats/store';
 import { getGame, listGames } from './read';
 import { createGame, setGameDeleted, updateGame } from './write';
@@ -12,7 +14,7 @@ import { createGame, setGameDeleted, updateGame } from './write';
 const params = z.object({ id: z.uuid() });
 const canSeeDeleted = (viewer: Viewer) => viewer.permissions.includes('game.delete');
 
-export const gameRoutes = (db: Db, stats: Stats) => {
+export const gameRoutes = (db: Db, stats: Stats, push: Push) => {
     // Eintragen geht ohne Konto, deshalb gebremst. Auf einer Feier haengen alle Handys am selben WLAN, also an derselben Adresse
     const limit = createLimit('Zu viele Spiele auf einmal', [{ max: 3, windowMs: MINUTE }, { max: 30, windowMs: 60 * MINUTE }]);
     return new Elysia({ prefix: '/games' })
@@ -28,7 +30,10 @@ export const gameRoutes = (db: Db, stats: Stats) => {
             const isRepeated = !!body.id && !!await db.game.count({ where: { id: body.id } });
             const id = await (isRepeated ? create() : limit.run({ viewer, headers }, create));
             stats.invalidate();
-            return getGame(db, stats, id, canSeeDeleted(viewer));
+            const game = await getGame(db, stats, id, canSeeDeleted(viewer));
+            // Nebenbei: Das Eintragen wartet nicht auf die Push-Dienste
+            if (!isRepeated) void createGameMessage(db, game).then(message => message && push.notifyGame(message, headers[PUSH_ENDPOINT_HEADER])).catch(console.error);
+            return game;
         }, { permission: 'game.create', body: gameCreateSchema, response: gameDetailSchema })
         .put('/:id', async ({ params, body, viewer }) => {
             await updateGame(db, params.id, body, viewer);

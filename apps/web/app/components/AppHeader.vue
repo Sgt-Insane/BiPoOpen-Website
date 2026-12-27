@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PUSH_SETTINGS_PATH } from '@bipo/shared';
 import logoDark from '../assets/logo-dark.svg';
 
 const route = useRoute();
@@ -6,6 +7,7 @@ const { isSearchOpen, isTournamentsOpen, isAddGameOpen } = useSheets();
 const { isDark, toggleColorScheme } = useColorScheme();
 const { canInstall, install } = usePwaInstall();
 const { isWinter } = useWinter();
+const { status: pushStatus } = usePush();
 </script>
 
 <template>
@@ -27,6 +29,7 @@ const { isWinter } = useWinter();
         <div class="actions">
             <button v-if="canInstall" type="button" class="install" aria-label="App installieren" @click="install"><i class="pi pi-download" /><span>App</span></button>
             <button type="button" class="bp-round-btn" :aria-label="isDark ? 'Helles Design' : 'Dunkles Design'" @click="toggleColorScheme"><i class="pi" :class="isDark ? 'pi-sun' : 'pi-moon'" /></button>
+            <NuxtLink :to="PUSH_SETTINGS_PATH" class="bp-round-btn" aria-label="Benachrichtigungen"><BellIcon :isFilled="pushStatus === 'active'" /></NuxtLink>
             <button type="button" class="bp-round-btn" aria-label="Spieler suchen" @click="isSearchOpen = true"><i class="pi pi-search" /></button>
         </div>
         <LazyWinterLights v-if="isWinter" />

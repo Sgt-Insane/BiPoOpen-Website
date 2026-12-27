@@ -11,12 +11,16 @@ import { createMedia } from './media/store';
 import { mileRoutes } from './miles/routes';
 import { placeRoutes } from './places/routes';
 import { playerRoutes } from './players/routes';
+import { createPush, type PushConfig, type SendPush } from './push/service';
+import { pushRoutes } from './push/routes';
 import { registrationRoutes } from './registrations/routes';
 import { shotRoutes } from './shots/routes';
 import { statsRoutes } from './stats/routes';
 import { createStats, type Stats } from './stats/store';
 
-export const createApp = ({ db, mediaFolder, stats = createStats(db) }: { db: Db; mediaFolder: string; stats?: Stats }) => {
+type Options = { db: Db; mediaFolder: string; stats?: Stats; vapid?: PushConfig; sendPush?: SendPush };
+export const createApp = ({ db, mediaFolder, stats = createStats(db), vapid, sendPush }: Options) => {
+    const push = createPush(db, vapid, sendPush);
     const media = createMedia(db, mediaFolder);
     return new Elysia({ adapter: node(), prefix: '/api' })
         // Jeder Fehler hat dieselbe Form: { message }
@@ -39,9 +43,10 @@ export const createApp = ({ db, mediaFolder, stats = createStats(db) }: { db: Db
         .use(playerRoutes(db, stats, media))
         .use(statsRoutes(stats))
         .use(competitionRoutes(db, stats, media))
-        .use(gameRoutes(db, stats))
+        .use(gameRoutes(db, stats, push))
         .use(mileRoutes(db, stats))
         .use(placeRoutes(db, stats))
+        .use(pushRoutes(db, push))
         .use(registrationRoutes(db, stats, media))
         .use(shotRoutes(db, stats))
         .use(mediaRoutes(db, stats, media));

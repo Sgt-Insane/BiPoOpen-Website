@@ -32,6 +32,7 @@ onBeforeUnmount(() => clearInterval(timer));
 <template>
     <div v-if="data">
         <h1 class="bp-title title bp-white-band bp-white-band--top">{{ competition.name }}</h1>
+        <PushPrompt v-if="isDrawn && isLive" title="Ergebnisse live aufs Handy?" text="Nachricht zu jedem Spiel in Gruppe und K.o.-Phase" :query="{ kategorie: 'tournamentResults' }" :storageKey="`bp-push-prompt-${slug}`" />
         <template v-if="isDrawn">
             <div class="bar bp-white-band"><UnderlineTabs :tabs="tabs" label="Turnier" /></div>
             <NuxtPage :data="data" @changed="refresh()" />

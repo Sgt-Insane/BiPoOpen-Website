@@ -1,6 +1,6 @@
 /// <reference path="../wasm.d.ts" />
 import { deflateSync, crc32 } from 'node:zlib';
-import { getMediaUrl } from '@bipo/shared';
+import { getMediaUrl, type GameDetail } from '@bipo/shared';
 import decodeWebp, { init as initWebp } from '@jsquash/webp/decode.js';
 import webpWasm from '@jsquash/webp/codec/dec/webp_dec.wasm?module';
 import { initWasm, Resvg } from '@resvg/resvg-wasm';
@@ -141,12 +141,44 @@ const prepare = async () => {
     return { fonts, logo: toDataUrl('image/png', await read('logo.png')) };
 };
 let prepared: ReturnType<typeof prepare> | undefined;
+const getAssets = () => (prepared ??= prepare());
+const BACKGROUND = `linear-gradient(135deg, ${RED} 0%, #C2323F 100%)`;
+const FONT = 'Roboto latin, Roboto latin-ext';
+const render = async (page: Node, width: number, height: number, fonts: Font[]) =>
+    Buffer.from(new Resvg(await satori(page as never, { width, height, fonts })).render().asPng());
 
 export const drawPreview = async (preview: Preview): Promise<Buffer> => {
-    const { fonts, logo } = await (prepared ??= prepare());
-    const page = box({ width: WIDTH, height: HEIGHT, flexDirection: 'column', padding: `48px ${PADDING}px 56px`, backgroundImage: `linear-gradient(135deg, ${RED} 0%, #C2323F 100%)`, color: '#fff', fontFamily: 'Roboto latin, Roboto latin-ext' },
+    const { fonts, logo } = await getAssets();
+    const page = box({ width: WIDTH, height: HEIGHT, flexDirection: 'column', padding: `48px ${PADDING}px 56px`, backgroundImage: BACKGROUND, color: '#fff', fontFamily: FONT },
         box({ alignItems: 'center', gap: 16, fontSize: 28, fontWeight: 900, letterSpacing: 1 }, box({ width: 60, height: 60, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: '#fff' }, image(logo, 48)), 'WECK BIPO OPEN'),
         await drawContent(preview, logo));
-    const svg = await satori(page as never, { width: WIDTH, height: HEIGHT, fonts });
-    return Buffer.from(new Resvg(svg).render().asPng());
+    return render(page, WIDTH, HEIGHT, fonts);
+};
+
+// ─── Ergebniskarte fuer Benachrichtigungen ───
+const RESULT = { width: 1024, height: 512, column: 340, face: 170 };
+
+// Gewinner links, Verlierer abgeblendet. Mit Team das Logo, sonst die Spieler
+export const drawResult = async ({ sides, competition, stage }: GameDetail): Promise<Buffer> => {
+    const { fonts } = await getAssets();
+    const [winner, loser] = sides[0].score >= sides[1].score ? sides : [sides[1], sides[0]];
+    const drawSide = async ({ team, players }: GameDetail['sides'][number], isLoser: boolean) => {
+        const names = players.map(({ player }) => player?.name ?? 'Unbekannt');
+        const faces = await Promise.all((team?.logoId ? [{ name: team.name, imageId: team.logoId, isTeam: true }]
+            : players.slice(0, 2).map(({ player }) => ({ name: player?.name ?? '?', imageId: player?.imageId }))).map(loadFace));
+        const label = clean(team?.name ?? (names.length > 2 ? `${names[0]!.split(' ')[0]} & ${names.length - 1} weitere` : names.map(name => name.split(' ')[0]).join(' & ')));
+        return box({ width: RESULT.column, flexDirection: 'column', alignItems: 'center', gap: 22, opacity: isLoser ? .6 : 1 },
+            box({ height: RESULT.face }, ...faces.map((face, index) => box({ marginLeft: index ? -44 : 0 }, drawFace(face, RESULT.face)))),
+            box({ width: RESULT.column - 20, justifyContent: 'center', fontSize: label.length > 18 ? 32 : 38, fontWeight: 900, lineHeight: 1.15, textAlign: 'center' }, label));
+    };
+    const format = (score: number) => String(score).replace('.', ',');
+    const title = !competition || !stage ? 'Offenes Spiel' : competition.type === 'cup' ? 'League Cup' : competition.type === 'league' && stage.type === 'season' ? 'BiPo League' : stage.name;
+    const hasLongScore = [winner, loser].some(({ score }) => format(score).length > 2);
+    const page = box({ width: RESULT.width, height: RESULT.height, alignItems: 'center', justifyContent: 'center', backgroundImage: BACKGROUND, color: '#fff', fontFamily: FONT },
+        await drawSide(winner, false),
+        box({ width: RESULT.width - 2 * RESULT.column - 16, flexDirection: 'column', alignItems: 'center', gap: 10 },
+            box({ fontSize: hasLongScore ? 76 : 108, fontWeight: 900, lineHeight: 1 }, `${format(winner.score)} : ${format(loser.score)}`),
+            box({ justifyContent: 'center', fontSize: 28, fontWeight: 700, opacity: .85, textAlign: 'center' }, title)),
+        await drawSide(loser, winner.score !== loser.score));
+    return render(page, RESULT.width, RESULT.height, fonts);
 };

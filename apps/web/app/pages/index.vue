@@ -17,6 +17,8 @@ const photoIds = useState<string[]>('home-photos', () => []);
 if (!photoIds.value.length) photoIds.value = await loadRandomPhotoIds(HERO_PHOTO_COUNT + GALLERY_PHOTO_COUNT);
 
 const startedAt = now.value;
+const isApp = ref(false);
+onMounted(() => { isApp.value = isInstalled(); });
 const slides = computed(() => (highlights.value ? getHomeSlides(highlights.value, startedAt) : [])
     .map((slide, index) => ({ slide, order: orders.value[index] ?? 1 })).sort((a, b) => a.order - b.order).map(({ slide }) => slide));
 </script>
@@ -25,6 +27,7 @@ const slides = computed(() => (highlights.value ? getHomeSlides(highlights.value
     <div class="home">
         <h1 class="visually-hidden">Weck BiPo Open</h1>
         <HomeHero v-if="slides.length" :slides="slides" :photoIds="photoIds.slice(0, HERO_PHOTO_COUNT)" />
+        <PushPrompt v-if="isApp" title="Benachrichtigungen einschalten" text="Erfahre sofort von neuen Spielen." storageKey="bp-push-prompt-home" />
         <HomeRegistrations v-if="highlights" :registrations="highlights.registrations" />
         <HomeRecentGames />
         <HomePlacesCard />

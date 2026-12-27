@@ -8,13 +8,11 @@ let isListening = false;
 export const usePwaInstall = () => {
     const canInstall = useState('can-install', () => false);
     const toast = useToast();
-    const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
 
     onMounted(() => {
         if (isListening) return;
         isListening = true;
-        const isInstalled = matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
-        if (isInstalled) return;
+        if (isInstalled()) return;
         // iPhones melden sich nicht von selbst, dort hilft nur eine Anleitung
         canInstall.value = isIos();
         window.addEventListener('beforeinstallprompt', (event) => {

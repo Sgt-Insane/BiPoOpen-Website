@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { GameUpdate, LocationInput } from '@bipo/shared';
+import { PUSH_ENDPOINT_HEADER, type GameUpdate, type LocationInput } from '@bipo/shared';
 
 const visible = defineModel<boolean>('visible', { required: true });
 // isWaiting: Die Seite laesst oben erst noch etwas auswaehlen, z.B. die Paarung im Pokal
@@ -80,7 +80,7 @@ const save = async () => {
         await locationField.value?.settle();
         if (!game.value) {
             const { detail, stage, matchup } = props.entry;
-            await unwrap(api.games.post({ id: newId, playedAt: time!, location: location.value, cupColors: [], stageId: detail && stage?.id, matchupId: matchup?.id, sides: newSides }));
+            await unwrap(api.games.post({ id: newId, playedAt: time!, location: location.value, cupColors: [], stageId: detail && stage?.id, matchupId: matchup?.id, sides: newSides }, { headers: { [PUSH_ENDPOINT_HEADER]: pushSender.endpoint || undefined } }));
         } else {
             const old = toGameUpdate(game.value);
             // Unveraendert: Sekunden behalten. Sonst verschiebt sich das Ende mit

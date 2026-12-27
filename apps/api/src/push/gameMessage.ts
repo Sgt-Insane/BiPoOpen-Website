@@ -1,0 +1,48 @@
+import { getPlayerPath, getStagePath, type Game } from '@bipo/shared';
+import type { Db } from '@bipo/db';
+import type { GameMessage } from './service';
+
+// Aelter eingetragene Spiele sind keine Neuigkeit
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+type Side = Game['sides'][number];
+const formatScore = (score: number) => String(score).replace('.', ',');
+const getNames = ({ players }: Side) => players.map(({ player }) => player?.name ?? 'Unbekannt').join(' & ');
+
+// Der Gewinner steht immer vorne: "Max & Tim gewinnen 10 : 7" oder mit Teamnamen "Don Promillo 10 : 3 BPC Likör"
+export const createGameMessage = async (db: Db, game: Game): Promise<GameMessage | null> => {
+    const { id, competition, stage, sides, playedAt } = game;
+    if (playedAt && Date.now() - playedAt.getTime() > MAX_AGE_MS) return null;
+    const [winner, loser] = sides[0].score >= sides[1].score ? sides : [sides[1], sides[0]];
+    const isDraw = winner.score === loser.score;
+    const score = `${formatScore(winner.score)} : ${formatScore(loser.score)}`;
+    const common = {
+        playerIds: sides.flatMap(({ players }) => players.flatMap(({ player }) => player?.id ?? [])),
+        message: { tag: `game-${id}`, image: `/vorschau/spiel/${id}.png` },
+    };
+
+    if (!competition || !stage) {
+        const first = winner.players.find(({ player }) => player)?.player;
+        const title = isDraw ? `${getNames(winner)} ${score} ${getNames(loser)}` : `${getNames(winner)} ${winner.players.length > 1 ? 'gewinnen' : 'gewinnt'} ${score}`;
+        return {
+            ...common, category: 'openGames',
+            message: {
+                ...common.message, title: `🍺 ${title}`, body: isDraw ? 'Unentschieden · Offenes Spiel' : `gegen ${getNames(loser)} · Offenes Spiel`, url: '/Ergebnisse',
+                actions: [{ action: 'game', title: 'Spiel ansehen', url: '/Ergebnisse' }, ...first ? [{ action: 'profile', title: `Profil von ${first.name.split(' ')[0]}`, url: getPlayerPath(first) }] : []],
+            },
+        };
+    }
+
+    const details = await db.competition.findUniqueOrThrow({ where: { id: competition.id }, select: { type: true, slug: true, season: true, division: true } });
+    const url = getStagePath({ ...details, type: competition.type }, stage);
+    const isTournament = competition.type === 'tournament';
+    const name = (side: Side) => side.team?.name ?? getNames(side);
+    return {
+        ...common, category: isTournament ? 'tournamentResults' : 'leagueGames',
+        message: {
+            ...common.message, title: `${isTournament ? '🔥' : '🏆'} ${name(winner)} ${score} ${name(loser)}`, url,
+            body: isTournament ? `${competition.name} · ${stage.name}` : competition.type === 'cup' ? `BiPo League Cup · ${stage.name}` : `${details.division}. Liga · BiPo League`,
+            actions: [{ action: 'stage', title: isTournament ? `${stage.name} ansehen` : competition.type === 'cup' ? 'Pokal ansehen' : 'Zur Liga', url }],
+        },
+    };
+};

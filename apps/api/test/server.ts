@@ -6,15 +6,16 @@ import { createAdmin } from '@bipo/db';
 import { createTestDb, type LegacyData } from '@bipo/db/testing';
 import { treaty } from '@elysiajs/eden';
 import { createApp, type App } from '../src/app';
+import type { SendPush } from '../src/push/service';
 
 export const PASSWORD = 'geheim';
 
 // Echter Server mit eigener Datenbank, angesprochen wie aus dem Frontend
-export const startApi = async (data?: LegacyData) => {
+export const startApi = async (data?: LegacyData, sendPush?: SendPush) => {
     const { db, close } = await createTestDb(data);
     await createAdmin(db, 'Chef', PASSWORD);
     const mediaFolder = await mkdtemp(join(tmpdir(), 'bipo-media-'));
-    const app = createApp({ db, mediaFolder });
+    const app = createApp({ db, mediaFolder, sendPush, ...sendPush && { vapid: { publicKey: 'oeffentlich', privateKey: 'geheim', subject: 'https://example.com' } } });
     // Der Adapter verraet nicht, welchen Port er bei "0" bekommt: vorher einen freien suchen
     const port = await new Promise<number>((resolve) => {
         const probe = createServer().listen(0, '127.0.0.1', () => {

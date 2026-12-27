@@ -5,9 +5,10 @@ import { playerSchema } from '../player';
 const START_MONTH = 11, START_DAY = 4, START_HOUR = 18;
 
 // Das neueste erschienene Wrapped
+export const getWrappedStart = (year: number) => new Date(year, START_MONTH, START_DAY, START_HOUR).getTime();
 export const getWrappedYear = (now: number) => {
     const year = new Date(now).getFullYear();
-    return now >= new Date(year, START_MONTH, START_DAY, START_HOUR).getTime() ? year : year - 1;
+    return now >= getWrappedStart(year) ? year : year - 1;
 };
 // Auf der Startseite steht es bis Ende Januar
 export const isWrappedSeason = (now: number) => now < new Date(getWrappedYear(now) + 1, 1, 1).getTime();
