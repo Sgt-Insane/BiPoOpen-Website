@@ -27,6 +27,7 @@ const slides = computed(() => (highlights.value ? getHomeSlides(highlights.value
     <div class="home">
         <h1 class="visually-hidden">Weck BiPo Open</h1>
         <HomeHero v-if="slides.length" :slides="slides" :photoIds="photoIds.slice(0, HERO_PHOTO_COUNT)" />
+        <HomeLiveGames />
         <PushPrompt v-if="isApp" title="Benachrichtigungen einschalten" text="Erfahre sofort von neuen Spielen." storageKey="bp-push-prompt-home" />
         <HomeRegistrations v-if="highlights" :registrations="highlights.registrations" />
         <HomeRecentGames />

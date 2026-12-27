@@ -6,6 +6,7 @@ import { authRoutes } from './auth/routes';
 import { competitionRoutes } from './competitions/routes';
 import { ApiError } from './errors';
 import { gameRoutes } from './games/routes';
+import { liveRoutes } from './live/routes';
 import { mediaRoutes } from './media/routes';
 import { createMedia } from './media/store';
 import { mileRoutes } from './miles/routes';
@@ -44,6 +45,7 @@ export const createApp = ({ db, mediaFolder, stats = createStats(db), vapid, sen
         .use(statsRoutes(stats))
         .use(competitionRoutes(db, stats, media))
         .use(gameRoutes(db, stats, push))
+        .use(liveRoutes(db))
         .use(mileRoutes(db, stats))
         .use(placeRoutes(db, stats))
         .use(pushRoutes(db, push))

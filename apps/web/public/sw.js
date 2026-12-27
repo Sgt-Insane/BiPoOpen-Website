@@ -110,8 +110,8 @@ const cacheFirst = async (event, cache) => {
 };
 
 const FOREIGN = /^\/(admin|Knecht)(\/|$)/;
-// Was vom Konto abhaengt, wird nie gespeichert
-const isPrivate = ({ pathname, searchParams }) => /^\/api\/(auth|manage|health)(\/|$)/.test(pathname) || searchParams.has('deleted');
+// Was vom Konto abhaengt oder nur gerade jetzt stimmt, wird nie gespeichert
+const isPrivate = ({ pathname, searchParams }) => /^\/api\/(auth|health|live|manage|push)(\/|$)/.test(pathname) || searchParams.has('deleted');
 
 self.addEventListener('fetch', (event) => {
     const { request } = event;

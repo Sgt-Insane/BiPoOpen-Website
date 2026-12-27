@@ -1,13 +1,10 @@
 import type { GameEvent } from '../gameEvent';
+import { OVERTIME_FORMATION, RE_RACK_FORMATIONS } from '../knecht/engine';
 import { CUP_COUNT, findFormation, type Formation } from './formations';
 import type { Pair } from './statGame';
 
 // Welcher Becher wann und von wem abgeraeumt wurde. Re-Rack und Verlaengerung stellen die Becher neu auf:
 // Dann beginnt fuer diese Seite ein neuer Abschnitt.
-
-// Stehende Becher nach einem Re-Rack, immer mittig an der Spitze
-const RE_RACK_CUPS: Record<number, number[]> = { 6: [0, 1, 2, 3, 4, 5], 4: [0, 1, 2, 4], 3: [0, 1, 2] };
-const OVERTIME_CUPS = [0, 1, 2];
 
 export type CupFall = { order: number; event: GameEvent };
 export type RackPhase = {
@@ -54,9 +51,9 @@ export const getCupHistory = (events: GameEvent[]) => {
     for (const event of events) {
         const owner = isAgainstOwnSide(event) ? event.side : getOther(event.side);
         if (event.type === 'overtime') {
-            setUp(0, event, OVERTIME_CUPS);
-            setUp(1, event, OVERTIME_CUPS);
-        } else if (event.type === 'reRack') setUp(owner, event, RE_RACK_CUPS[standing[owner].size] ?? [...standing[owner]]);
+            setUp(0, event, OVERTIME_FORMATION);
+            setUp(1, event, OVERTIME_FORMATION);
+        } else if (event.type === 'reRack') setUp(owner, event, RE_RACK_FORMATIONS[standing[owner].size] ?? [...standing[owner]]);
 
         const cups = getEventCups(event);
         if (!cups.length) continue;

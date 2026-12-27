@@ -15,3 +15,4 @@ export const getStagePath = ({ type, slug, season, division }: Pick<Competition,
     const group = stage.name.match(/^Gruppe (\w)$/)?.[1];
     return `${getTournamentPath(slug)}/${group ? `Gruppenphase?gruppe=${group}` : 'K.o.Phase'}`;
 };
+export const getLivePath = (id: string) => `/Live/${id}`;

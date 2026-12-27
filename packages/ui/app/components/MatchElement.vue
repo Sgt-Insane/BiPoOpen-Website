@@ -6,6 +6,7 @@ const props = defineProps<{
     showChip?: boolean;                 // Kopfzeile: Spielart
     timestamp?: 'date' | 'clock';       // 'clock', wenn das Datum schon drumherum steht
     showElo?: boolean;                  // Elo nach dem Spiel. Die Veraenderung erst aufgeklappt
+    isLive?: boolean;                   // laeuft noch: kein Sieger, nichts zum Aufklappen
     compact?: boolean;                  // kleinere Logos und Schrift fuer lange Listen
 }>();
 const slots = defineSlots<{ meta?: () => unknown; bottom?: () => unknown }>();
@@ -25,11 +26,11 @@ const timeLabel = computed(() => {
     // Turnierspiele ohne Uhrzeit
     return props.timestamp === 'date' && competition?.startsAt ? competition.startsAt.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' }) : '';
 });
-const hasMeta = computed(() => props.showChip || !!timeLabel.value || !!slots.meta);
+const hasMeta = computed(() => props.isLive || props.showChip || !!timeLabel.value || !!slots.meta);
 const place = computed(() => (hasMeta.value || !props.compact ? props.match.location : null));
 const { placePath } = useAppConfig();
 
-const isFinished = computed(() => props.match.sides.every(({ score }) => score !== null));
+const isFinished = computed(() => !props.isLive && props.match.sides.every(({ score }) => score !== null));
 const hasTimeline = computed(() => props.match.hasEvents && !!props.match.id);
 const isTeamGame = computed(() => props.match.sides.some(({ players }) => players.length > 1));
 const hasDetails = computed(() => isFinished.value && (isTeamGame.value || hasTimeline.value));
@@ -39,6 +40,7 @@ const isWinner = (side: 0 | 1) => isFinished.value && props.match.sides[side].sc
 <template>
     <div class="Match" :class="{ 'Match--compact': compact }">
         <div v-if="hasMeta || place" class="mt-header">
+            <span v-if="isLive" class="mt-chip mt-chip--live">Live</span>
             <span v-if="showChip" class="mt-chip" :class="`mt-chip--${gameType}`">{{ typeLabel }}</span>
             <span v-if="timeLabel" class="mt-date">{{ timeLabel }}</span>
             <NuxtLink v-if="place && placePath" :to="{ path: placePath, query: { ort: place.id } }" class="mt-place"><i class="pi pi-map-marker" />{{ place.name }}</NuxtLink>
@@ -107,6 +109,10 @@ const isWinner = (side: 0 | 1) => isFinished.value && props.match.sides[side].sc
    font-size: clamp(12px, 3.1vw, 13px);
    font-weight: 700;
    line-height: 18px;
+}
+.mt-chip--live{
+   background: #D93A40;
+   color: white;
 }
 .mt-chip--cup{
    background: var(--bp-primary-weak);

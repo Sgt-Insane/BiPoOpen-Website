@@ -7,6 +7,8 @@ const emit = defineEmits<{ changed: [] }>();
 const api = useApi();
 const { data: detail, refresh } = useAsyncData(`place-${props.place.id}`, () => unwrap(api.places({ id: props.place.id }).get()));
 const { games, remaining, isBusy, loadMore, reload } = useGamePages(`place-games-${props.place.id}`, { locationId: props.place.id }, { previewCount: 3 });
+const { games: allLiveGames } = useLiveGames();
+const liveGames = computed(() => allLiveGames.value.filter(({ game }) => game.location?.id === props.place.id));
 const onChanged = async () => {
     await Promise.all([refresh(), reload()]);
     emit('changed');
@@ -15,6 +17,7 @@ const formatTally = ({ games, wins }: { games: number; wins: number }) => `${Mat
 </script>
 
 <template>
+    <LiveGameCard v-for="live in liveGames" :key="live.id" :live="live" />
     <p v-if="!place.games" class="bp-empty">Hier wurde noch kein Spiel mit Standort eingetragen.</p>
     <div v-else>
         <div class="stats">

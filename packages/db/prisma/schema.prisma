@@ -392,14 +392,12 @@ model Media {
 model LiveGame {
   id             String    @id @default(uuid(7)) @db.Uuid
   code           String    @unique
-  match          Json
-  startTeamIndex Int?      @map("start_team_index") @db.SmallInt
-  startedAt      DateTime? @map("started_at") @db.Timestamptz(3)
-  actions        Json
+  game           Json // Teams, Spieler und Ort beim Start (gameSchema)
+  state          Json // Aktionen, Anwurf und Pause (LiveState in packages/shared/src/knecht/live.ts)
   version        Int       @default(0) // waechst mit jeder Aenderung, verhindert gleichzeitiges Ueberschreiben
   status         String    @default("live") // live | saving | done | aborted
-  pausedBy       String?   @map("paused_by")
-  isPaused       Boolean   @default(false) @map("is_paused")
+  savingDeviceId String?   @map("saving_device_id") @db.Uuid // Geraet, das gerade eintraegt
+  endedBy        String?   @map("ended_by")
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 

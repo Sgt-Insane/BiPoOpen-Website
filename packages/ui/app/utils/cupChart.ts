@@ -96,6 +96,7 @@ const LEGEND_MARK = 20;     // Farbstrich und Abstand vor jedem Namen
 const LEGEND_GAP = 14;
 const LEGEND_FONT = 12;
 const MIN_END_GAP = 30;     // Endstaende bei knappem Ergebnis nicht uebereinander
+const MAX_END_Y = C.plotHeight - 12;
 const RARE = 5;             // ab dieser Wichtigkeit ist ein Moment selten
 
 export const buildCupChart = (game: ThrowGame, width: number, measure: MeasureText) => {
@@ -156,8 +157,10 @@ export const buildCupChart = (game: ThrowGame, width: number, measure: MeasureTe
     });
 
     const ends = ([0, 1] as const).map(side => ({ side, score: formatScore(finals[side]), y: toY(finals[side]) })).sort((a, b) => a.y - b.y);
+    // Ganz unten steht sonst "Becher" auf der Zeitachse
+    ends[1]!.y = Math.min(MAX_END_Y, ends[1]!.y);
     if (ends[1]!.y - ends[0]!.y < MIN_END_GAP) {
-        ends[1]!.y = Math.min(C.plotHeight, ends[0]!.y + MIN_END_GAP);
+        ends[1]!.y = Math.min(MAX_END_Y, ends[0]!.y + MIN_END_GAP);
         ends[0]!.y = ends[1]!.y - MIN_END_GAP;
     }
 
