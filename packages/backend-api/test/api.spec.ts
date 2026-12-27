@@ -202,6 +202,32 @@ describe('Offene Spiele', () => {
     });
 });
 
+describe('Bremse beim Eintragen', () => {
+    const post = (client: Api['guest'], id?: string, score = 10) => client.games.post({ id, playedAt: new Date(), cupColors: [], sides: [
+        { score, players: [{ name: 'Bremse Eins', score }] }, { score: 3, players: [{ name: 'Bremse Zwei', score: 3 }] },
+    ] });
+
+    it('laesst drei Spiele je Minute und Adresse zu', async () => {
+        const client = api.guestFrom('9.9.9.1');
+        const id = crypto.randomUUID();
+        const results = await Promise.all([post(client, id), ...Array.from({ length: 4 }, () => post(client))]);
+        expect(results.map(({ status }) => status).sort()).toEqual([200, 200, 200, 429, 429]);
+        expect((await post(client)).error?.value).toMatchObject({ message: expect.stringMatching(/^Zu viele Spiele auf einmal, bitte in .+ nochmal probieren$/) });
+
+        const saved = results.find(({ data }) => data)!.data!.id;
+        expect((await post(client, saved)).status).toBe(200);           // Wiederholung
+        expect((await post(api.guestFrom('9.9.9.2'))).status).toBe(200);
+    });
+
+    it('zaehlt abgelehnte Eingaben nicht und bremst den Admin nicht', async () => {
+        const client = api.guestFrom('9.9.9.3');
+        const same = { score: 5, players: [{ name: 'Bremse Eins', score: 5 }] };
+        for (let i = 0; i < 4; i++) expect((await client.games.post({ playedAt: new Date(), cupColors: [], sides: [same, same] })).status).toBe(400);
+        expect((await post(client)).status).toBe(200);
+        for (let i = 0; i < 5; i++) expect((await post(api.admin)).status).toBe(200);
+    });
+});
+
 describe('Statistik', () => {
     it('rechnet nach Eintragen, Bearbeiten und Loeschen neu', async () => {
         const getStats = async () => (await guest.players({ slug: 'stat-eins' }).get({ query: {} })).data;

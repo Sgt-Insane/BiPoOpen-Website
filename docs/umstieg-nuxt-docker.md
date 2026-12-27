@@ -123,13 +123,14 @@ Das erste Admin-Konto entsteht beim Hochfahren aus `ADMIN_NAME` und `ADMIN_PASSW
 Der Admin-Login ist kein Sonderfall, sondern das erste Stück des späteren Kontosystems (#29):
 - Ein Admin ist ein normales Konto mit der Rolle `admin`. Neue Rollen brauchen keinen Umbau.
 - Rechte wie `game.create`, `game.edit`, `game.delete` oder `competition.manage` stehen in `shared`, dazu welche Rolle welche Rechte hat. Die API prüft immer das Recht, nie die Rolle.
-- „Nicht angemeldet“ ist auch eine Rolle (`guest`) und darf zuerst Spiele eintragen. Soll das später nur mit Konto gehen, ändert sich eine Zeile.
+- „Nicht angemeldet“ ist auch eine Rolle (`guest`) und darf Spiele eintragen, auch wenn es später Konten gibt.
+- **Schutz vor Spam:** Je Internetanschluss gehen 3 Spiele pro Minute und 30 pro Stunde (`limit.ts`). Wiederholte und abgelehnte Anfragen zählen nicht, für Admins gilt die Bremse nicht. Beim Staging prüfen, dass nginx die echten Adressen sieht, sonst teilen sich alle eine Grenze.
 - `games.created_by` merkt sich das Konto, falls vorhanden. So geht später „eigene Spiele bearbeiten“.
 - Die Anmeldung läuft über ein sicheres Cookie und gilt damit für Web, Knecht und Admin zugleich.
 
 ### Übertragung der alten Daten
 Umgesetzt in `packages/shared-db/src/import`. Der Import liest die öffentliche API der alten Seite, braucht also keinen Zugang zu MongoDB.
-- Namen, die sich nur in Groß-/Kleinschreibung oder Leerzeichen unterscheiden, werden zusammengelegt. Ähnliche Namen wie „Maja“ und „Maya Langer“ nicht, außer sie stehen in der Korrekturliste in `names.ts` (bisher Luisa Wieneke, Nina Bienek, Rene Manke, Frederick Reckhaus und Fabio Riedl).
+- Namen, die sich nur in Groß-/Kleinschreibung oder Leerzeichen unterscheiden, werden zusammengelegt. Ähnliche Namen nicht, außer sie stehen in der Korrekturliste in `names.ts` (bisher Luisa Wieneke, Nina Bienek, Rene Manke, Frederick Reckhaus, Fabio Riedl, Maja Langer und Jenni Lemke). Martin und Marvin Brandt sind zwei verschiedene Personen.
 - Der **Prüfbericht** läuft nach jedem Import mit: Anzahl Spiele, Würfe und Shots, Spiele, Siege und Treffer je Spieler, Turniersieger. Stand 27.12.2026: 1.577 Spiele, 290 Spieler, keine Abweichung.
 - Turnier 2021 ist schon heute unvollständig: 8 Spiele mit Ergebnis, K.o.-Runde ohne Teams.
 - Profilbilder und Teamlogos kommen mit (93 Bilder).
@@ -188,6 +189,8 @@ Die alte Seite läuft auf Vercel weiter, bis Schritt 9 abgeschlossen ist.
 
 **Von dir entschieden (27.12.2026)**
 - Login nur für Admins: alles unter `/admin` sowie Bearbeiten und Löschen. Eintragen und Knecht bleiben ohne Login, Accounts mit Nutzungsrechten (#29) kommen später und sind im Datenmodell schon vorgesehen.
+- Eintragen bleibt auch mit Konten für alle offen, aber mit Bremse gegen Spam.
+- Die Verwaltung bleibt eine eigene App unter `/admin/`, damit sich ihr Code nicht mit der Webseite mischt. Das Profil verlinkt sie nur für Konten mit passendem Recht.
 - Images liegen in der GitHub-Registry.
 - Turnierfotos bleiben vorerst bei Google Drive.
 - Auf der alten Seite werden bis zur Umstellung nur noch Fehler behoben.

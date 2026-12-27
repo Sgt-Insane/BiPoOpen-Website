@@ -32,7 +32,9 @@ export const startApi = async (data?: LegacyData) => {
     const sessionCookie = (await logIn(PASSWORD)).headers.get('set-cookie')!.split(';')[0]!;
     return {
         db, mediaFolder, baseUrl, logIn, sessionCookie,
-        guest: treaty<App>(baseUrl).api,
+        // Jede Anfrage von einer anderen Adresse, damit die Bremse die Tests nicht stoert
+        guest: treaty<App>(baseUrl, { headers: () => ({ 'x-real-ip': crypto.randomUUID() }) }).api,
+        guestFrom: (address: string) => treaty<App>(baseUrl, { headers: { 'x-real-ip': address } }).api,
         admin: treaty<App>(baseUrl, { headers: { cookie: sessionCookie } }).api,
         stop: async () => {
             await stopServer();
