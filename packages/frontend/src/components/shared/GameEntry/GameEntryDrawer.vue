@@ -301,6 +301,7 @@ const hasAllNames = computed(() => filledSides.value.every(side => side.players.
 const hasDuplicateNames = computed(() =>
     new Set(allNames.value.map(name => name.toLowerCase())).size !== allNames.value.length
 );
+const totalsLabel = computed(() => `${totals.value[0]} : ${totals.value[1]}`);
 const hasAllScores = computed(() => totals.value.every(total => total !== null));
 const isDraw = computed(() => hasAllScores.value && totals.value[0] === totals.value[1]);
 
