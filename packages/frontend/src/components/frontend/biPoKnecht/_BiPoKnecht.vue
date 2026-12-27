@@ -60,7 +60,7 @@ import { useKnechtLaunch } from './useKnechtLaunch';
 import { isDemoMode } from '@/util/demoGames';
 import { isCurrentBinding, isLiveEnabled, LiveJoinError, peekLiveGame, setLiveEnabled, type LiveGame, type LiveProgress } from './knechtLive';
 import { deviceName, useKnechtLiveSync } from './useKnechtLiveSync';
-import { useServerClock } from './serverClock';
+import { resetActionTimes, useServerClock } from './serverClock';
 import type { LiveDeviceBinding } from './liveDevices';
 import type { KnechtLiveInfo, KnechtLiveAction } from './KnechtLivePanel.vue';
 import { isFeatureOn } from '@/util/featureFlags';
@@ -266,6 +266,7 @@ const enterGame = async (code: string, binding: LiveDeviceBinding, lobby: string
     try {
         if (live.binding.value) live.leave();
         const remote = await live.join(code, { name: profileName.value, ...binding });
+        resetActionTimes();     // Zeiten eines frueheren Spiels auf diesem Handy gelten hier nicht
         const match = remote.match;
         if (remote.startedAt) match.time = remote.startedAt;
         game.value = { key: ++gameKey, match, startTeamIndex: remote.startTeamIndex, actions: remote.actions, refereeUsed: false, lobby };
@@ -404,11 +405,16 @@ const leave = () => {
 // Mehrere Handys: nur eines traegt ein. Erst beanspruchen, dann speichern (bei Fehler wieder freigeben).
 const saveShared = async (result: Match): Promise<boolean> => {
     if (!await live.claim()) {
+        // Schon eingetragen, hier laeuft jetzt die Revanche (applyRemote hat es gemeldet)
+        if (result.gameId && game.value?.match.gameId !== result.gameId) return false;
         toast.add({ severity: 'info', summary: savingText.value ?? 'Ein anderes Handy trägt das Spiel gerade ein', life: 3000 });
         return false;
     }
     // Aelteres Spiel: die Spiel-ID kam vielleicht erst mit dem Beanspruchen
-    if (game.value) result.gameId ??= game.value.match.gameId ??= newGameId();
+    if (game.value) {
+        result.gameId ??= game.value.match.gameId ??= newGameId();
+        persist();      // auch nach dem Neuladen dieselbe, sonst entstuende beim naechsten Versuch ein zweites Spiel
+    }
     let success = false;
     try {
         success = await saveKnechtGame(result);

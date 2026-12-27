@@ -37,6 +37,7 @@ export type TimeSource = 'server' | 'estimated' | 'arrival';
 type ObservedGame = {
     snapshot: LiveGame;
     seenAt: Map<number, number>;        // Uhrzeit der Aktion -> Ankunft hier (Bearbeiten im Knecht behaelt die Uhrzeit)
+    seenActions: Map<number, KnechtAction>;     // alle hier angekommenen, auch spaeter zurueckgenommene
     multipleDevices: boolean;
 };
 
@@ -88,13 +89,16 @@ export const createRecordingLog = () => {
             || game.startTeamIndex === null || game.startedAt !== current.snapshot.startedAt);
         // Revanche: gleiches Live-Spiel, aber wieder leer. Das fertige Spiel davor bleibt erhalten.
         if (!current || isOtherGame || (isNewRound && isOver(current.snapshot))) {
-            current = { snapshot: game, seenAt: new Map(), multipleDevices: false };
+            current = { snapshot: game, seenAt: new Map(), seenActions: new Map(), multipleDevices: false };
             games.push(current);
         }
         current.snapshot = game;
         if (game.devices.length > 1) current.multipleDevices = true;
         // Was beim ersten Stand schon da war, wurde irgendwann vorher eingetragen
-        if (!isFirst) game.actions.forEach(action => { if (!current!.seenAt.has(action.time)) current!.seenAt.set(action.time, seenAt); });
+        if (!isFirst) game.actions.forEach((action) => {
+            if (!current!.seenAt.has(action.time)) current!.seenAt.set(action.time, seenAt);
+            current!.seenActions.set(action.time, action);
+        });
         isFirst = false;
     };
 
@@ -102,7 +106,7 @@ export const createRecordingLog = () => {
         format: RECORDING_FORMAT,
         ...info,
         note: 'videoSeconds = Zeitpunkt des Eintragens im Knecht, der Wurf liegt etwas davor. null = nicht im Video.',
-        games: games.filter(({ snapshot }) => snapshot.actions.length).map(({ snapshot, seenAt, multipleDevices }) => {
+        games: games.filter(({ snapshot }) => snapshot.actions.length).map(({ snapshot, seenAt, seenActions, multipleDevices }) => {
             // Kleinster Abstand (Ankunft - Zeit der Aktion) aller Aktionen mit derselben Uhr
             const estimateOffset = (isServer: boolean) => {
                 const delays = snapshot.actions.filter(action => (action.clock === 'server') === isServer && seenAt.has(action.time)).map(action => seenAt.get(action.time)! - action.time);
@@ -119,6 +123,10 @@ export const createRecordingLog = () => {
                 if (at === undefined || at < info.startedAt || (info.endedAt !== null && at > info.endedAt)) return null;
                 return Math.round(at - info.startedAt) / 1000;
             };
+            const kept = new Set(snapshot.actions.map(action => action.time));
+            // Zurueckgenommene Eintraege: dort hat vermutlich trotzdem jemand geworfen, also keine Szene ohne Wurf
+            const undone = [...seenActions.values()].filter(action => !kept.has(action.time))
+                .map(action => ({ type: action.type, time: action.time, videoSeconds: toVideoSeconds(toTiming(action).at) }));
             return {
                 gameId: getGameId(snapshot),        // gleich im gespeicherten Spiel
                 liveId: snapshot.id,
@@ -135,6 +143,7 @@ export const createRecordingLog = () => {
                     const { timeSource, at } = toTiming(snapshot.actions[index]);
                     return { ...action, seenAt: seenAt.get(action.time) ?? null, timeSource, videoSeconds: toVideoSeconds(at) };
                 }),
+                undone,
             };
         }),
     });

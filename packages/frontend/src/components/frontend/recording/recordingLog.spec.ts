@@ -48,8 +48,10 @@ describe('Aufnahme: Wuerfe im Video finden', () => {
         log.observe(gameWith([miss(90_000), hit(1, 110_000)]), 110_100);
         log.observe(gameWith([miss(90_000)]), 112_000);
         log.observe(gameWith([miss(90_000), hit(2, 113_000)]), 113_100);
-        const { actions } = log.build(info).games[0];
+        const { actions, undone } = log.build(info).games[0];
         expect(actions.map(action => action.videoSeconds)).toEqual([null, 13.1]);
+        // Der zurueckgenommene bleibt als Zeitpunkt erhalten: dort ist keine Szene ohne Wurf
+        expect(undone).toEqual([{ type: 'throw', time: 110_000, videoSeconds: 10.1 }]);
         expect(actions[1]).toMatchObject({ cup: 2 });
     });
 

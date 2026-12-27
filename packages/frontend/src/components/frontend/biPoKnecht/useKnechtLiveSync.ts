@@ -330,7 +330,15 @@ export const useKnechtLiveSync = (options: Options) => {
     // Eintragen beanspruchen: false = ein anderes Handy traegt schon ein
     const claim = async () => {
         if (!binding.value) return true;
+        const base = synced;
         const result = await claimLiveGame(binding.value);
+        // Ein anderes Handy hat das Spiel schon eingetragen und spielt die Revanche: die nicht beenden, sondern mitspielen
+        if (result.ok && result.game && isOtherGame(base, progressOf(result.game))) {
+            const released = await releaseLiveGame(binding.value) ?? result.game;
+            adopt(released);
+            options.applyRemote(progressOf(released));
+            return false;
+        }
         if (result.game) adopt(result.game);
         return result.ok;
     };

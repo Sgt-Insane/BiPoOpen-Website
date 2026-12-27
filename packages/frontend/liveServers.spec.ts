@@ -62,7 +62,9 @@ const createGameModel = () => {
     class Game {
         [key: string]: any;
         constructor(data: Doc) { Object.assign(this, data); }
-        toObject() { return Object.fromEntries(Object.entries(this)); }
+        // Wie Mongoose: ohne undefined, set laesst fehlende Felder stehen, overwrite entfernt sie
+        toObject() { return Object.fromEntries(Object.entries(this).filter(([, value]) => value !== undefined)); }
+        overwrite(data: Doc) { Object.keys(this).forEach(key => { delete this[key]; }); return this.set(data); }
         set(data: Doc) { Object.assign(this, data); return this; }
         async save() {
             if (this.gameId && docs.some(doc => doc !== this && doc.gameId === this.gameId)) throw Object.assign(new Error('duplicate'), { code: 11000 });
@@ -220,6 +222,16 @@ describe('Backend: Spiel speichern', () => {
         expect(notify).toHaveBeenCalledTimes(1);
         await callHandler(create, {}, match(second));
         expect(docs).toHaveLength(2);
+    });
+
+    it.each(cases)('%s: behaelt beim erneuten Speichern nichts, was inzwischen zurueckgenommen wurde', async (_name, get) => {
+        const { create, docs } = get();
+        await callHandler(create, {}, { ...match(first), events: [{ kind: 'reRack', teamIndex: 0, afterTurnIndex: 1, time: 5 }] });
+        const id = docs[0]._id;
+        await callHandler(create, {}, match(first));
+        expect(docs).toHaveLength(1);
+        expect(docs[0].events).toBeUndefined();
+        expect(docs[0]._id).toBe(id);
     });
 
     it.each(cases)('%s: gleichzeitig gespeichert bleibt es ein Spiel', async (_name, get) => {

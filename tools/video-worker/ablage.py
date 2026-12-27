@@ -111,11 +111,13 @@ class Storage:
                     msvcrt.locking(file.fileno(), msvcrt.LK_UNLCK, 1)
 
     def own_files(self, game_id):
-        """Alles, was der Worker zu diesem Spiel angelegt hat, laut Manifest."""
+        """Alles, was der Worker zu diesem Spiel angelegt hat, laut Manifest. Manifest und spiel.json zuletzt: ist beim
+        Loeschen ein Clip gesperrt (offen im Player), findet der naechste Versuch den Rest noch."""
         folder = self.game_folder(game_id)
-        files = [folder / name for name in GAME_FILES]
+        files = []
         for path in folder.glob('*/manifest.json'):
             files += [path.parent / name for name in read_json(path).get('files', [])] + [path]
+        files += [folder / name for name in reversed(GAME_FILES)]
         inside = folder.resolve()
         return [path for path in files if path.is_file() and path.resolve().is_relative_to(inside)]
 

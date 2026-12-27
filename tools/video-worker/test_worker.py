@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import worker
 from ablage import Storage, read_json, read_jsonl
 from aufnahme import Config, RecordingError, get_game_id, get_own_cups, get_recording_id, get_shift_start, plan_game, split_turns
-from datensatz import add_to_dataset, build_index, choose_split
+from datensatz import add_to_dataset, build_index, choose_split, delete_game
 from schnitt import scan_video
 
 SIZE = (320, 240)
@@ -159,6 +159,14 @@ class PlanTest(unittest.TestCase):
                 self.assertTrue(clip.end <= seconds - 6 or clip.start >= seconds + 3, (clip.start, seconds))
             # Dazwischen liegt ein Wurf ohne Zeit
             self.assertFalse(clip.start < 70 and clip.end > 40)
+
+    def test_negatives_avoid_throws_that_were_undone(self):
+        actions = [throw(0, 5), throw(1, 95)]
+        log = make_log([make_game(actions, undone=[{'type': 'throw', 'time': 1, 'videoSeconds': 50}, {'type': 'throw', 'time': 2, 'videoSeconds': None}])], endedAt=STARTED_AT + 100_000)
+        negatives = [clip for clip in plan_game(log['games'][0], log, 'r', self.times, Config(negatives=5)).clips if clip.kind == 'negative']
+        self.assertGreater(len(negatives), 2)
+        for clip in negatives:
+            self.assertTrue(clip.end <= 44 or clip.start >= 53, clip.start)
 
     def test_cup_state_of_both_sides_per_turn(self):
         game = make_game([
@@ -338,6 +346,49 @@ class WorkerTest(unittest.TestCase):
         for moment in range(3, 6):
             watcher.poll(lambda: moment)
         self.assertEqual(self.storage.list_games(), [GAME])
+
+    def test_watcher_recovers_when_a_file_is_locked_at_first(self):
+        watcher = worker.Watcher(self.storage, self.folder, Config(), 0, lambda: False)
+        with mock.patch.object(worker.Watcher, 'sign', side_effect=PermissionError('gesperrt')):
+            watcher.poll(lambda: 0)
+        for moment in (1, 2):
+            watcher.poll(lambda: moment)
+        self.assertEqual(self.storage.list_games(), [GAME])
+
+    def test_watcher_reports_a_video_without_log_once(self):
+        self.data_file.unlink()
+        watcher = worker.Watcher(self.storage, self.folder, Config(), 10, lambda: False)
+        with self.assertLogs(worker.log, 'WARNING') as logs:
+            for moment in (0, 5, 11, 20):
+                watcher.poll(lambda: moment)
+        self.assertEqual(len(logs.output), 1)
+        self.assertIn('fehlt das Wurfprotokoll', logs.output[0])
+
+    def test_warns_when_a_finished_recording_has_changed(self):
+        self.process()
+        with self.assertNoLogs(worker.log, 'WARNING'):
+            self.process()
+        self.write_log(make_log([make_game(ACTIONS[:3])]))
+        with self.assertLogs(worker.log, 'WARNING') as logs:
+            self.assertEqual(self.process(), 0)
+        self.assertIn('--neu', logs.output[0])
+
+    def test_delete_can_be_repeated_after_a_locked_file(self):
+        self.process()
+        add_to_dataset(self.storage, GAME, True)
+        _, _, folder = self.result()
+        original = Path.unlink
+
+        def unlink(path, **options):
+            if path.parent.name == 'clips':
+                raise PermissionError(f'{path.name} ist offen')
+            original(path, **options)
+        with mock.patch.object(Path, 'unlink', unlink), self.assertRaisesRegex(RecordingError, 'teilweise'):
+            delete_game(self.storage, GAME)
+        self.assertEqual(read_jsonl(self.storage.dataset / 'index.jsonl'), [])
+        self.assertEqual(self.storage.list_games(), [GAME])
+        self.assertEqual(delete_game(self.storage, GAME), [])
+        self.assertFalse(folder.parent.exists())
 
     def test_dataset_needs_consent_and_splits_by_game(self):
         self.write_log(make_log([make_game(ACTIONS, f'{number}{GAME[1:]}') for number in range(1, 4)]))

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import cv2
 
-from ablage import Storage, write_json, write_jsonl
+from ablage import Storage, read_json, write_json, write_jsonl
 from aufnahme import (KNOWN_RECORDING_FORMAT, LABEL_FORMAT, MAX_DURATION_DRIFT, VIDEO_EXTENSIONS, Config, RecordingError, get_duration_drift,
                       get_game_id, get_recording_id, load_log, plan_game, short_hash)
 from datensatz import add_to_dataset, build_index, delete_game, get_review, import_review, new_game, now
@@ -162,6 +162,9 @@ def process_recording(storage, video, data_file, config, force=False, should_sto
                 log.info('%s: Spiel %s wurde gelöscht und bleibt gelöscht (--neu legt es wieder an)', video.name, game_id)
             elif not force and manifest.exists():
                 log.info('%s: Spiel %s ist schon fertig', video.name, game_id)
+                source = read_json(manifest).get('source', {})
+                if any(source.get(key) != value for key, value in fingerprint.items()):
+                    log.warning('  Achtung: Video oder Wurfprotokoll haben sich seitdem geändert. Neu verarbeiten mit: datei … --neu')
             else:
                 waiting[game_id] = game
         if not data['games']:
@@ -233,8 +236,29 @@ class Watcher:
     def __init__(self, storage, folder, config, settle, should_stop):
         self.storage, self.folder, self.config, self.settle, self.should_stop = storage, Path(folder), config, settle, should_stop
         self.states = {}
+        self.lonely = {}        # Videos ohne Protokoll: seit wann, None = schon gemeldet
+
+    def report_lonely_videos(self, moment):
+        videos = [path for path in self.folder.iterdir() if path.suffix.lower() in VIDEO_EXTENSIONS]
+        for video in videos:
+            if video.with_suffix('.json').is_file():
+                self.lonely.pop(video, None)
+                continue
+            since = self.lonely.setdefault(video, moment)
+            if since is None or moment - since < self.settle:
+                continue
+            self.lonely[video] = None
+            try:
+                find_data_file(video)
+            except RecordingError as error:
+                log.warning('%s', error)
 
     def poll(self, clock=time.monotonic):
+        try:
+            self.report_lonely_videos(clock())
+        except OSError as error:
+            log.error('%s ist nicht lesbar: %s', self.folder, error)
+            return
         for data_file in sorted(self.folder.glob('*.json')):
             if self.should_stop():
                 return
@@ -253,7 +277,7 @@ class Watcher:
         partners = [path for path in [data_file, *(data_file.with_suffix(extension) for extension in VIDEO_EXTENSIONS)] if path.is_file()]
         signature = self.sign(partners)
         state = self.states.get(data_file)
-        if not state or state['signature'] != signature:
+        if not state or state.get('signature') != signature:
             self.states[data_file] = {'signature': signature, 'since': moment, 'done': False}
             return
         if state['done'] or moment - state['since'] < self.settle or not all(is_readable(path) for path in partners):

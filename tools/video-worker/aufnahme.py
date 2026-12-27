@@ -233,7 +233,7 @@ def merge_clips(throws, duration, config):
     return clips
 
 
-def plan_negatives(labels, blocked, duration, count, config, recording_id):
+def plan_negatives(labels, undone, blocked, duration, count, config, recording_id):
     """Szenen ohne Wurf, gleichmaessig ueber das Spiel verteilt. Nur zwischen erstem und letztem Wurf: davor wird
     evtl. eingeworfen, danach nur so geworfen."""
     timed = [label for label in labels if is_number(label['videoSeconds'])]
@@ -243,6 +243,10 @@ def plan_negatives(labels, blocked, duration, count, config, recording_id):
     for label in timed:
         margin = NEGATIVE_MARGIN + (ARRIVAL_MARGIN if label['timeSource'] == 'arrival' else 0)
         blocked.append((label['videoSeconds'] - config.before - margin, label['videoSeconds'] + config.after + margin))
+    # Zurueckgenommener Eintrag: geworfen wurde vermutlich trotzdem. Die Zeit kann eine Ankunftszeit sein
+    for seconds in undone:
+        margin = NEGATIVE_MARGIN + ARRIVAL_MARGIN
+        blocked.append((seconds - config.before - margin, seconds + config.after + margin))
     # Wurf ohne Videozeit: er kann irgendwo zwischen seinen Nachbarn liegen
     last = 0.0
     is_open = False
@@ -327,5 +331,6 @@ def plan_game(game, log, recording_id, times, config):
     if shift_start is not None:
         blocked.append((shift_start - 1, float('inf')))
     count = round(len(usable) * config.negatives)
-    negatives = plan_negatives(list(labels.values()), blocked, duration, count, config, recording_id) if count else []
+    undone = [entry['videoSeconds'] for entry in game.get('undone') or [] if isinstance(entry, dict) and entry.get('type') in THROW_TYPES and is_number(entry.get('videoSeconds'))]
+    negatives = plan_negatives(list(labels.values()), undone, blocked, duration, count, config, recording_id) if count else []
     return Plan(clips + negatives, stills, excluded, len(labels))

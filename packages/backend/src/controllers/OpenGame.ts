@@ -10,8 +10,8 @@ import { cleanGameId, isDuplicateKey, keepGameId } from "../util/gameId";
 const saveAgain = async (gameId: string, game: InstanceType<typeof OpenGame>) => {
     const existing = await OpenGame.findOne({ gameId });
     if (!existing) return null;
-    const { _id, ...data } = game.toObject();
-    return existing.set(data).save();
+    // overwrite statt set: was im neuen Stand fehlt (z.B. ein zurueckgenommener Re-Rack), darf nicht stehen bleiben
+    return existing.overwrite({ ...game.toObject(), _id: existing._id }).save();
 };
 
 const createOpenGame = async (req: Request, res: Response, next: NextFunction) => {

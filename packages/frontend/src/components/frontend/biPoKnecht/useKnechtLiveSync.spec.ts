@@ -3,7 +3,7 @@ import type { KnechtAction } from './knechtEngine';
 import type { LiveGame, LiveProgress } from './knechtLive';
 
 // Netz nachgestellt: nur die Funktionen, die die Synchronisation braucht
-const server = vi.hoisted(() => ({ sync: vi.fn(), get: vi.fn(), wait: vi.fn() }));
+const server = vi.hoisted(() => ({ sync: vi.fn(), get: vi.fn(), wait: vi.fn(), claim: vi.fn(), release: vi.fn() }));
 vi.mock('./knechtLive', () => ({
     createLiveGame: async (match: Match) => ({
         game: { id: 'g', match, startTeamIndex: 0, startedAt: 1, actions: [], version: 1, status: 'live', devices: [{ id: 'me', name: 'Anna', team: 0, player: 0, joinedAt: 1 }], savingBy: null, endedBy: null, updatedAt: 1 },
@@ -13,7 +13,7 @@ vi.mock('./knechtLive', () => ({
     getLiveGame: server.get,
     waitForLiveGame: server.wait,
     joinLiveGame: vi.fn(), bindLiveDevice: vi.fn(), kickLiveDevice: vi.fn(), leaveLiveGame: vi.fn(),
-    claimLiveGame: vi.fn(), releaseLiveGame: vi.fn(), finishLiveGame: vi.fn(),
+    claimLiveGame: server.claim, releaseLiveGame: server.release, finishLiveGame: vi.fn(),
 }));
 
 const { useKnechtLiveSync } = await import('./useKnechtLiveSync');
@@ -140,6 +140,19 @@ describe('Mehrere Handys: Spiel-ID', () => {
         await vi.runOnlyPendingTimersAsync();
         expect(server.sync).toHaveBeenCalledTimes(1);
         expect(phone.gameIds.at(-1)).toBe(first);
+        phone.live.leave();
+    });
+
+    it('beendet beim Eintragen nicht die Revanche, die ein anderes Handy schon gestartet hat', async () => {
+        const phone = setup();
+        await start(phone, first);
+        const rematch = withId(gameWith([], 5), second);
+        server.claim.mockResolvedValueOnce({ ok: true, game: { ...rematch, status: 'saving', savingBy: 'me' } });
+        server.release.mockResolvedValueOnce({ ...rematch, version: 6 });
+        expect(await phone.live.claim()).toBe(false);
+        expect(server.release).toHaveBeenCalledTimes(1);
+        expect(phone.applied.at(-1)?.match?.gameId).toBe(second);
+        expect(phone.live.savingBy.value).toBeNull();
         phone.live.leave();
     });
 

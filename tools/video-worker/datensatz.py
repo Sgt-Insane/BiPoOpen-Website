@@ -102,6 +102,11 @@ def delete_game(storage, game_id):
     files = storage.own_files(game_id)
     write_json(storage.deleted_file, sorted(storage.deleted_games() | {game_id}))
     storage.clear_work()
-    foreign = storage.remove_files(storage.game_folder(game_id), files)
+    # Zuerst aus dem Datensatz: das gilt auch, wenn gleich eine Datei gesperrt ist
+    storage.write_game(game_id, storage.read_game(game_id) | {'consent': {'given': False, 'at': None}, 'split': None})
     build_index(storage)
-    return foreign
+    try:
+        return storage.remove_files(storage.game_folder(game_id), files)
+    except OSError as error:
+        raise RecordingError(f'Spiel {game_id} ist nur teilweise gelöscht, eine Datei ist noch offen ({error}). '
+                             'Schließe Prüfseite und Player und führe den Befehl noch einmal aus.') from error

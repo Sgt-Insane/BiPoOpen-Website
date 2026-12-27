@@ -62,7 +62,7 @@ Als falsch oder unsicher markierte Labels kommen nicht in den Datensatz. Ungepr�
 python $Worker loeschen $Spiel --ausgabe $Ausgabe
 ```
 
-Fragt nach und löscht nur, was der Worker angelegt hat, auch aus dem Datensatz. Originalvideo, Protokoll, Kopien auf dem Handy und das gespeicherte Spiel auf der Webseite musst du selbst löschen. Der Worker legt das Spiel danach nicht wieder an.
+Fragt nach (vorher Prüfseite und Player schließen) und löscht nur, was der Worker angelegt hat, auch aus dem Datensatz. Originalvideo, Protokoll, Kopien auf dem Handy und das gespeicherte Spiel auf der Webseite musst du selbst löschen. Der Worker legt das Spiel danach nicht wieder an.
 
 ## Was entsteht
 
