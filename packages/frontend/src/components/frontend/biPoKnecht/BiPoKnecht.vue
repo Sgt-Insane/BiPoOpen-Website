@@ -376,7 +376,7 @@ const toast = useToast();
 // ─── Einstellungen (bleiben fuer das naechste Spiel erhalten) ───
 const MODE_OPTIONS = [{ label: 'Auto', value: 'auto' }, { label: 'Spieler', value: 'player' }, { label: 'Schiri', value: 'referee' }];
 
-// Gilt fuer dieses Spiel: "Live tracken" startet im Schiri-Modus, Spiele aus der Lobby im Spieler-Modus
+// Gilt fuer dieses Spiel: jedes startet mit Auto (hochkant = Spieler, quer = Schiri)
 const modeSetting = ref<KnechtModeSetting>(props.initialMode ?? 'auto');
 const swapped = ref(false);
 // Mehrere Handys (siehe liveDevices.ts): jedes traegt fuer einen Spieler oder ein Tischende ein

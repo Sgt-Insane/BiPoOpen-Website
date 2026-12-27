@@ -346,7 +346,7 @@ const startGame = async () => {
             const progress = { startTeamIndex: null, startedAt: null, actions: [] };
             const { game, binding } = await createLiveGame(match, progress, { name: profileName.value, team: myTeam.value, player });
             clearStoredGame();
-            storeGame({ match: game.match, startTeamIndex: null, actions: [], refereeUsed: false, mode: 'player', savedAt: Date.now(), live: binding, lobby: current.code });
+            storeGame({ match: game.match, startTeamIndex: null, actions: [], refereeUsed: false, mode: 'auto', savedAt: Date.now(), live: binding, lobby: current.code });
             await commit(() => ({ live: { id: game.id, code: binding.code } }));
         } catch {
             // Zurueck in die Lobby, alle muessen nochmal bestaetigen (sonst versucht es sofort wieder)

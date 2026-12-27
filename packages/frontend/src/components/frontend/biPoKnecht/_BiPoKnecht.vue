@@ -74,7 +74,7 @@ type ActiveGame = {
     startTeamIndex: number | null;
     actions: KnechtAction[];
     refereeUsed: boolean;
-    mode?: KnechtModeSetting;   // "Live tracken" = Schiri, Lobby/Beitritt = Spieler
+    mode?: KnechtModeSetting;   // startet immer mit Auto, im Menue fuer dieses Spiel umstellbar
     lobby?: string | null;      // PIN der Anstoss-Lobby, aus der das Spiel gestartet wurde
     paused?: boolean;           // pausiert (bleibt beim Fortsetzen pausiert)
 };
@@ -263,7 +263,7 @@ const enterGame = async (code: string, binding: LiveDeviceBinding, lobby: string
         const remote = await live.join(code, { name: profileName.value, ...binding });
         const match = remote.match;
         if (remote.startedAt) match.time = remote.startedAt;
-        game.value = { key: ++gameKey, match, startTeamIndex: remote.startTeamIndex, actions: remote.actions, refereeUsed: false, lobby, mode: 'player' };
+        game.value = { key: ++gameKey, match, startTeamIndex: remote.startTeamIndex, actions: remote.actions, refereeUsed: false, lobby, mode: 'auto' };
         persist();
         return true;
     } catch (error) {
@@ -303,7 +303,7 @@ const newGame = (match: Match) => {
     if ((game.value || loadStoredGame()) && !confirm('Das laufende Spiel wird verworfen. Neues Spiel starten?')) return false;
     // Mit anderen Handys laeuft das alte Spiel dort weiter, allein wird es abgebrochen
     if (live.binding.value) live.devices.value.length > 1 ? live.leave() : live.finish('aborted');
-    game.value = { key: ++gameKey, match: normalizeTeams(match), startTeamIndex: null, actions: [], refereeUsed: false, mode: 'referee' };
+    game.value = { key: ++gameKey, match: normalizeTeams(match), startTeamIndex: null, actions: [], refereeUsed: false, mode: 'auto' };
     persist();
     if (isLiveEnabled()) startLive();
     return true;
@@ -415,7 +415,7 @@ const onSaved = async (result: Match, rematch: boolean) => {
     const suffix = isDemoMode ? ' (Demo, nur lokal gespeichert)' : ' eingetragen';
     toast.add({ severity: 'success', summary: `${getTeamName(result, 0)} ${score[0]} : ${score[1]} ${getTeamName(result, 1)}${suffix}`, life: 3500 });
     if (rematch) {
-        game.value = { key: ++gameKey, match: toRematch(result), startTeamIndex: null, actions: [], refereeUsed: false, mode: game.value?.mode };
+        game.value = { key: ++gameKey, match: toRematch(result), startTeamIndex: null, actions: [], refereeUsed: false, mode: 'auto' };
         persist();
         if (live.binding.value) {
             // Gleiche Handys, neues Spiel: Live-Spiel freigeben und zuruecksetzen (neuer Knecht muss erst stehen)
