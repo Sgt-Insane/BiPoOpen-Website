@@ -4,7 +4,7 @@ More information: https://simonweck.de/Work/Weck-BiPo-Open-Website
 
 ## Entwicklung (neuer Aufbau)
 
-Die Seite zieht gerade auf Nuxt, Elysia, PostgreSQL und Docker um. Aufbau und Stand: [docs/umstieg-nuxt-docker.md](docs/umstieg-nuxt-docker.md)
+Die Seite zieht gerade auf Nuxt, Elysia, PostgreSQL und Docker um. Gestartet wird alles über Docker, der Code liegt in `apps/` (Webseite, Admin, Knecht, API), `packages/` (geteilter Code) und `infra/` (Compose, Proxy, Skripte).
 
 Voraussetzungen: [mise](https://mise.jdx.dev) und Docker.
 
