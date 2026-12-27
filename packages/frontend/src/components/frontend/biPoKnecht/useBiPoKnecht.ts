@@ -9,7 +9,7 @@ import { animationLevel, type AnimationLevel } from './knechtAnimations';
 import { nextActionTime, resetActionTimes } from './serverClock';
 import { AFTER_HOLD_GRACE_MS, AFTER_HOLD_MS, addContact, getPathEdge, getPathSpot, getPathTouches, type BallContact } from './knechtBallPath';
 import {
-    createTurnClock, getActiveMs, getHeldBalls, getThrowTiming, isThrowAction, markCorrected, recordRemoteThrow, recordThrow, setClockPaused, takeBall as takeBallOnClock,
+    continueAlone, createTurnClock, dropBall, getActiveMs, getHeldBalls, getThrowTiming, getUndoableBall, isThrowAction, markCorrected, recordRemoteThrow, recordThrow, setClockPaused, takeBall as takeBallOnClock,
     type HeldBall, type TurnClock,
 } from './knechtTurnClock';
 
@@ -411,7 +411,10 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
         } catch {
             return false;
         }
-        if (isThrowAction(action)) clock.value = recordThrow(clock.value, before, actions.value, action, entry.time);
+        if (isThrowAction(action)) {
+            const continued = continueAlone(clock.value, before, actions.value, next, action, entry.time);
+            clock.value = continued !== clock.value ? continued : recordThrow(clock.value, before, actions.value, action, entry.time);
+        }
         // Der offene Ball ist mit diesem Eintrag erledigt
         setPending(null);
         if (action.type === 'throw' && action.outcome === 'miss') flashMiss(before, action);
@@ -621,7 +624,8 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
         return dispatch({ type: 'elbow', team, player, cups, time: now(), ...(card && { card }), ...(reason && { reason }) });
     };
 
-    const canUndo = computed(() => !!pick.value || !!pendingBall.value || actions.value.length > 0);
+    const undoableBall = computed(() => getUndoableBall(clock.value, state.value, actions.value));
+    const canUndo = computed(() => !!pick.value || !!pendingBall.value || !!undoableBall.value || actions.value.length > 0);
 
     // ─── Ball-Anzeige ───
     // Bildschirmkoordinaten: der Ball bleibt dort, wo getippt wurde, auch wenn sich das Feld danach dreht
@@ -642,6 +646,11 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
             bouncerArmed.value = false;
             clock.value = markCorrected(clock.value, actions.value.length + 1);
             return discardPending();
+        }
+        // Zugzeit gerade erst gestartet: nur die Uhr zuruecknehmen
+        if (undoableBall.value && !keepThrow) {
+            clock.value = dropBall(clock.value, undoableBall.value);
+            return;
         }
         const last = actions.value.at(-1);
         if (!last) return;
@@ -735,6 +744,7 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
         ownCup,
         elbow,
         canUndo,
+        undoableBall,
         undo,
         ballMark,
         markBall,

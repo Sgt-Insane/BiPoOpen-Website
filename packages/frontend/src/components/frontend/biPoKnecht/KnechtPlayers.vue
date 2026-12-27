@@ -28,7 +28,7 @@
                 type="button"
                 class="kn-player"
                 :class="getPlayerClass(playerIndex)"
-                :disabled="!canTake(playerIndex)"
+                :disabled="!canTake(playerIndex) && !canStartTurn"
                 @pointerdown="pressedAt = Date.now()"
                 @click="choosePlayer(playerIndex)"
             >
@@ -112,12 +112,19 @@ watch(() => props.game.isOver.value, over => { if (over && !props.readonly) mark
 
 const choosePlayer = (playerIndex: number) => {
     markHintSeen();
+    // Der letzte Ball des anderen Teams liegt noch da: ein Tipp beendet dessen Zug und startet gleich die Uhr
+    if (canStartTurn.value) props.game.settlePending();
     props.game.takeBall(playerIndex, pressedAt ?? undefined);
     pressedAt = null;
 };
 // Der letzte Ball des Zugs liegt noch auf dem Feld, das andere Team will schon werfen: sein Feld antippen, der Ball ist weg
 const canStartTurn = computed(() => !props.readonly && !isActive.value && props.game.pendingEndsTurn.value);
-const startNextTurn = () => { if (canStartTurn.value) props.game.settlePending(); };
+// Allein im Team ist klar, wer jetzt den Ball hat
+const startNextTurn = () => {
+    if (!canStartTurn.value) return;
+    props.game.settlePending();
+    if (team.value.players.length === 1) props.game.takeBall(0);
+};
 // Zeitpunkt, an dem der Finger die Karte beruehrt (Tastatur: keiner)
 let pressedAt: number | null = null;
 

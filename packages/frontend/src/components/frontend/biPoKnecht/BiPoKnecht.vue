@@ -534,7 +534,7 @@ const lastEntryIsMine = computed(() => {
     const players = 'player' in last ? [last.player] : getTeam(game.match, team).players.map((_, index) => index);
     return players.some(player => canEnter(team, player));
 });
-const undoEnabled = computed(() => game.canUndo.value && (lastEntryIsMine.value || !!game.pick.value || !!game.pendingBall.value));
+const undoEnabled = computed(() => game.canUndo.value && (lastEntryIsMine.value || !!game.pick.value || !!game.pendingBall.value || !!game.undoableBall.value));
 // Kurz vibrieren und Hinweis zeigen, wenn man selbst dran ist (verschwindet nach kurzer Zeit)
 const showMyTurn = ref(false);
 let myTurnTimer: ReturnType<typeof setTimeout> | null = null;
