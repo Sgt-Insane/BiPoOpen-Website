@@ -20,7 +20,11 @@ export default defineNuxtConfig({
     // Sonst gibt es PrimeVue auf dem Server doppelt, und useToast findet den Dienst der anderen Fassung nicht
     build: { transpile: ['primevue', /@prime(vue|uix)/] },
     // Mit pnpm schreibt Nitro sonst einen Pfad zu Zod, den es im Container nicht gibt
-    nitro: { externals: { inline: ['zod'] } },
+    nitro: {
+        externals: { inline: ['zod'] },
+        // Nur beim Entwickeln: Wer den Dev-Server direkt oeffnet (z.B. localhost:3001), bekommt die API trotzdem
+        devProxy: { '/api': { target: 'http://localhost:8080/api', changeOrigin: true } },
+    },
     runtimeConfig: {
         // Beim Server-Rendering spricht Nuxt direkt mit dem API-Container (NUXT_API_URL), der Browser geht ueber den Proxy
         apiUrl: 'http://localhost:8080',
