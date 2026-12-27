@@ -468,6 +468,9 @@ onBeforeUnmount(() => {
 .kn-rack--target.kn-rack--down .kn-table{ flex: 0 1 min(100cqw - 16px, 100cqh - 66px); }
 .kn-rack--target.kn-rack--left .kn-table{ margin: 8px 8px 8px 0; }
 .kn-rack--target.kn-rack--right .kn-table{ margin: 8px 0 8px 8px; }
+/* Nur zuschauen: ohne Airball-Bereich und Hinweis fuellt der Tisch die ganze Flaeche, die Becher stehen mittig */
+.KnechtRack.kn-rack--readonly.kn-rack--target .kn-table{ flex: 1 1 0; margin: 8px; }
+.KnechtRack.kn-rack--readonly.kn-rack--target .kn-pyramid{ justify-content: center; padding: 0; }
 .kn-rack--readonly{
     pointer-events: none;
 }
