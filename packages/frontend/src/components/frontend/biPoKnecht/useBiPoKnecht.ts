@@ -715,7 +715,6 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
         setInputFilter,
         setPlayerRequired,
         needsPlayer,
-        discardPending,
         banner,
         celebration,
         celebrationGuard,
