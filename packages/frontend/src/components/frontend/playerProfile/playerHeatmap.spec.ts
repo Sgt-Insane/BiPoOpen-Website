@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterThrows, getHeatOpacity, getHitCounts, getMissTendency, getPlayerThrows, isOnMap, type ThrowFilter } from './playerHeatmap';
+import { filterThrows, getHeatBlobs, getHeatOpacity, getHitCounts, getMissTendency, getPlayerThrows, isOnMap, type ThrowFilter } from './playerHeatmap';
 import { CUP_SPOTS, ROW_STEP } from '@/components/frontend/biPoKnecht/knechtQuadrants';
 
 const turn = (teamIndex: number, type: Turn['type'], data: unknown = null, playerIndex = 0): Turn =>
@@ -97,6 +97,12 @@ describe('Karte', () => {
         const total = (count: number) => 1 - Math.pow(1 - getHeatOpacity(Array(count).fill({ x: 0, y: 0 })), count);
         expect(total(20)).toBeCloseTo(.9);
         expect(total(2000)).toBeCloseTo(.9);
+    });
+
+    it('fasst fast gleiche Stellen zu einem Fleck zusammen', () => {
+        const blobs = getHeatBlobs([...Array(30).fill({ x: .01, y: 0 }), { x: 2, y: 1 }]);
+        expect(blobs).toHaveLength(2);
+        expect(blobs[0].opacity).toBeGreaterThan(blobs[1].opacity * 5);
     });
 
     it('zeigt alle Becher und den Tisch davor', () => {

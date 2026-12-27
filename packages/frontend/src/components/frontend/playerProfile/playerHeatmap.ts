@@ -116,6 +116,18 @@ export const getHeatOpacity = (spots: Point[]): number => {
     return 1 - Math.pow(.1, 1 / Math.max(2, ...cells.values()));
 };
 
+// Flecken fuer die Karte: fast gleiche Stellen zusammenfassen. Viele hauchduenne Schichten uebereinander gaeben sonst Ringe
+export const getHeatBlobs = (spots: Point[]): (Point & { opacity: number })[] => {
+    const single = getHeatOpacity(spots);
+    const blobs = new Map<string, Point & { count: number }>();
+    spots.forEach(({ x, y }) => {
+        const blob = { x: Math.round(x * 5) / 5, y: Math.round(y * 5) / 5 };
+        const key = `${blob.x}:${blob.y}`;
+        blobs.set(key, { ...blob, count: (blobs.get(key)?.count ?? 0) + 1 });
+    });
+    return [...blobs.values()].map(({ x, y, count }) => ({ x, y, opacity: 1 - Math.pow(1 - single, count) }));
+};
+
 // "meist zu kurz und links": nur wenn es deutlich ist (ab 60 %) und genug Stellen da sind
 export const getMissTendency = (throws: PlayerThrow[]): string | null => {
     const misses = throws.filter((entry): entry is PlayerThrow & { spot: Point; aim: Point } => entry.result === 'miss' && !!entry.spot && !!entry.aim);

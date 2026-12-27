@@ -26,7 +26,7 @@
                 </g>
                 <g :clip-path="`url(#${clipId})`">
                     <template v-if="showsHeat">
-                        <circle v-for="(spot, index) in missSpots" :key="index" :cx="spot.x" :cy="-spot.y" :r="HEAT_RADIUS" :fill="`url(#${gradientId})`" :opacity="heatOpacity" />
+                        <circle v-for="blob in heatBlobs" :key="`${blob.x}:${blob.y}`" :cx="blob.x" :cy="-blob.y" :r="HEAT_RADIUS" :fill="`url(#${gradientId})`" :opacity="blob.opacity" />
                     </template>
                     <circle v-for="(spot, index) in showsHeat ? [] : missSpots" :key="`m${index}`" class="tm-dot" :cx="spot.x" :cy="-spot.y" r=".11" />
                     <circle v-for="(spot, index) in bounceSpots" :key="`b${index}`" class="tm-dot tm-dot--bounce" :cx="spot.x" :cy="-spot.y" r=".11" />
@@ -63,7 +63,7 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue';
 import { CUP_SPOTS } from '@/components/frontend/biPoKnecht/knechtQuadrants';
-import { HEAT_RADIUS, MAP_BACK, MAP_SIZE, MIN_HEAT_SPOTS, RECENT_GAMES, filterThrows, getHeatOpacity, getHitCounts, getMissTendency, isOnMap, type PlayerThrow, type ThrowFilter, type ThrowView } from './playerHeatmap';
+import { HEAT_RADIUS, MAP_BACK, MAP_SIZE, MIN_HEAT_SPOTS, RECENT_GAMES, filterThrows, getHeatBlobs, getHitCounts, getMissTendency, isOnMap, type PlayerThrow, type ThrowFilter, type ThrowView } from './playerHeatmap';
 
 const props = defineProps<{ throws: PlayerThrow[] }>();
 
@@ -96,7 +96,7 @@ const cupStyle = (index: number) => ({ '--share': `${Math.round(20 + hits.value[
 const missSpots = computed(() => view.value === 'hits' ? [] : misses.value.map(entry => entry.spot!).filter(isOnMap));
 const outside = computed(() => view.value === 'hits' ? 0 : misses.value.length - missSpots.value.length);
 const showsHeat = computed(() => missSpots.value.length >= MIN_HEAT_SPOTS);
-const heatOpacity = computed(() => getHeatOpacity(missSpots.value));
+const heatBlobs = computed(() => showsHeat.value ? getHeatBlobs(missSpots.value) : []);
 // Wo getroffene Bouncer aufkamen: nur auf Wunsch, sonst wird die Karte unuebersichtlich
 const bounceSpots = computed(() => view.value === 'misses' || filter.value.kind !== 'bouncer' ? []
     : hitThrows.value.flatMap(entry => entry.spot && isOnMap(entry.spot) ? [entry.spot] : []));
@@ -184,6 +184,7 @@ const facts = computed(() => {
     fill: var(--bp-text-strong);
     stroke: var(--bp-surface);
     stroke-width: .1;
+    stroke-linejoin: round;
     paint-order: stroke;
     font-size: .38px;
     font-weight: 800;
