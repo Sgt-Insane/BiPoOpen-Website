@@ -1,4 +1,4 @@
-import { FINAL_STAGE_NAME, getByeCount, getCupRoundName, getTable, getWinner, THIRD_PLACE_STAGE_NAME, type CompetitionDetail, type Game, type TableRow } from '@bipo/shared';
+import { FINAL_STAGE_NAME, getByeCount, getCupRoundName, getTable, getWinner, THIRD_PLACE_STAGE_NAME, type CompetitionDetail, type Game, type LeagueSettings, type TableRow } from '@bipo/shared';
 
 // "2026-27" -> "2026/27"
 export const formatSeason = (season: string) => season.replace('-', '/');
@@ -22,6 +22,16 @@ export const getSeasonGameCount = ({ teams }: Pick<CompetitionDetail, 'teams'>) 
     const { length } = getActiveTeams(teams);
     return length * (length - 1);
 };
+
+// Das Final 4 beginnt erst, wenn die Hauptrunde komplett gespielt ist
+export const hasFinalFour = ({ detail, games }: Pick<CompetitionData, 'detail' | 'games'>) => {
+    const gameCount = getSeasonGameCount(detail);
+    return !!(detail.competition.settings as LeagueSettings).finalFourSeeds && gameCount > 0 && getSeasonGames(games).length >= gameCount;
+};
+// Erst wenn das Finale entschieden ist
+export const getWinnerName = ({ detail, standings }: Pick<CompetitionData, 'detail' | 'standings'>) => detail.teams.find(({ id }) => id === standings.ranking[0])?.name;
+// "BiPo League 2026/27, 1. Liga"
+export const getLeagueTitle = ({ detail: { competition } }: Pick<CompetitionData, 'detail'>) => `BiPo League ${formatSeason(competition.season!)}, ${competition.division}. Liga`;
 
 const getTeamIds = ({ sides }: Game) => sides.map(({ team }) => team?.id ?? '');
 // Das erste Spiel einer Paarung ist die Hinrunde, das zweite die Rueckrunde. games: aelteste zuerst

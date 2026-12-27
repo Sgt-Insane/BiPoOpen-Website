@@ -1,0 +1,11 @@
+<script setup lang="ts">
+// Auch unter /2026 und dem alten Link /2026/Teams
+definePageMeta({ alias: ['', 'Teams'] });
+const props = defineProps<{ data: CompetitionData }>();
+const emit = defineEmits<{ changed: [] }>();
+usePageMeta(() => props.data.detail.competition.name, () => getTournamentSummary(props.data));
+</script>
+
+<template>
+    <TournamentGroups :data="data" @changed="emit('changed')" />
+</template>

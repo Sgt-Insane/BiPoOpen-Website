@@ -2,6 +2,12 @@ import { getKoSeeding, THIRD_PLACE_STAGE_NAME, type CompetitionDetail, type Game
 
 export const getGroupLetter = (index: number) => String.fromCharCode(65 + index);
 
+// Vorschautext beim Teilen
+export const getTournamentSummary = ({ detail, standings }: Pick<CompetitionData, 'detail' | 'standings'>) => {
+    const [first, second, third] = standings.ranking.map(id => detail.teams.find(team => team.id === id)?.name);
+    return [`${detail.teams.length} Teams`, ...first ? [`Sieger: ${first}`, `2. ${second}`, ...third ? [`3. ${third}`] : []] : ['Gruppen, Spielplan und Ergebnisse']].join(' · ');
+};
+
 // Gruppen mit ihrer Tabelle
 export const getGroups = ({ detail, standings }: Pick<CompetitionData, 'detail' | 'standings'>): { stage: Stage; rows: TableRow[] }[] =>
     detail.stages.filter(({ type }) => type === 'group').map(stage => ({ stage, rows: standings.tables.find(({ stageId }) => stageId === stage.id)?.rows ?? [] }));
@@ -31,6 +37,7 @@ export const getKoRounds = ({ competition, stages }: Pick<CompetitionDetail, 'co
     return { rounds: main.map((stage, index) => toRound(stage, main[index - 1], 'Sieger')), thirdPlace: thirdPlace && toRound(thirdPlace, main.at(-2), 'Verlierer') };
 };
 
+export const formatAverage = (average: number) => average.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 // Durchschnittliche Treffer je Spiel. Bei gleichem Wert liegt vorn, wer mehr Becher getrunken hat:
 // die Treffer des Gegners und nach einer Niederlage auch dessen stehengebliebene Becher, geteilt durch zwei
 export type MvpEntry = { player: Player; place: number; average: number; hits: number; games: number; drunkCups: number };

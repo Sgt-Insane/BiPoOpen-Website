@@ -1,13 +1,12 @@
-<script setup lang="ts" generic="T extends string">
-// Reiter einer Seite: ueber die ganze Breite, der aktive ist unterstrichen
-const value = defineModel<T>({ required: true });
-defineProps<{ options: { value: T; label: string }[]; label: string }>();
+<script setup lang="ts">
+// Reiter einer Seite, jeder ist eine eigene Unterseite: ueber die ganze Breite, der aktive ist unterstrichen
+defineProps<{ tabs: { to: string; label: string; isActive: boolean }[]; label: string }>();
 </script>
 
 <template>
-    <div class="UnderlineTabs" role="tablist" :aria-label="label">
-        <button v-for="option in options" :key="option.value" type="button" role="tab" :aria-selected="option.value === value" @click="value = option.value">{{ option.label }}</button>
-    </div>
+    <nav class="UnderlineTabs" :aria-label="label">
+        <NuxtLink v-for="{ to, label: text, isActive } in tabs" :key="to" :to="to" replace :class="{ 'is-active': isActive }" :aria-current="isActive ? 'page' : undefined">{{ text }}</NuxtLink>
+    </nav>
 </template>
 
 <style scoped>
@@ -15,23 +14,25 @@ defineProps<{ options: { value: T; label: string }[]; label: string }>();
     display: flex;
     border-bottom: 1px solid var(--bp-border);
 }
-button{
+a{
+    display: flex;
     flex: 1;
+    align-items: center;
+    justify-content: center;
     height: 44px;
     margin-bottom: -1px;
     padding: 0 8px;
-    border: 0;
     border-bottom: 2px solid transparent;
-    background: none;
     color: var(--bp-text-muted);
     font-size: 15px;
     font-weight: 600;
+    text-decoration: none;
     white-space: nowrap;
 }
-button:hover{
+.UnderlineTabs a:hover{
     color: var(--bp-text-strong);
 }
-button[aria-selected="true"]{
+.UnderlineTabs a.is-active{
     border-color: var(--main-color);
     color: var(--main-color);
 }

@@ -34,7 +34,7 @@ const openProfile = (entry: MvpEntry) => navigateTo(getPlayerPath(entry.player))
                 <td class="name">
                     <NuxtLink :to="getPlayerPath(entry.player)" class="player" @click.stop><PlayerAvatar :name="entry.player.name" :imageId="entry.player.imageId" />{{ entry.player.name }}</NuxtLink>
                 </td>
-                <td class="average">{{ entry.average.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</td>
+                <td class="average">{{ formatAverage(entry.average) }}</td>
                 <td>{{ formatScore(entry.hits) }}</td>
                 <td>{{ entry.games }}</td>
             </tr>

@@ -6,16 +6,18 @@ const emit = defineEmits<{ changed: [] }>();
 
 const groups = computed(() => getGroups(props.data));
 const settings = computed(() => props.data.detail.competition.settings as TournamentSettings);
-const index = ref(0);
+// Steht in der Adresse, damit man eine Gruppe verschicken kann: ?gruppe=B
+const route = useRoute();
+const index = computed(() => Math.max(0, groups.value.findIndex((_, position) => getGroupLetter(position) === String(route.query.gruppe).toUpperCase())));
 const group = computed(() => groups.value[index.value]);
 const nextRound = computed(() => props.data.detail.stages.find(({ type }) => type === 'ko')?.name);
 const zones = computed(() => group.value?.rows.map((_, place): Zone => (place < settings.value.advancingTeamsPerGroup ? 'qualify' : null)));
 
 const top = useTemplateRef('top');
 // Wer weiter unten war, faengt bei der neuen Gruppe wieder oben an
-const show = (newIndex: number) => {
+const show = async (newIndex: number) => {
     if (!groups.value[newIndex]) return;
-    index.value = newIndex;
+    await navigateTo({ query: { ...route.query, gruppe: getGroupLetter(newIndex) } }, { replace: true });
     if (top.value && top.value.getBoundingClientRect().top < 0) top.value.scrollIntoView();
 };
 const swipe = useSwipe(direction => show(index.value + direction));
