@@ -140,6 +140,14 @@ const live = useKnechtLiveSync({
     applyRemote,
     onBindingChange: () => persist(),
     onGameId: (gameId) => { if (game.value) game.value.match.gameId ??= gameId; },
+    // Alle Handys spielen nach derselben Regelversion, der Server legt sie fest
+    onRules: (match) => {
+        const current = game.value?.match;
+        if (!current || (match.gameId && current.gameId !== match.gameId) || current.knechtRules === match.knechtRules) return;
+        if (match.knechtRules) current.knechtRules = match.knechtRules;
+        else delete current.knechtRules;
+        persist();
+    },
     onNotice: (message) => toast.add({ severity: 'info', summary: message, life: 3500 }),
     onKicked: () => {
         toast.add({ severity: 'warn', summary: 'Dieses Handy wurde von einem anderen getrennt', detail: 'Das Spiel läuft dort weiter. Hier wird nichts gespeichert.' });

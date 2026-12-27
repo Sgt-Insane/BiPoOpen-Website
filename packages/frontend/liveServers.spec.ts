@@ -207,6 +207,56 @@ describe.each([['Dev-Server', () => devPost], ['Backend', () => livePost]] as co
     });
 });
 
+// Regelversion (Wurfreihenfolge): alle Handys eines Spiels rechnen gleich, die neue gilt nur, wenn jedes sie kennt
+describe.each([['Dev-Server', () => devPost], ['Backend', () => livePost]] as const)('Regelversion im Live-Spiel: %s', (_name, getPost) => {
+    const withRules = (gameId: string, actions: unknown[] = [], startTeamIndex: number | null = 0) => {
+        const body = progress(gameId, actions, startTeamIndex);
+        return { ...body, match: { ...body.match, knechtRules: 2 } };
+    };
+    const create = async () => {
+        const { body } = await getPost()('create', { ...withRules(first, [], null), device: { name: 'Anna', rules: 2 } });
+        return { id: body.game.id as string, code: body.code as string, token: body.token as string, game: body.game };
+    };
+    const join = (code: string, device: object) => getPost()('join', { code, device: { name: 'Ben', team: 1, ...device } });
+    const sync = (live: { id: string; token: string }, baseVersion: number, body: object) => getPost()(`${live.id}/sync`, { token: live.token, baseVersion, rules: 2, ...body });
+
+    it('bleibt mit lauter neuen Handys bestehen, auch wenn eine Seite sie nicht mitschickt', async () => {
+        const live = await create();
+        expect(live.game.match.knechtRules).toBe(2);
+        const { body: other } = await join(live.code, { rules: 2 });
+        expect(other.game.match.knechtRules).toBe(2);
+        expect((await sync(live, 1, progress(first, [miss]))).body.game.match.knechtRules).toBe(2);
+    });
+
+    it('faellt vor dem ersten Wurf fuer alle auf die alte zurueck, wenn ein aelteres Handy dazukommt', async () => {
+        const live = await create();
+        const { status, body } = await join(live.code, {});
+        expect(status).toBe(200);
+        expect('knechtRules' in body.game.match).toBe(false);
+        // Das neue Handy schickt noch seine Version: im laufenden Spiel aendert sich nichts mehr
+        expect('knechtRules' in (await sync(live, 1, withRules(first, [miss]))).body.game.match).toBe(false);
+        // Revanche: das aeltere Handy ist noch dabei
+        expect('knechtRules' in (await sync(live, 2, withRules(second, [], null))).body.game.match).toBe(false);
+    });
+
+    it('laesst ein aelteres Handy nach dem ersten Wurf nicht mehr dazu, der Stand bleibt unveraendert', async () => {
+        const live = await create();
+        await sync(live, 0, withRules(first, [miss]));
+        expect((await join(live.code, {})).status).toBe(426);
+        const { body } = await getPost()(`${live.id}/wait`, {});
+        expect(body.game).toMatchObject({ version: 1, match: { knechtRules: 2 } });
+        expect(body.game.devices).toHaveLength(1);
+        expect((await join(live.code, { rules: 2 })).status).toBe(200);
+    });
+
+    it('die Revanche eines Spiels mit alter Reihenfolge bekommt die neue, das laufende nicht', async () => {
+        const { body } = await getPost()('create', { ...progress(first, [miss]), device: { name: 'Anna' } });
+        const live = { id: body.game.id, token: body.token };
+        expect('knechtRules' in (await sync(live, 0, withRules(first, [miss, miss]))).body.game.match).toBe(false);
+        expect((await sync(live, 1, withRules(second, [], null))).body.game.match.knechtRules).toBe(2);
+    });
+});
+
 describe('Backend: Spiel speichern', () => {
     beforeEach(() => { open.docs.length = 0; league.docs.length = 0; notify.mockClear(); });
     const cases = [['offen', () => ({ ...open, create: openController.createOpenGame, update: openController.updateOpenGame, param: 'openGameId' })],
@@ -245,6 +295,16 @@ describe('Backend: Spiel speichern', () => {
         const { create, docs } = get();
         for (const id of [undefined, undefined, 'kaputt', { $ne: null }]) expect((await callHandler(create, {}, match(id))).status).toBe(201);
         expect(docs.map(doc => doc.gameId)).toEqual([undefined, undefined, undefined, undefined]);
+    });
+
+    it.each(cases)('%s: speichert die Regelversion, ungueltige fallen weg, Bearbeiten aendert sie nicht', async (_name, get) => {
+        const { create, update, docs, param } = get();
+        await callHandler(create, {}, { ...match(first), knechtRules: 2 });
+        await callHandler(create, {}, { ...match(second), knechtRules: 'neu' });
+        await callHandler(create, {}, match());
+        expect(docs.map(doc => doc.knechtRules)).toEqual([2, undefined, undefined]);
+        await callHandler(update, { [param]: String(docs[0]._id) }, { referee: 'Rita', knechtRules: 1 });
+        expect(docs[0]).toMatchObject({ referee: 'Rita', knechtRules: 2 });
     });
 
     it.each(cases)('%s: Bearbeiten aendert eine vorhandene ID nicht', async (_name, get) => {

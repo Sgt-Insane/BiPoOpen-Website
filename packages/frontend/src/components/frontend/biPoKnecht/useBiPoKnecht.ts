@@ -1,6 +1,6 @@
 import { computed, getCurrentScope, onScopeDispose, ref, shallowRef, toRaw, watch } from 'vue';
 import {
-    applyAction, canHoldBall, canReRack, continueReplay, createInitialState, getAimedCups, getAllowedThrowers, getHittableCups, getPlayersDone, getStandingCups, getTeamPoints, isTrickshotOpen, previewHit, replay,
+    applyAction, canHoldBall, canReRack, continueReplay, createInitialState, getAimedCups, getAllowedThrowers, getHittableCups, getKnechtConfig, getPlayersDone, getStandingCups, getTeamPoints, isTrickshotOpen, previewHit, replay,
     type BannerEvent, type KnechtAction, type KnechtConfig, type KnechtState, type ReplayResult,
 } from './knechtEngine';
 import { useBiPoSound } from './biPoSound';
@@ -123,10 +123,7 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
     const actions = shallowRef<KnechtAction[]>(toRaw(initialActions).map(action => toRaw(action)));
     const sound = useBiPoSound();
 
-    const config = computed<KnechtConfig>(() => ({
-        playerCounts: [match.team1.players.length, match.team2.players.length],
-        startTeamIndex: startTeamIndex.value ?? 0,
-    }));
+    const config = computed<KnechtConfig>(() => getKnechtConfig(match, startTeamIndex.value ?? 0));
 
     // Fortgesetztes Spiel aus einer aelteren Regelversion: nur den noch gueltigen Teil uebernehmen,
     // sonst kaemen neue Wuerfe hinter der ungueltigen Aktion nie im Spielstand an
@@ -399,7 +396,7 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
         const throwingTeam = before.activeTeamIndex;
         // Erster Ball eines normalen Zugs: Werfer fuer den naechsten Zug des Teams merken
         if ((action.type === 'throw' || action.type === 'trickshot') && before.round.ballsDone === 0 && !before.round.current
-            && !before.round.ballsBack && before.nachwurfTeamIndex === null) firstThrower[throwingTeam] = action.player;
+            && !before.round.ballsBack && !before.round.fireRun && before.nachwurfTeamIndex === null) firstThrower[throwingTeam] = action.player;
         try {
             next = applyAction(state.value, action);
         } catch {

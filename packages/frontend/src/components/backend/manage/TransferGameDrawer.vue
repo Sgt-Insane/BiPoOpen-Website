@@ -399,6 +399,7 @@ const buildMatch = (): Match => {
         match.events = source.events;
         match.endTime = source.endTime;
         match.cupColors = source.cupColors;
+        if (source.knechtRules) match.knechtRules = source.knechtRules;
     }
 
     // Spiel-ID (Video) mitnehmen. Nicht zwischen Liga und Pokal: beide liegen in derselben Sammlung, dort darf eine ID

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildKnechtMatch, toNewGame, toRematch } from '@/components/frontend/biPoKnecht/KnechtUtilFunctions';
 import { useBiPoKnecht } from '@/components/frontend/biPoKnecht/useBiPoKnecht';
+import { KNECHT_RULES } from '@/components/frontend/biPoKnecht/knechtEngine';
 import { addDemoGame, clearDemoGames, getDemoGames } from './demoGames';
 import { isGameId, newGameId } from './gameId';
 
@@ -26,6 +27,21 @@ describe('Spiel-ID', () => {
         const rematch = toRematch(first);
         expect(isGameId(rematch.gameId)).toBe(true);
         expect(rematch.gameId).not.toBe(first.gameId);
+    });
+
+    it('Spielstart und Revanche bekommen die aktuelle Regelversion, sie steht im gespeicherten Spiel', () => {
+        const { knechtRules: _knechtRules, ...old } = toNewGame(template());
+        expect(toNewGame(template()).knechtRules).toBe(KNECHT_RULES);
+        expect(toRematch(old).knechtRules).toBe(KNECHT_RULES);
+        const save = (match: Match) => {
+            const game = useBiPoKnecht(match);
+            game.start(0);
+            game.deathcup();
+            return buildKnechtMatch(match, game.state.value).knechtRules;
+        };
+        expect(save(toNewGame(template()))).toBe(KNECHT_RULES);
+        // Laufendes Spiel von frueher: bleibt ohne Version
+        expect(save(old)).toBeUndefined();
     });
 
     it('bleibt beim Werfen und Zuruecknehmen und steht im gespeicherten Spiel', () => {

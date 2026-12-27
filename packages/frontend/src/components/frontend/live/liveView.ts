@@ -1,4 +1,4 @@
-import { getTeamPoints, replay, type KnechtState } from '@/components/frontend/biPoKnecht/knechtEngine';
+import { getKnechtConfig, getTeamPoints, replay, type KnechtState } from '@/components/frontend/biPoKnecht/knechtEngine';
 import { buildKnechtMatch, formatPoints, getPlayerName, getTeamName, getTurnLabel } from '@/components/frontend/biPoKnecht/KnechtUtilFunctions';
 import { serverNow } from '@/components/frontend/biPoKnecht/serverClock';
 import type { LiveGame } from '@/components/frontend/biPoKnecht/knechtLive';
@@ -19,7 +19,7 @@ export type LiveView = {
 
 export const getLiveView = (live: LiveGame, now = serverNow()): LiveView => {
     const base: Match = { ...live.match, time: live.startedAt ?? live.match.time };
-    const { state } = replay({ playerCounts: [base.team1.players.length, base.team2.players.length], startTeamIndex: live.startTeamIndex ?? 0 }, live.actions);
+    const { state } = replay(getKnechtConfig(base, live.startTeamIndex ?? 0), live.actions);
     const match = buildKnechtMatch(base, state);
     const points = getTeamPoints(state);
     const teamNames: [string, string] = [getTeamName(base, 0), getTeamName(base, 1)];

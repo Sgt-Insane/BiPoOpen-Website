@@ -5,6 +5,7 @@ import KnechtSession from "../models/KnechtSession";
 import { STREAM_ALIVE_MS } from "./LiveStream";
 import { cleanGameId, resolveGameId } from "../util/gameId";
 import { cleanActions } from "../util/ballDetails";
+import { cleanKnechtRules, knowsRules, rulesForNewGame, withKnechtRules } from "../util/knechtRules";
 
 // Live-Spiele: nach dieser Zeit ohne Aenderung gilt ein Spiel als verlassen und wird abgeraeumt
 const STALE_MS = 2 * 60 * 60 * 1000;
@@ -14,7 +15,7 @@ const TICKER_MS = 15 * 60 * 1000;
 const MAX_ACTIONS = 600;
 const MAX_DEVICES = 8;
 
-type Device = { id: string; token: string; name: string | null; team: number | null; player: number | null; joinedAt: number };
+type Device = { id: string; token: string; name: string | null; team: number | null; player: number | null; joinedAt: number; rules?: number };
 type Binding = { team: number | null; player: number | null };
 
 // PIN mit 4 Ziffern, gleiches Format wie die Lobby (controllers/KnechtSession.ts)
@@ -126,12 +127,12 @@ const create = async (req: Request, res: Response) => {
     try {
         const code = await uniqueCode(req.body.lobbyCode);
         const now = Date.now();
-        const device: Device = { id: randomId(), token: randomToken(), name: cleanName(req.body?.device?.name), ...binding, joinedAt: now };
+        const device: Device = { id: randomId(), token: randomToken(), name: cleanName(req.body?.device?.name), ...binding, joinedAt: now, rules: cleanKnechtRules(req.body?.device?.rules) };
         const gameId = resolveGameId(match.gameId);
         const game = await LiveGame.create({
             code,
             gameId,
-            match: { ...match, gameId },
+            match: withKnechtRules({ ...match, gameId }, rulesForNewGame(match.knechtRules, [device])),
             startTeamIndex: req.body.startTeamIndex ?? null,
             startedAt: req.body.startedAt ?? null,
             actions: cleanActions(req.body.actions),
@@ -169,7 +170,12 @@ const join = async (req: Request, res: Response) => {
             const devices = (game.devices ?? []) as Device[];
             if (devices.length >= MAX_DEVICES) return { error: 'full', status: 409 };
             if (isTaken(devices, binding)) return { error: 'taken', status: 409 };
-            return { devices: withJoined(devices, { id, token, name: cleanName(req.body?.device?.name), ...binding, joinedAt: Date.now() }) };
+            const device: Device = { id, token, name: cleanName(req.body?.device?.name), ...binding, joinedAt: Date.now(), rules: cleanKnechtRules(req.body?.device?.rules) };
+            // Aeltere Seite ohne die neue Wurfreihenfolge: vor dem ersten Wurf spielen alle nach der alten. Danach darf sie nicht
+            // mehr dazu, sie wuerde aus denselben Wuerfen einen anderen Spielstand ausrechnen und ihn zurueckschicken.
+            const outdated = !knowsRules(device, cleanKnechtRules(game.match?.knechtRules));
+            if (outdated && game.actions?.length) return { error: 'outdated', status: 426 };
+            return { devices: withJoined(devices, device), ...(outdated && { extra: { match: withKnechtRules(game.match, undefined) } }) };
         });
         reply(res, result, result.game ? { code: result.game.code, token, deviceId: id } : {});
     } catch (error) {
@@ -289,9 +295,14 @@ const sync = async (req: Request, res: Response) => {
         if (Array.isArray(req.body.pauseReady)) update.pauseReady = req.body.pauseReady.filter((id: unknown) => typeof id === 'string').slice(0, MAX_DEVICES).map((id: string) => id.slice(0, 64));
         if (typeof req.body.startedAt === 'number') update.startedAt = req.body.startedAt;
         if (req.body.match?.team1?.players && req.body.match?.team2?.players) {
-            const current = await LiveGame.findById(req.params.id).select('gameId match actions').lean();
+            const current = await LiveGame.findById(req.params.id).select('gameId match actions devices').lean();
             const gameId = resolveGameId(req.body.match.gameId, current && { gameId: gameIdOf(current), actions: current.actions }, req.body);
-            Object.assign(update, { gameId, match: { ...req.body.match, gameId } });
+            // Die Regelversion bleibt das ganze Spiel gleich. Nur ein neues Spiel (Revanche) darf eine andere haben.
+            const known = cleanKnechtRules(req.body.rules);
+            const devices = ((current?.devices ?? []) as Device[]).map(device => known && device.token === token ? { ...device, rules: known } : device);
+            const isSameGame = !!current && gameId === gameIdOf(current);
+            const rules = isSameGame ? cleanKnechtRules((current as any).match?.knechtRules) : rulesForNewGame(req.body.match.knechtRules, devices);
+            Object.assign(update, { gameId, match: withKnechtRules({ ...req.body.match, gameId }, rules), ...(current && known && { devices }) });
         }
         const game = await LiveGame.findOneAndUpdate(
             { _id: req.params.id, ...canWrite(token), version: baseVersion, status: 'live' },

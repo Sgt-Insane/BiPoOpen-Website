@@ -6,7 +6,7 @@ import { addDemoGame, isDemoMode } from '@/util/demoGames';
 import { formatEdge, formatHitEdge } from './knechtEdges';
 import { formatHits } from '@/util/formatHits';
 import { useAddGame } from '@/components/shared/GameEntry/useAddGame';
-import { getFinalPlayerPoints, isHitTurnType, isOffTable, isTrickshotAirball, isTrickshotThrow, type KnechtState } from './knechtEngine';
+import { getFinalPlayerPoints, KNECHT_RULES, isHitTurnType, isOffTable, isTrickshotAirball, isTrickshotThrow, type KnechtState } from './knechtEngine';
 import { serverNow } from './serverClock';
 import { newGameId } from '@/util/gameId';
 import { getAccuracy, getTurnStats, type KnechtPlayerStats } from './knechtStats';
@@ -63,8 +63,8 @@ export const normalizeTeams = (match: Match): Match => {
     return { ...match, team1: normalize(match.team1), team2: normalize(match.team2) };
 };
 
-// Neues Spiel aus einer Vorlage (Drawer, Lobby): immer mit eigener Spiel-ID
-export const toNewGame = (match: Match): Match => ({ ...normalizeTeams(match), gameId: newGameId() });
+// Neues Spiel aus einer Vorlage (Drawer, Lobby): immer mit eigener Spiel-ID und den aktuellen Regeln
+export const toNewGame = (match: Match): Match => ({ ...normalizeTeams(match), gameId: newGameId(), knechtRules: KNECHT_RULES });
 
 // Fertiges Spiel fuer die Datenbank: Punkte aus dem Regelwerk (auch halbe), Verlauf, Schiedsrichter
 export const buildKnechtMatch = (match: Match, state: KnechtState, referee?: string): Match => {
@@ -99,10 +99,11 @@ export const saveKnechtGame = async (match: Match): Promise<boolean> => {
     return success;
 };
 
-// Revanche: gleiche Teams und gleicher Wettbewerb, neues Spiel mit neuer Spiel-ID
+// Revanche: gleiche Teams und gleicher Wettbewerb, neues Spiel mit neuer Spiel-ID und den aktuellen Regeln
 export const toRematch = (match: Match): Match => ({
     _id: 'placeholder',
     gameId: newGameId(),
+    knechtRules: KNECHT_RULES,
     team1: { ...match.team1, players: match.team1.players.map(player => ({ ...player, score: 0 })) },
     team2: { ...match.team2, players: match.team2.players.map(player => ({ ...player, score: 0 })) },
     ...(match.season !== undefined && { season: match.season }),

@@ -1,4 +1,4 @@
-import { isHitTurnType } from '@/components/frontend/biPoKnecht/knechtEngine';
+import { isHitTurnType, KNECHT_RULES } from '@/components/frontend/biPoKnecht/knechtEngine';
 import { getScoringTeam, getTurnCups, getTurnHits } from '@/components/frontend/biPoKnecht/knechtStats';
 import { formatPoints, getShortPlayerName, getTeam, getTeamName } from '@/components/frontend/biPoKnecht/KnechtUtilFunctions';
 import type { KnechtIconName } from '@/components/frontend/biPoKnecht/knechtIcons';
@@ -60,9 +60,13 @@ export const getCupChartMoments = (match: Match): CupChartMoment[] => {
             else add('penalty', 'Verwarnung', 2);
         }
         if (index === finalLastCup) add('lastCup', 'Letzter Becher', 5);
-        // On Fire nur beim Start der Serie, nicht bei jedem weiteren Treffer
-        if (turn.type === 'onfire' && !(previous?.type === 'onfire' && previous.playerIndex === turn.playerIndex && previous.teamIndex === turn.teamIndex))
-            add('onfire', 'On Fire', 4);
+        // On Fire nur beim Start der Serie, nicht bei jedem weiteren Treffer. Neue Wurfreihenfolge: zwischen dem Treffer und dem
+        // Lauf liegen die Baelle aus Balls Back, deshalb dort einmal je Spieler und Zug
+        const isKnownFire = () => (match.knechtRules ?? 1) >= KNECHT_RULES
+            ? turns.slice(turns.findLastIndex((entry, other) => other < index && entry.teamIndex !== turn.teamIndex) + 1, index)
+                .some(entry => entry.type === 'onfire' && entry.playerIndex === turn.playerIndex)
+            : previous?.type === 'onfire' && previous.playerIndex === turn.playerIndex && previous.teamIndex === turn.teamIndex;
+        if (turn.type === 'onfire' && !isKnownFire()) add('onfire', 'On Fire', 4);
         if (turn.type === 'bouncer' || (data.bouncer && (cups || isHitTurnType(turn.type)))) add('bouncer', 'Bouncer', 3);
         if (turn.type === 'ballsback') add('ballsback', 'Balls Back', 2);
     });

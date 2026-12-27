@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { isDemoMode } from '@/util/demoGames';
 import { isFeatureOn } from '@/util/featureFlags';
-import type { KnechtAction } from './knechtEngine';
+import { KNECHT_RULES, type KnechtAction } from './knechtEngine';
 import type { LiveDevice, LiveDeviceBinding } from './liveDevices';
 
 // Live-Spiele: laufende Knecht-Spiele fuer den Live-Ticker und fuer das Tracking mit mehreren Handys.
@@ -57,7 +57,7 @@ const toBinding = (data: any, game: LiveGame): LiveBinding => {
 // name: wer dieses Handy hat (Anzeige bei den anderen), binding: wofuer es eintraegt
 // lobbyCode: aus der Anstoss-Lobby gestartet, das Spiel behaelt deren PIN
 export const createLiveGame = async (match: Match, progress: LiveProgress, device: { name: string | null } & Partial<LiveDeviceBinding> = { name: null }, lobbyCode?: string) => {
-    const { data } = await axios.post(liveUrl('create'), { match, ...progress, device, ...(lobbyCode && { lobbyCode }) });
+    const { data } = await axios.post(liveUrl('create'), { match, ...progress, device: { ...device, rules: KNECHT_RULES }, ...(lobbyCode && { lobbyCode }) });
     const game = data.game as LiveGame;
     return { game, binding: toBinding(data, game) };
 };
@@ -80,7 +80,7 @@ export const peekLiveGame = async (code: string) => {
 // Schritt 2: als Spieler oder Tischende beitreten
 export const joinLiveGame = async (code: string, device: { name: string | null } & LiveDeviceBinding) => {
     try {
-        const { data } = await axios.post(liveUrl('join'), { code, device });
+        const { data } = await axios.post(liveUrl('join'), { code, device: { ...device, rules: KNECHT_RULES } });
         const game = data.game as LiveGame;
         return { game, binding: toBinding(data, game) };
     } catch (error) {
@@ -165,7 +165,7 @@ export const listLiveGames = async (): Promise<LiveGame[]> => {
 // Neuer Stand: ok mit neuem Serverstand, oder conflict mit dem Stand des anderen Handys
 export const syncLiveGame = async (binding: LiveBinding, progress: LiveProgress): Promise<{ ok: true; game: LiveGame } | { ok: false; game: LiveGame | null }> => {
     try {
-        const { data } = await axios.post(liveUrl(`${binding.id}/sync`), { token: binding.token, baseVersion: binding.version, ...progress });
+        const { data } = await axios.post(liveUrl(`${binding.id}/sync`), { token: binding.token, baseVersion: binding.version, rules: KNECHT_RULES, ...progress });
         return { ok: true, game: data.game };
     } catch (error: any) {
         if (error?.response?.status === 409) return { ok: false, game: error.response.data.game };

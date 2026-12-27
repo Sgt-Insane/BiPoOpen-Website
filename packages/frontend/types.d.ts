@@ -58,6 +58,8 @@ declare global {
         location?: GameLocation | null;
         // BiPo Knecht: eindeutige Spiel-ID, gleich im Live-Spiel, im Livestream und in der Videoaufnahme (util/gameId.ts)
         gameId?: string;
+        // BiPo Knecht: Regelversion (knechtEngine.ts, KNECHT_RULES). Fehlt bei Spielen mit der alten Wurfreihenfolge
+        knechtRules?: number;
     };
 
     type GameLocation = {

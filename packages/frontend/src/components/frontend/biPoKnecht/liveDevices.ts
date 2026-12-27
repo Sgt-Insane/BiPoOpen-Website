@@ -8,7 +8,21 @@
 // Spieler, die kein Handy abdeckt (z.B. ohne eigenes Handy), traegt jedes Handy mit ein, bevorzugt das eigene Team.
 
 export type LiveDeviceBinding = { team: number | null; player: number | null };
-export type LiveDevice = LiveDeviceBinding & { id: string; name: string | null; joinedAt: number };
+export type LiveDevice = LiveDeviceBinding & { id: string; name: string | null; joinedAt: number; rules?: number };
+
+// Regelversion des Spiels (match.knechtRules) im Live-Spiel, wie util/knechtRules.ts im Backend (dort erklaert): die neue
+// Wurfreihenfolge gilt nur, wenn jedes Handy sie kennt (device.rules, fehlt bei aelteren Seiten)
+export const cleanKnechtRules = (raw: unknown): number | undefined =>
+    Number.isInteger(raw) && (raw as number) >= 1 && (raw as number) <= 100 ? raw as number : undefined;
+export const knowsRules = (device: { rules?: number }, rules: number | undefined) => !rules || rules < 2 || (device.rules ?? 1) >= rules;
+export const withKnechtRules = <T extends { knechtRules?: number }>(match: T, rules: number | undefined): T => {
+    const { knechtRules: _knechtRules, ...rest } = match;
+    return (rules ? { ...rest, knechtRules: rules } : rest) as T;
+};
+export const rulesForNewGame = (raw: unknown, devices: { rules?: number }[]) => {
+    const rules = cleanKnechtRules(raw);
+    return devices.every(device => knowsRules(device, rules)) ? rules : undefined;
+};
 
 // Ein Spieler, ein Tischende und "fuer alle" gehoeren hoechstens einem Handy
 export const isBindingTaken = (devices: (LiveDeviceBinding & { id: string })[], binding: LiveDeviceBinding, exceptId?: string) =>

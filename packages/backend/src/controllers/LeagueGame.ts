@@ -5,6 +5,7 @@ import { cardTeam, describeResult, gamePlayerNames, notify, pushEndpointOf, resu
 import { cleanLocation, withCleanLocation } from "../util/gameLocation";
 import { cleanGameId, isDuplicateKey, keepGameId } from "../util/gameId";
 import { cleanTurns, withCleanTurns } from "../util/ballDetails";
+import { cleanKnechtRules, keepKnechtRules } from "../util/knechtRules";
 import { hasValidScores } from "../util/gameScores";
 
 // Dieselbe Spiel-ID nochmal (z.B. Antwort ging verloren, erneut "Speichern"): kein zweites Spiel und kein zweiter Push.
@@ -37,6 +38,7 @@ const createLeagueGame = async (req: Request, res: Response, next: NextFunction)
         cupColors,
         location: cleanLocation(location),
         gameId,
+        knechtRules: cleanKnechtRules(req.body.knechtRules),
         turns: cleanTurns(turns) || [] // Falls noch keine Runden vorhanden sind
     });
 
@@ -91,7 +93,7 @@ const updateLeagueGame = (req: Request, res: Response, next: NextFunction) => {
         .then((leagueGame) => {
             if (leagueGame) {
                 const stored = leagueGame.toObject();
-                leagueGame.set(withCleanTurns(withCleanLocation(keepGameId(req.body, leagueGame.gameId))));
+                leagueGame.set(withCleanTurns(withCleanLocation(keepKnechtRules(keepGameId(req.body, leagueGame.gameId), leagueGame.knechtRules))));
                 // Auch das fertige Dokument pruefen: die Anfrage kann einzelne Felder als Pfad enthalten (team1.players.0.score)
                 if (!hasValidScores(req.body, stored) || !hasValidScores(leagueGame, stored)) return res.status(400).json({ message: 'Invalid score' });
 

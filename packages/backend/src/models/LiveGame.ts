@@ -16,6 +16,7 @@ const LiveDeviceSchema = new Schema(
         team: { type: Number, default: null },
         player: { type: Number, default: null },
         joinedAt: { type: Number, required: true },
+        rules: { type: Number },                       // hoechste Regelversion, die dieses Handy kennt (util/knechtRules.ts), fehlt bei aelteren Seiten
     },
     { _id: false }
 );

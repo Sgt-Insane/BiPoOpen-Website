@@ -85,6 +85,7 @@ const MatchSchema = new Schema(
     cupColors: { type: [String], default: undefined }, // BiPo Knecht: Becherfarbe je Team, falls getauscht
     location: { type: GameLocationSchema, default: undefined }, // wo gespielt wurde, fehlt bei Altdaten
     gameId: { type: String }, // eindeutige Spiel-ID (util/gameId.ts), gleich im Live-Spiel und in der Videoaufnahme, fehlt bei Altdaten
+    knechtRules: { type: Number }, // BiPo Knecht: Regelversion (util/knechtRules.ts), fehlt bei Spielen mit der alten Wurfreihenfolge
     turns: { type: [TurnSchema], default: [] }
   },
   { versionKey: false }

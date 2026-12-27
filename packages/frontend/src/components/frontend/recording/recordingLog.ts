@@ -1,4 +1,4 @@
-import { applyAction, createInitialState, getStandingCups, getTargetRack, type KnechtAction, type KnechtState } from '../biPoKnecht/knechtEngine';
+import { applyAction, createInitialState, getKnechtConfig, getStandingCups, getTargetRack, type KnechtAction, type KnechtState } from '../biPoKnecht/knechtEngine';
 import { getGameId, type LiveGame } from '../biPoKnecht/knechtLive';
 import type { ServerClock } from '../biPoKnecht/serverClock';
 import type { ControlValues } from './cameraControls';
@@ -41,10 +41,7 @@ type ObservedGame = {
     multipleDevices: boolean;
 };
 
-const createStateOf = (game: LiveGame): KnechtState => createInitialState({
-    playerCounts: [game.match.team1.players.length, game.match.team2.players.length],
-    startTeamIndex: game.startTeamIndex ?? 0,
-});
+const createStateOf = (game: LiveGame): KnechtState => createInitialState(getKnechtConfig(game.match, game.startTeamIndex ?? 0));
 
 const isOver = (game: LiveGame) => {
     let state = createStateOf(game);

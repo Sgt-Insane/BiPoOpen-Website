@@ -65,7 +65,7 @@ const info = computed(() => {
 });
 
 const fieldResets = ref(0);
-const fieldKey = computed(() => [game.value?.match.gameId, game.value?.startedAt, game.value?.startTeamIndex, game.value?.match.cupColors, fieldResets.value].join('|'));
+const fieldKey = computed(() => [game.value?.match.gameId, game.value?.startedAt, game.value?.startTeamIndex, game.value?.match.cupColors, game.value?.match.knechtRules, fieldResets.value].join('|'));
 
 // Neue Wuerfe per Long-Polling (sofort nach jeder Aenderung). Kennt das Backend das noch nicht, wie bisher alle POLL_MS.
 // Der Timer laeuft weiter fuer die Spielzeit und als Rueckfall.

@@ -1,14 +1,14 @@
 import type { Plugin } from 'vite';
 import crypto from 'crypto';
-import { isBindingTaken, withJoinedDevice } from './src/components/frontend/biPoKnecht/liveDevices';
+import { cleanKnechtRules, isBindingTaken, knowsRules, rulesForNewGame, withJoinedDevice, withKnechtRules } from './src/components/frontend/biPoKnecht/liveDevices';
 import { isGameId } from './src/util/gameId';
 
 // Nur fuer den lokalen Entwicklungsserver (Demo-Modus): Live-Spiele im Arbeitsspeicher statt in der echten Datenbank.
 // Gleiche Endpunkte wie das Backend (/live/...), erreichbar unter /__live/... - alle Handys im WLAN oder ueber
 // den Tunnel teilen sich so dasselbe Live-Spiel. Nach einem Neustart des Dev-Servers ist alles weg.
 
-type Device = { id: string; token: string; name: string | null; team: number | null; player: number | null; joinedAt: number };
-type Match = { gameId?: string; team1?: { players?: unknown[] }; team2?: { players?: unknown[] } };
+type Device = { id: string; token: string; name: string | null; team: number | null; player: number | null; joinedAt: number; rules?: number };
+type Match = { gameId?: string; knechtRules?: number; team1?: { players?: unknown[] }; team2?: { players?: unknown[] } };
 type LiveGame = {
     id: string; gameId: string; code: string; match: Match; startTeamIndex: number | null; startedAt: number | null;
     actions: unknown[]; version: number; status: 'live' | 'saving' | 'done' | 'aborted'; createdAt: number; updatedAt: number;
@@ -105,11 +105,11 @@ export const devLiveServer = (): Plugin => ({
             if (req.method === 'POST' && parts[0] === 'create') {
                 if (!body?.match || !isValidActions(body.actions)) return send(400, { message: 'invalid game' });
                 const now = Date.now();
-                const device: Device = { id: randomId(), token: randomToken(), name: cleanName(body.device?.name), ...(readBinding(body.device, body.match) ?? { team: null, player: null }), joinedAt: now };
+                const device: Device = { id: randomId(), token: randomToken(), name: cleanName(body.device?.name), ...(readBinding(body.device, body.match) ?? { team: null, player: null }), joinedAt: now, rules: cleanKnechtRules(body.device?.rules) };
                 const gameId = resolveGameId(body.match.gameId);
                 const game: LiveGame = {
                     id: crypto.randomBytes(12).toString('hex'), code: uniqueCode(body.lobbyCode),
-                    gameId, match: { ...body.match, gameId }, startTeamIndex: body.startTeamIndex ?? null, startedAt: body.startedAt ?? null,
+                    gameId, match: withKnechtRules({ ...body.match, gameId }, rulesForNewGame(body.match.knechtRules, [device])), startTeamIndex: body.startTeamIndex ?? null, startedAt: body.startedAt ?? null,
                     actions: body.actions, version: 0, status: 'live', createdAt: now, updatedAt: now,
                     devices: [device], savingBy: null, endedBy: null,
                 };
@@ -130,7 +130,12 @@ export const devLiveServer = (): Plugin => ({
                 if (!binding || binding.team === null) return send(400, { message: 'invalid binding' });
                 if (game.devices.length >= MAX_DEVICES) return send(409, { message: 'full' });
                 if (isBindingTaken(game.devices, binding)) return send(409, { message: 'taken' });
-                const device: Device = { id: randomId(), token: randomToken(), name: cleanName(body.device?.name), ...binding, joinedAt: Date.now() };
+                const device: Device = { id: randomId(), token: randomToken(), name: cleanName(body.device?.name), ...binding, joinedAt: Date.now(), rules: cleanKnechtRules(body.device?.rules) };
+                // Wie das Backend: aeltere Seite vor dem ersten Wurf -> alle nach der alten Reihenfolge, danach nicht mehr dazu
+                if (!knowsRules(device, game.match.knechtRules)) {
+                    if (game.actions.length) return send(426, { message: 'outdated' });
+                    game.match = withKnechtRules(game.match, undefined);
+                }
                 game.devices = withJoinedDevice(game.devices, device);
                 touch(game);
                 return send(200, { game: toPublic(game), code: game.code, token: device.token, deviceId: device.id });
@@ -201,8 +206,12 @@ export const devLiveServer = (): Plugin => ({
                 if (body.baseVersion !== game.version || game.status !== 'live') return send(409, { game: toPublic(game) });
                 if (!isValidActions(body.actions)) return send(400, { message: 'invalid payload' });
                 if (body.match?.team1?.players && body.match?.team2?.players) {
-                    game.gameId = resolveGameId(body.match.gameId, game, body);
-                    game.match = { ...body.match, gameId: game.gameId };
+                    const gameId = resolveGameId(body.match.gameId, game, body);
+                    if (cleanKnechtRules(body.rules)) me.rules = body.rules;
+                    // Die Regelversion bleibt das ganze Spiel gleich, nur die Revanche darf eine andere haben
+                    const rules = gameId === game.gameId ? game.match.knechtRules : rulesForNewGame(body.match.knechtRules, game.devices);
+                    game.gameId = gameId;
+                    game.match = withKnechtRules({ ...body.match, gameId }, rules);
                 }
                 game.actions = body.actions;
                 if (body.startTeamIndex !== undefined) game.startTeamIndex = body.startTeamIndex;

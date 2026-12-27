@@ -31,6 +31,7 @@ const setup = (validate: (actions: KnechtAction[]) => boolean = () => true) => {
     const applied: LiveProgress[] = [];
     const notices: string[] = [];
     const gameIds: string[] = [];
+    const rules: (number | undefined)[] = [];
     const live = useKnechtLiveSync({
         getProgress: () => local,
         applyRemote: (progress) => {
@@ -42,10 +43,11 @@ const setup = (validate: (actions: KnechtAction[]) => boolean = () => true) => {
         onEnded: vi.fn(),
         onBindingChange: vi.fn(),
         onGameId: (gameId) => gameIds.push(gameId),
+        onRules: (match) => rules.push(match.knechtRules),
         onNotice: (message) => notices.push(message),
         onKicked: vi.fn(),
     });
-    return { live, applied, notices, gameIds, setMatch: (value: Match) => { local = { ...local, match: value }; }, setLocal: (actions: KnechtAction[]) => { local = { ...local, actions }; } };
+    return { live, applied, notices, gameIds, rules, setMatch: (value: Match) => { local = { ...local, match: value }; }, setLocal: (actions: KnechtAction[]) => { local = { ...local, actions }; } };
 };
 
 describe('Mehrere Handys: gleichzeitig eingetragen', () => {
@@ -125,6 +127,18 @@ describe('Mehrere Handys: Spiel-ID', () => {
         await vi.runOnlyPendingTimersAsync();
         expect(phone.applied).toEqual([]);
         expect(server.sync).toHaveBeenLastCalledWith(expect.objectContaining({ version: 2 }), expect.objectContaining({ actions: [], match: expect.objectContaining({ gameId: second }) }));
+        phone.live.leave();
+    });
+
+    it('meldet die Regelversion vom Server auch nach dem eigenen Upload (Revanche mit einem aelteren Handy)', async () => {
+        const phone = setup();
+        await start(phone, first);
+        phone.setMatch({ ...match, gameId: second, knechtRules: 2 });
+        server.sync.mockResolvedValueOnce({ ok: true, game: withId(gameWith([], 2), second) });
+        phone.rules.length = 0;
+        phone.live.schedulePush(0);
+        await vi.runOnlyPendingTimersAsync();
+        expect(phone.rules).toEqual([undefined]);
         phone.live.leave();
     });
 

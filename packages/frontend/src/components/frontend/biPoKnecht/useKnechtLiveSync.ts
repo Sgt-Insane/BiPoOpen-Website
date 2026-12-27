@@ -35,6 +35,8 @@ type Options = {
     onBindingChange: (binding: LiveBinding | null) => void;
     // Spiel-ID vom Server: fuer ein laufendes Spiel aus einer aelteren Version, das noch keine hat
     onGameId?: (gameId: string) => void;
+    // Regelversion vom Server: die alte, sobald ein Handy mit aelterer App vor dem ersten Wurf dazukommt
+    onRules?: (match: Match) => void;
     onNotice: (message: string) => void;
     // Dieses Handy wurde von einem anderen getrennt
     onKicked: () => void;
@@ -99,6 +101,7 @@ export const useKnechtLiveSync = (options: Options) => {
     const adopt = (game: LiveGame) => {
         synced = progressOf(game);
         if (game.match.gameId) options.onGameId?.(game.match.gameId);
+        options.onRules?.(game.match);
         announce(devices.value, game.devices);
         devices.value = game.devices;
         savingBy.value = game.status === 'saving' ? game.savingBy : null;
@@ -199,6 +202,7 @@ export const useKnechtLiveSync = (options: Options) => {
                 // Server steht noch auf unserem letzten Stand: eigene Aenderungen seit dem Neuladen nachreichen
                 devices.value = game.devices;
                 synced = progressOf(game);
+                options.onRules?.(game.match);
                 schedulePush(0);
             } else {
                 // Ein anderes Handy war weiter: dessen Stand gilt
