@@ -117,3 +117,17 @@ body.bp-gray-page{
 	margin-right: 4px;
 	color: var(--zone-color);
 }
+/* Ueberschrift eines Abschnitts mit einer Auswahl oder einem Link rechts */
+.bp-section-head{
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 10px;
+}
+.bp-section-head h2{
+	margin: 0;
+	color: var(--bp-text-strong);
+	font-size: 18px;
+	font-weight: 800;
+}

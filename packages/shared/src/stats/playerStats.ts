@@ -48,6 +48,22 @@ const getStreaks = (results: GameResult[]) => {
     return { currentWinStreak: results.at(-1) === 'W' ? current : 0, bestWinStreak: best.W, longestLosingStreak: best.L };
 };
 
+const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' });
+// Tage mit gewerteten Spielen, aeltester zuerst. date: Mitternacht des Tages in UTC
+export const getPlayerDays = (games: StatGame[], playerId: string) => {
+    const days = new Map<string, { games: number; wins: number }>();
+    for (const game of games) {
+        const side = game.isRanked && game.time ? getPlayerSide(game, playerId) : null;
+        if (side === null) continue;
+        const date = dayFormat.format(game.time);
+        const day = days.get(date) ?? { games: 0, wins: 0 };
+        day.games++;
+        if (getWinner(game) === side) day.wins++;
+        days.set(date, day);
+    }
+    return [...days].map(([date, day]) => ({ date: Date.parse(date), ...day }));
+};
+
 // Kennzahlen eines Spielers. Spiele ohne Wertung (is_ranked) zaehlen nicht mit
 export const getPlayerStats = (allGames: StatGame[], playerId: string, { now, period, format }: { now: number; period: StatsPeriod; format: StatsFormat }) => {
     const since = period === 'all' ? -Infinity : now - PERIOD_DAYS[period] * DAY_MS;

@@ -60,10 +60,12 @@ export const playerProfileSchema = z.object({
         games: z.number(),
         history: z.array(eloPointSchema),   // aeltestes zuerst
     }).nullable(),
+    days: z.array(z.object({ date: z.number(), games: z.number(), wins: z.number() })),     // Mitternacht UTC, nur Tage mit Spielen
     competitions: z.array(z.object({        // Liga, Pokal und Turniere, neueste zuerst
         competition: z.object({ id: z.uuid(), type: competitionTypeSchema, name: z.string(), slug: z.string(), season: z.string().nullable(), division: z.number().nullable() }),
-        team: z.object({ id: z.uuid(), name: z.string() }),
+        team: z.object({ id: z.uuid(), name: z.string(), logoId: z.uuid().nullable() }),
         place: z.number().nullable(),       // null = steht noch nicht fest
+        isFinished: z.boolean(),            // Finale entschieden
         withdrawn: z.boolean(),
     })),
     // Kennzahlen im gewaehlten Zeitraum

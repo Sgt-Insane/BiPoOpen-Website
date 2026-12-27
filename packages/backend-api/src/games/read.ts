@@ -53,6 +53,7 @@ export const listGames = async (db: Db, stats: Stats, { limit = 50, offset = 0, 
     if (query.kind === 'open') conditions.push(Prisma.sql`g.stage_id IS NULL`);
     else if (query.kind) conditions.push(Prisma.sql`c.type = ${query.kind}::competition_type`);
     if (query.withoutTournaments) conditions.push(Prisma.sql`c.type IS DISTINCT FROM 'tournament'`);
+    if (query.onlyRanked) conditions.push(Prisma.sql`c.is_ranked IS DISTINCT FROM false`);
     if (query.competitionId) conditions.push(Prisma.sql`c.id = ${query.competitionId}::uuid`);
     if (query.playerId) conditions.push(Prisma.sql`EXISTS (SELECT 1 FROM game_players p WHERE p.game_id = g.id AND p.player_id = ${query.playerId}::uuid)`);
     if (query.search) {

@@ -88,7 +88,10 @@ export const transform = (data: LegacyData): Rows => {
     data.openGames.forEach(game => [game.team1, game.team2].forEach(side => side.players.forEach(player => countName(player.name))));
     tournaments.forEach(tournament => tournament.teams.forEach(team => team.players.forEach(countName)));
     seasons.forEach(season => season.divisions.forEach(division => division.teams.forEach(team => countName(team.playerName))));
-    data.shots.forEach(shot => countName(shot.name));
+    // Shots aus Ligaspielen stehen teils unter dem Teamnamen
+    const leaguePlayers = new Map(seasons.flatMap(({ divisions }) => divisions.flatMap(({ teams }) => teams.map(team => [normalize(team.teamName), team.playerName] as const))));
+    const getShotName = (name: string) => leaguePlayers.get(normalize(name)) ?? name;
+    data.shots.forEach(shot => countName(getShotName(shot.name)));
 
     const playerIds = new Map<string, string>();
     const slugs = new Set<string>();
@@ -361,7 +364,7 @@ export const transform = (data: LegacyData): Rows => {
     const gamesByTime = new Map([...data.openGames, ...data.leagueGames].map(game => [game.time, stableId('game', game._id)]));
     data.shots.forEach(shot => rows.shots.push({
         id: stableId('shot', shot._id),
-        playerId: getPlayer(shot.name),
+        playerId: getPlayer(getShotName(shot.name)),
         gameId: shot.gameTime ? gamesByTime.get(shot.gameTime) : null,
         teamName: shot.teamName,
         opponentName: shot.opponentName,

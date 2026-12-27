@@ -57,7 +57,7 @@ const data: LegacyData = {
         koPhase: { matches: [[{ _id: 'm2', team1ID: 'a', team2ID: 'b', result: { team1Score: 4, team2Score: 10, team1Player1Score: 1, team1Player2Score: 3, team2Player1Score: 5, team2Player2Score: 5 } }, { _id: 'm3' }]] },
         settings: { trackPlayerShots: true, fixedGroupAmmount: '1', advancingTeamsPerGroup: 2 },
     }],
-    shots: [{ _id: 's1', name: 'Cem Blau', createdAt: 1_700_000_000_500, gameTime: 1_700_000_000_003 }],
+    shots: [{ _id: 's1', name: 'Cem Blau', createdAt: 1_700_000_000_500, gameTime: 1_700_000_000_003 }, { _id: 's2', name: 'hopfenstreife', createdAt: 1_700_000_000_600 }],
 };
 
 describe('transform', () => {
@@ -66,6 +66,12 @@ describe('transform', () => {
     it('legt Schreibweisen zusammen, aehnliche Namen aber nicht', () => {
         expect(rows.players.filter(player => player.name === 'Anna Alt')).toHaveLength(1);
         expect(rows.players.filter(player => player.slug.startsWith('rene-rot')).map(player => player.slug).sort()).toEqual(['rene-rot', 'rene-rot-2']);
+    });
+
+    it('legt fuer den Teamnamen in einem Shot keinen Spieler an', () => {
+        const team = rows.teams.find(({ name }) => name === 'Hopfenstreife')!;
+        expect(rows.players.some(({ name }) => name.toLowerCase() === 'hopfenstreife')).toBe(false);
+        expect(rows.shots[1]!.playerId).toBe(rows.teamMembers.find(({ teamId }) => teamId === team.id)!.playerId);
     });
 
     it('korrigiert bekannte Schreibfehler', () => {

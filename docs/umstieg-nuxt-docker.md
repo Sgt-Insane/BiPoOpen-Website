@@ -172,8 +172,8 @@ Die alte Seite läuft auf Vercel weiter, bis Schritt 9 abgeschlossen ist.
    - Fertig: Spiele suchen, eintragen, bearbeiten, übertragen, löschen und wiederherstellen, Wettbewerbe mit Teams, Logos, Auslosung und Pokalrunden, Spieler umbenennen, zusammenführen und Bilder.
    - Noch nicht dabei: Ort eines Spiels ändern (er bleibt beim Bearbeiten erhalten).
 6. **`backend-web`:** Seiten umziehen, Server-Rendering, Link-Vorschauen. Damit ist auch #91 erledigt.
-   - Steht: Kopf, Navigation und Fuß, Spielersuche, Turnierauswahl, Eintragen (offen, Liga, Cup), Weltrangliste, Ergebnisse, Regeln, Impressum, Liga (Tabelle, Spieltage, Final 4, Auslosung), League Cup und Turniere (Gruppen, K.o.-Phase, MVP, Fotos). Titel und Vorschautext kommen je Seite vom Server (`usePageMeta`).
-   - Offen: Startseite, Spielerprofil, Vergleich, Karte, Shots, Nackte Meilen, Neuigkeiten, Wrapped, gezeichnete Vorschaubilder (#91), Elo-Vorschau und Ort beim Eintragen, Winter-Design, Installation als App.
+   - Steht: Kopf, Navigation und Fuß, Spielersuche, Turnierauswahl, Eintragen (offen, Liga, Cup), Weltrangliste, Ergebnisse, Regeln, Impressum, Liga (Tabelle, Spieltage, Final 4, Auslosung), League Cup und Turniere (Gruppen, K.o.-Phase, MVP, Fotos) und Spielerprofil (Elo, Liga, Aktivität, Statistik, Partner und Gegner, Spiele). Im Profil fehlen noch Erfolge, Rekorde, Knecht-Werte, Lieblingsorte, offene Meilen und Folgen. Titel und Vorschautext kommen je Seite vom Server (`usePageMeta`).
+   - Offen: Startseite, Vergleich, Karte, Shots, Nackte Meilen, Neuigkeiten, Wrapped, gezeichnete Vorschaubilder (#91), Elo-Vorschau und Ort beim Eintragen, Winter-Design, Installation als App.
    - Aufbau von `pages`: Unterseiten mit eigenem Inhalt sind eigene Dateien (`[tournament]/MVP.vue`, `[season]/Pokal.vue`), der Rahmen liegt als gleichnamige Datei daneben (`[tournament].vue`) und lädt die Daten einmal. Gleiche Seite mit anderen Daten ist ein Parameter (Saison, Liga, `?gruppe=B`).
    - Die Hall of Fame ist komplett entfernt und kommt mit #89 neu.
 7. **`backend-knecht`:** Knecht, Lobby, Aufnahme.

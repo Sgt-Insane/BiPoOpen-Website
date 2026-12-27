@@ -1,4 +1,4 @@
-import { computeElo, getTournamentStart, tournamentSettingsSchema, type EloEntry, type Pair, type Player, type StatGame } from '@bipo/shared';
+import { computeElo, getTournamentStart, toSlug, tournamentSettingsSchema, type EloEntry, type Pair, type Player, type StatGame } from '@bipo/shared';
 import type { Db, Prisma } from '@bipo/shared-db';
 import { listCompetitionDetails } from '../competitions/service';
 import { listPlayers } from '../players/service';
@@ -64,7 +64,7 @@ const getGameElo = (games: StatGame[], elo: Map<string, EloEntry>) => {
 };
 
 const load = async (db: Db) => {
-    const [games, players, competitions] = await Promise.all([loadGames(db), listPlayers(db), listCompetitionDetails(db)]);
+    const [games, players, competitions, aliases] = await Promise.all([loadGames(db), listPlayers(db), listCompetitionDetails(db), db.playerAlias.findMany()]);
     const playerElo = computeElo(games, 'players');
     const gameCounts = new Map<string, number>();
     for (const { isRanked, sides } of games)
@@ -74,6 +74,7 @@ const load = async (db: Db) => {
     return {
         games,
         players: new Map<string, Player>(players.map(player => [player.id, player])),
+        aliases: new Map(aliases.map(({ key, playerId }) => [toSlug(key), playerId])),
         competitions,
         playerElo,
         teamElo: computeElo(games, 'teams'),

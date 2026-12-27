@@ -1,4 +1,4 @@
-import { ELO_MIN_GAMES, getEloPeak, getEloRanking, getPlayerStats, getStandings, type EloMode, type Player, type PlayerProfile, type Ranking, type StatsFormat, type StatsPeriod } from '@bipo/shared';
+import { ELO_MIN_GAMES, getEloPeak, getEloRanking, getPlayerDays, getPlayerName, getPlayerStats, getStandings, type EloMode, type Player, type PlayerProfile, type Ranking, type StatsFormat, toSlug, type StatsPeriod } from '@bipo/shared';
 import { ApiError } from '../errors';
 import type { StatsData } from './store';
 
@@ -50,14 +50,25 @@ const getPlayerCompetitions = ({ competitions, games }: StatsData, playerId: str
         const { id, type, name, slug, season, division } = detail.competition;
         return [{
             competition: { id, type, name, slug, season, division },
-            team: { id: team.id, name: team.name },
+            team: { id: team.id, name: team.name, logoId: team.logoId },
             place: finalPlace || (row && (row.games || row.withdrawn) ? row.place : null),
+            isFinished: ranking.length > 0,
             withdrawn: team.withdrawn,
         }];
     });
 
+// Alte Links enthalten den Namen ("Jörn-Beispiel"), eine fruehere Schreibweise oder den Teamnamen aus der Liga
+const findPlayer = ({ players, aliases, competitions }: StatsData, segment: string) => {
+    const all = [...players.values()];
+    const slug = toSlug(getPlayerName(segment.replaceAll('-', ' ')));
+    return all.find(player => player.slug === segment.toLowerCase())
+        ?? all.find(player => player.slug === slug)
+        ?? players.get(aliases.get(slug) ?? '')
+        ?? competitions.flatMap(({ competition, teams }) => (competition.type === 'league' ? teams : [])).find(({ name }) => toSlug(name) === slug)?.players[0];
+};
+
 export const getPlayerProfile = (data: StatsData, slug: string, { period = 'all', format = 'all' }: { period?: StatsPeriod; format?: StatsFormat }): PlayerProfile => {
-    const player = [...data.players.values()].find(candidate => candidate.slug === slug.toLowerCase());
+    const player = findPlayer(data, slug);
     if (!player) throw new ApiError(404, 'Diesen Spieler gibt es nicht');
     const now = Date.now();
     const elo = data.playerElo.get(player.id);
@@ -75,6 +86,7 @@ export const getPlayerProfile = (data: StatsData, slug: string, { period = 'all'
             games: elo.points.length,
             history: elo.points,
         } : null,
+        days: getPlayerDays(data.games, player.id),
         competitions: getPlayerCompetitions(data, player.id),
         stats: {
             ...stats,

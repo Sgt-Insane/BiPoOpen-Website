@@ -84,6 +84,7 @@ export const gameDetailSchema = gameSchema.extend({ events: z.array(gameEventSch
 export const gameQuerySchema = z.object({
     kind: z.enum(['open', 'tournament', 'league', 'cup']).optional(),
     withoutTournaments: z.stringbool().optional(),
+    onlyRanked: z.stringbool().optional(),              // nur Spiele, die fuer Profile und Elo zaehlen
     competitionId: z.uuid().optional(),
     playerId: z.uuid().optional(),
     search: z.string().trim().max(80).optional(),       // Name eines Spielers oder Teams

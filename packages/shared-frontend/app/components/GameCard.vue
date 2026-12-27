@@ -2,7 +2,7 @@
 import type { Game } from '@bipo/shared';
 
 // Ein gespieltes Spiel mit den Aktionen, die der Angemeldete darf
-const props = withDefaults(defineProps<{ game: Game; showChip?: boolean; timestamp?: 'date' | 'clock' | 'none' }>(), { timestamp: 'date' });
+const props = withDefaults(defineProps<{ game: Game; showChip?: boolean; timestamp?: 'date' | 'clock' | 'none'; showElo?: boolean }>(), { timestamp: 'date' });
 const emit = defineEmits<{ changed: [] }>();
 const { can } = useViewer();
 const { openEntry, openTransfer, hideGame, restoreGame } = useGameSheets();
@@ -17,7 +17,7 @@ const canTransfer = computed(() => can('game.edit') && props.game.competition?.t
 </script>
 
 <template>
-    <MatchElement :match="game" :showChip="showChip" :timestamp="timestamp === 'none' ? undefined : timestamp" compact>
+    <MatchElement :match="game" :showChip="showChip" :timestamp="timestamp === 'none' ? undefined : timestamp" :showElo="showElo" compact>
         <template v-if="hasMeta" #meta>
             <slot name="meta" />
             <span v-if="showChip && game.stage" class="stage">{{ game.stage.name }}</span>

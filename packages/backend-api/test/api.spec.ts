@@ -251,8 +251,20 @@ describe('Statistik', () => {
         expect(await getStats()).toMatchObject({ stats: { wins: 0, losses: 1 } });
         await admin.games({ id: game.id }).delete();
         expect(await getStats()).toMatchObject({ gameCount: 0, elo: null, firstGameAt: null, stats: { games: 0 } });
+        expect((await getStats())!.days).toEqual([]);
         const { data: players } = await guest.players.get();
         expect(players!.find(player => player.name === 'Stat Eins')).toMatchObject({ gameCount: 0, elo: null });
+    });
+
+    it('findet Spieler auch ueber alte Adressen', async () => {
+        const { data: detail } = await guest.competitions({ slug: 'league-2026-27-1' }).get();
+        const team = detail!.teams[0]!;
+        const getSlug = async (slug: string) => (await guest.players({ slug: encodeURIComponent(slug) }).get({ query: {} })).data?.player.slug;
+        expect(await getSlug(team.name.replaceAll(' ', '-'))).toBe(team.players[0]!.slug);
+        const { data: created } = await guest.games.post(openGame({ sides: [{ score: 10, players: [{ name: 'Jörn Süß', score: 10 }] }, { score: 3, players: [{ name: 'Stat Drei', score: 3 }] }] }));
+        expect(created).not.toBeNull();
+        expect(await getSlug('Jörn-Süß')).toBe('joern-suess');
+        expect((await guest.players({ slug: 'joern-suess' }).get({ query: {} })).data!.days).toMatchObject([{ games: 1, wins: 1 }]);
     });
 
     it('liefert Tabellen, Rangliste und eine Fehlermeldung fuer Unbekanntes', async () => {
