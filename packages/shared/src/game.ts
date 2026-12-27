@@ -85,6 +85,7 @@ export const gameQuerySchema = z.object({
     kind: z.enum(['open', 'tournament', 'league', 'cup']).optional(),
     competitionId: z.uuid().optional(),
     playerId: z.uuid().optional(),
+    search: z.string().trim().max(80).optional(),       // Name eines Spielers oder Teams
     deleted: z.stringbool().optional(),
     limit: z.coerce.number().int().min(1).max(200).optional(),
     offset: z.coerce.number().int().min(0).optional(),

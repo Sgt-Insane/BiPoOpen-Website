@@ -1,0 +1,282 @@
+<script setup lang="ts">
+import type { GameUpdate } from '@bipo/shared';
+
+const visible = defineModel<boolean>('visible', { required: true });
+const props = defineProps<{ entry: GameEntry }>();
+const emit = defineEmits<{ saved: [] }>();
+
+const api = useApi();
+const { isBusy, run } = useAction();
+const { refresh: reloadPlayers } = usePlayers();
+
+const sides = ref<[EntrySide, EntrySide]>([{ teamId: null, score: null, players: [] }, { teamId: null, score: null, players: [] }]);
+const hasPlayerScores = ref(true);
+const playedAt = ref('');
+// Kommt dieselbe Anfrage nach einem Funkloch nochmal an, entsteht kein zweites Spiel
+let newId = '';
+
+const game = computed(() => props.entry.game);
+const teams = computed(() => props.entry.detail?.teams.filter(team => !team.withdrawn) ?? []);
+const isOpenGame = computed(() => !game.value?.competition && !props.entry.detail);
+const canPickTeams = computed(() => !game.value && !!props.entry.detail && !props.entry.matchup);
+// Die Treffer ergeben sich aus den Wuerfen, die der Knecht gezaehlt hat
+const isLocked = computed(() => !!game.value?.hasEvents);
+
+const setTeam = (side: 0 | 1, teamId: string | null) => {
+    const team = teams.value.find(({ id }) => id === teamId);
+    sides.value[side] = { teamId, score: null, players: team?.players.map(({ name }) => ({ name, score: null })) ?? [] };
+};
+
+watch(visible, (isVisible) => {
+    if (!isVisible) return;
+    newId = crypto.randomUUID();
+    const { detail, matchup } = props.entry;
+    if (game.value) {
+        sides.value = game.value.sides.map(({ team, score, players }) =>
+            ({ teamId: team?.id ?? null, score, players: players.map(({ player, score }) => ({ name: player?.name ?? '', score })) })) as [EntrySide, EntrySide];
+        hasPlayerScores.value = game.value.sides.every(({ players }) => players.every(({ score }) => score !== null));
+        playedAt.value = toLocalInput(game.value.playedAt);
+        return;
+    }
+    playedAt.value = toLocalInput(new Date());
+    hasPlayerScores.value = detail?.competition.type !== 'tournament' || detail.competition.settings.trackPlayerShots;
+    if (detail) {
+        setTeam(0, matchup?.team1Id ?? null);
+        setTeam(1, matchup?.team2Id ?? null);
+    } else sides.value = [0, 1].map(() => ({ teamId: null, score: null, players: [{ name: '', score: null }] })) as [EntrySide, EntrySide];
+}, { immediate: true });
+
+const totals = computed(() => sides.value.map(side => getEntryScore(side, hasPlayerScores.value)));
+const isWinner = (side: 0 | 1) => totals.value[side] !== null && totals.value[side ? 0 : 1] !== null && totals.value[side]! > totals.value[side ? 0 : 1]!;
+const getTeam = (side: 0 | 1) => game.value?.sides[side].team ?? teams.value.find(({ id }) => id === sides.value[side].teamId);
+const names = computed(() => sides.value.flatMap(side => side.players.map(player => player.name)));
+const canTogglePlayers = computed(() => !isLocked.value && !isOpenGame.value && sides.value.some(({ players }) => players.length > 1));
+
+// Halbe Treffer: 4 -> 4,5 und zurueck
+const toggleHalf = (score: number | null) => (score === null ? .5 : score % 1 ? score - .5 : score + .5);
+
+const blocker = computed(() => {
+    if (canPickTeams.value && sides.value.some(({ teamId }) => !teamId)) return 'Teams wählen';
+    if (isOpenGame.value && !game.value && names.value.some(name => !name.trim())) return 'Spieler wählen';
+    if (totals.value.some(total => total === null)) return 'Treffer wählen';
+    if (!isOpenGame.value && totals.value[0] === totals.value[1]) return 'Kein Unentschieden möglich';
+    if (!playedAt.value && !(game.value && !game.value.playedAt)) return 'Zeit wählen';
+    return '';
+});
+
+const save = async () => {
+    const newSides = sides.value.map(({ teamId, players }, side) => ({
+        teamId, score: totals.value[side]!, players: players.map(({ name, score }) => ({ name, score: hasPlayerScores.value ? score : null })),
+    })) as GameUpdate['sides'];
+    const time = playedAt.value ? new Date(playedAt.value) : null;
+    const isSaved = await run(async () => {
+        if (!game.value) {
+            const { detail, stage, matchup } = props.entry;
+            await unwrap(api.games.post({ id: newId, playedAt: time!, cupColors: [], stageId: detail && stage?.id, matchupId: matchup?.id, sides: newSides }));
+        } else {
+            const old = toGameUpdate(game.value);
+            // Unveraendert: Sekunden behalten. Sonst verschiebt sich das Ende mit
+            const isSameTime = playedAt.value === toLocalInput(game.value.playedAt);
+            const shift = time && old.playedAt ? time.getTime() - old.playedAt.getTime() : 0;
+            const times = isSameTime ? {} : { playedAt: time, endedAt: old.endedAt && time ? new Date(old.endedAt.getTime() + shift) : null };
+            await unwrap(api.games({ id: game.value.id }).put({ ...old, ...times, sides: newSides }));
+        }
+        void reloadPlayers();
+    }, game.value ? 'Spiel geändert' : 'Spiel eingetragen');
+    if (!isSaved) return;
+    visible.value = false;
+    emit('saved');
+};
+</script>
+
+<template>
+    <BottomSheet v-model:visible="visible">
+        <template #header>
+            <div>
+                <h2 class="sheet-title">{{ game ? 'Spiel bearbeiten' : 'Ergebnis eintragen' }}</h2>
+                <p class="bp-subtitle">{{ (entry.detail?.competition ?? game?.competition)?.name ?? 'Offenes Spiel' }}{{ (entry.stage ?? game?.stage) ? ` · ${(entry.stage ?? game?.stage)!.name}` : '' }}</p>
+            </div>
+        </template>
+
+        <form class="GameEntrySheet" @submit.prevent="save">
+            <section v-for="side in ([0, 1] as const)" :key="side" class="ge-side" :class="{ 'ge-side--winner': isWinner(side) }">
+                <header class="ge-side-header">
+                    <template v-if="!isOpenGame && !canPickTeams">
+                        <PlayerAvatar isTeam :name="getTeam(side)?.name ?? '?'" :imageId="getTeam(side)?.logoId" />
+                        <span v-fit-text class="ge-team-name">{{ getTeam(side)?.name }}</span>
+                    </template>
+                    <span v-else class="bp-section-title ge-side-label">Team {{ side + 1 }}</span>
+                    <span v-if="isWinner(side)" class="ge-win-badge">Sieg</span>
+                    <span class="ge-side-score" :class="{ 'ge-side-score--empty': totals[side] === null }">{{ totals[side] === null ? '—' : formatScore(totals[side]!) }}</span>
+                </header>
+
+                <TeamSelect
+                    v-if="canPickTeams"
+                    :modelValue="sides[side].teamId"
+                    :teams="teams"
+                    :excludedIds="[sides[side ? 0 : 1].teamId]"
+                    :label="`Team ${side + 1}`"
+                    @update:modelValue="setTeam(side, $event)"
+                />
+
+                <div v-for="(player, index) in sides[side].players" :key="index" class="ge-player">
+                    <div v-if="isOpenGame" class="ge-player-line">
+                        <PlayerInput v-model="player.name" class="ge-player-input" :excludedNames="names.filter(name => name !== player.name)" :label="`Team ${side + 1}, Spieler ${index + 1}`" />
+                        <button v-if="sides[side].players.length > 1 && !isLocked" type="button" class="bp-btn" aria-label="Spieler entfernen" @click="sides[side].players.splice(index, 1)"><i class="pi pi-times" /></button>
+                    </div>
+                    <span v-else-if="hasPlayerScores && sides[side].players.length > 1" class="bp-label">{{ player.name }}</span>
+                    <div v-if="hasPlayerScores" class="ge-score-row">
+                        <ScorePicker v-model="player.score" :disabled="isLocked" :label="`Treffer ${player.name}`" class="ge-score-picker" />
+                        <button type="button" class="ge-half" :class="{ 'ge-half--on': (player.score ?? 0) % 1 }" :aria-pressed="!!((player.score ?? 0) % 1)" aria-label="Halber Treffer" :disabled="isLocked" @click="player.score = toggleHalf(player.score)">½</button>
+                    </div>
+                </div>
+
+                <ScorePicker v-if="!hasPlayerScores && sides[side].players.length" v-model="sides[side].score" :label="`Treffer Team ${side + 1}`" />
+
+                <button v-if="isOpenGame && !isLocked && sides[side].players.length < 3" type="button" class="ge-add-player" @click="sides[side].players.push({ name: '', score: null })">
+                    <i class="pi pi-plus" />Mitspieler
+                </button>
+            </section>
+
+            <p v-if="isLocked" class="bp-notice">Die Treffer kommen aus den Würfen, die der BiPo Knecht gezählt hat.</p>
+            <label v-if="canTogglePlayers" class="check"><input v-model="hasPlayerScores" type="checkbox"> Treffer je Spieler erfassen</label>
+
+            <label class="bp-field">
+                <span class="bp-label">Gespielt am</span>
+                <input v-model="playedAt" type="datetime-local" class="bp-input">
+            </label>
+
+            <button type="submit" class="bp-btn bp-btn--primary bp-btn--wide ge-save" :disabled="!!blocker || isBusy">
+                <i v-if="isBusy" class="pi pi-spin pi-spinner" />{{ blocker || 'Speichern' }}
+            </button>
+        </form>
+    </BottomSheet>
+</template>
+
+<style scoped>
+.GameEntrySheet{
+    --avatar-size: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.ge-side{
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--bp-border);
+    border-radius: 16px;
+    background: var(--bp-surface);
+    transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+}
+.ge-side--winner{
+    border-color: var(--main-color);
+    background: var(--bp-primary-faint);
+    box-shadow: 0 0 0 1px var(--main-color);
+}
+.ge-side-header{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 28px;
+}
+.ge-side-label{
+    flex: 1;
+    margin: 0;
+}
+.ge-team-name{
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    font-weight: 700;
+    color: var(--bp-text-strong);
+}
+.ge-win-badge{
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--main-color);
+    color: white;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+.ge-side-score{
+    min-width: 24px;
+    text-align: right;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--bp-text-strong);
+}
+.ge-side-score--empty{
+    color: var(--bp-text-faint);
+}
+.ge-player{
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.ge-player + .ge-player{
+    padding-top: 10px;
+    border-top: 1px dashed var(--bp-border);
+}
+.ge-player-line{
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+}
+.ge-player-input{
+    flex: 1;
+}
+.ge-score-row{
+    display: flex;
+    gap: 4px;
+}
+.ge-score-picker{
+    flex: 1;
+    min-width: 0;
+}
+.ge-half{
+    flex: none;
+    width: 36px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--bp-border);
+    border-radius: 8px;
+    background: var(--bp-surface);
+    color: var(--bp-text-strong);
+    font-size: 14px;
+    font-weight: 700;
+}
+.ge-half:disabled{
+    color: var(--bp-text-faint);
+}
+.ge-half--on{
+    border-color: var(--bp-inverse-bg);
+    background: var(--bp-inverse-bg);
+    color: var(--bp-inverse-text);
+}
+.ge-add-player{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 38px;
+    border: 1px dashed var(--bp-border-strong);
+    border-radius: 10px;
+    background: none;
+    color: var(--bp-text);
+    font-size: 13px;
+    font-weight: 700;
+}
+.ge-add-player .pi{
+    font-size: 11px;
+}
+/* Bleibt beim Scrollen im Sheet erreichbar */
+.ge-save{
+    position: sticky;
+    bottom: 0;
+}
+</style>

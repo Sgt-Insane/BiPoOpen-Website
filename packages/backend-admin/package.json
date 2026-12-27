@@ -9,8 +9,10 @@
         "typecheck": "nuxt typecheck"
     },
     "dependencies": {
+        "@bipo/shared": "workspace:*",
         "@bipo/shared-frontend": "workspace:*",
         "nuxt": "catalog:",
+        "primevue": "^4.5.4",
         "vue": "catalog:"
     },
     "devDependencies": {

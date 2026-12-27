@@ -1,6 +1,6 @@
 # Umstieg auf Nuxt, Elysia, PostgreSQL und Docker (#93)
 
-Grober Umsetzungsplan, Stand 27.12.2026. Schritt 1 und der Kern von Schritt 3 sind gebaut und laufen im lokalen Docker-Stack. Von Schritt 4 stehen Anmeldung, Spieler, Wettbewerbe samt Verwaltung, Spiele, Shots, Bilder, Statistik, Tabellen und Elo.
+Grober Umsetzungsplan, Stand 27.12.2026. Schritt 1 und der Kern von Schritt 3 sind gebaut und laufen im lokalen Docker-Stack. Von Schritt 4 stehen Anmeldung, Spieler, Wettbewerbe samt Verwaltung, Spiele, Shots, Bilder, Statistik, Tabellen und Elo. Schritt 5, die Verwaltung unter `/admin/`, ist fertig.
 
 ## 1. Zielbild
 
@@ -24,7 +24,7 @@ Browser ──HTTPS──> proxy (nginx)
 | --- | --- |
 | `packages/shared` | Zod-Schemas, daraus abgeleitete Typen, Util-Funktionen, Knecht-Engine, Statistik, Elo |
 | `packages/shared-db` | Prisma-Schema, Migrationen, Seed, Import aus MongoDB |
-| `packages/shared-frontend` | gemeinsame UI als Nuxt-Layer: Theme, Avatar, MatchElement, Spiel eintragen, API-Client |
+| `packages/shared-frontend` | gemeinsame UI als Nuxt-Layer: Theme, Avatar, MatchElement, Spiel eintragen, Bilder zuschneiden, API-Client |
 | `packages/backend-api` | Elysia-API |
 | `packages/backend-web` | öffentliche Webseite |
 | `packages/backend-knecht` | BiPo Knecht, Lobby (`/Mitspielen`), Spiel filmen (`/Aufnahme`) |
@@ -168,6 +168,8 @@ Die alte Seite läuft auf Vercel weiter, bis Schritt 9 abgeschlossen ist.
    - K.o.-Runde und Final Four füllen sich nach jedem Ergebnis von selbst. Eine Änderung, die eine schon gespielte Paarung verschieben würde, lehnt die API ab.
    - Offen: Push, Lobby und Live-Spiel über WebSocket. Rekorde, Badges, Heatmap und Wurfstatistik ziehen mit der Webseite um.
 5. **`backend-admin`:** kleinste App, testet das Zusammenspiel.
+   - Fertig: Spiele suchen, eintragen, bearbeiten, übertragen, löschen und wiederherstellen, Wettbewerbe mit Teams, Logos, Auslosung und Pokalrunden, Spieler umbenennen, zusammenführen und Bilder.
+   - Noch nicht dabei: Ort eines Spiels ändern (er bleibt beim Bearbeiten erhalten).
 6. **`backend-web`:** Seiten umziehen, Server-Rendering, Link-Vorschauen. Damit ist auch #91 erledigt.
 7. **`backend-knecht`:** Knecht, Lobby, Aufnahme.
 8. **Staging:** Server, CI, HTTPS, Backup samt Wiederherstellung testen, ein paar Tage mit echten Handys spielen.

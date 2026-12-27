@@ -1,7 +1,22 @@
+import { fileURLToPath } from 'node:url';
+
+// Farbschema vor dem ersten Rendern setzen, sonst blitzt die helle Seite kurz auf (Logik: composables/useColorScheme.ts)
+const COLOR_SCHEME_SCRIPT = `(function(){var s=null;try{s=localStorage.getItem('colorScheme')}catch(e){}var d=s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches,r=document.documentElement;r.classList.toggle('bp-dark',d);r.style.colorScheme=d?'dark':'light'})()`;
+
 // Gemeinsame Nuxt-Schicht fuer Web, Knecht und Admin: Komponenten, Composables und Einstellungen
 export default defineNuxtConfig({
     compatibilityDate: '2026-12-01',
-    app: { head: { htmlAttrs: { lang: 'de' } } },
+    app: {
+        head: {
+            htmlAttrs: { lang: 'de' },
+            meta: [
+                { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
+                { name: 'theme-color', content: '#ffffff' },
+            ],
+            script: [{ innerHTML: COLOR_SCHEME_SCRIPT, tagPosition: 'head' }],
+        },
+    },
+    css: ['primeicons/primeicons.css', fileURLToPath(new URL('./app/assets/base.css', import.meta.url))],
     runtimeConfig: {
         // Beim Server-Rendering spricht Nuxt direkt mit dem API-Container (NUXT_API_URL), der Browser geht ueber den Proxy
         apiUrl: 'http://localhost:8080',

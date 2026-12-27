@@ -115,6 +115,14 @@ describe('Lesen', () => {
         expect(await count({ playerId: players!.find(player => player.name === 'René Rot')!.id })).toBe(1);
     });
 
+    it('sucht nach Spielern und Teams', async () => {
+        const find = async (search: string) => (await guest.games.get({ query: { search } })).data!.games;
+        expect((await find('anna')).length).toBeGreaterThan(0);
+        expect((await find('hopfenstr')).map(game => game.competition?.type)).toEqual(['league']);
+        expect(await find('%')).toEqual([]);
+        expect(await find('gibtesnicht')).toEqual([]);
+    });
+
     it('sortiert Turnierspiele ohne Uhrzeit nach dem Turniertag ein', async () => {
         const { data: list } = await guest.games.get({ query: { limit: 200 } });
         const dates = list!.games.map(game => game.playedAt ?? game.competition!.date!).map(Number);

@@ -1,3 +1,7 @@
 <template>
-    <ServiceStatus title="Admin" />
+    <NuxtLayout>
+        <NuxtPage />
+    </NuxtLayout>
+    <AppToast />
+    <AppConfirm />
 </template>

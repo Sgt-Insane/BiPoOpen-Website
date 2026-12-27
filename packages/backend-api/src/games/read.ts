@@ -54,6 +54,11 @@ export const listGames = async (db: Db, stats: Stats, { limit = 50, offset = 0, 
     else if (query.kind) conditions.push(Prisma.sql`c.type = ${query.kind}::competition_type`);
     if (query.competitionId) conditions.push(Prisma.sql`c.id = ${query.competitionId}::uuid`);
     if (query.playerId) conditions.push(Prisma.sql`EXISTS (SELECT 1 FROM game_players p WHERE p.game_id = g.id AND p.player_id = ${query.playerId}::uuid)`);
+    if (query.search) {
+        const pattern = `%${query.search.replace(/[\\%_]/g, '\\$&')}%`;
+        conditions.push(Prisma.sql`(EXISTS (SELECT 1 FROM game_players gp JOIN players p ON p.id = gp.player_id WHERE gp.game_id = g.id AND p.name ILIKE ${pattern})
+            OR EXISTS (SELECT 1 FROM game_sides gs JOIN teams t ON t.id = gs.team_id WHERE gs.game_id = g.id AND t.name ILIKE ${pattern}))`);
+    }
     const source = Prisma.sql`FROM games g LEFT JOIN stages s ON s.id = g.stage_id LEFT JOIN competitions c ON c.id = s.competition_id WHERE ${Prisma.join(conditions, ' AND ')}`;
 
     // SQL von Hand: Ohne eigene Uhrzeit zaehlt der Beginn des Turniers (wie getTournamentStart), danach kann Prisma nicht sortieren
