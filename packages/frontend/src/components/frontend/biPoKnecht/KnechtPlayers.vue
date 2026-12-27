@@ -348,4 +348,7 @@ const getPlayerLine = (playerIndex: number) => {
 /* Kompakt: wartendes Team im Spielermodus */
 .kn-players--compact .kn-player-list{ display: none; }
 .kn-players--compact{ padding: 6px 10px; }
+/* Wartendes Team: die Serie muss man vom anderen Tischende aus sehen */
+.kn-players--compact .kn-fire-pill{ padding: 3px 10px; font-size: 13px; }
+.kn-players--compact .kn-fire-pill .KnechtIcon{ font-size: 18px; }
 </style>

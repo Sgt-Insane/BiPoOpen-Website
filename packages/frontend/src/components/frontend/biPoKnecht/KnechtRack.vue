@@ -30,17 +30,17 @@
                     @click.stop="onCupClick(cup, $event)"
                 >
                     <KnechtIcon v-if="getCupMark(cup)" :name="getCupMark(cup)!" class="kn-cup-mark" />
-                    <!-- In dieser Runde getroffen: der Ball liegt im Becher; kleines Abzeichen, falls ein Treffer hier eine Bombe waere -->
+                    <!-- In dieser Runde getroffen: der Ball liegt im Becher. Grosse Bombe in der Mitte, falls ein Treffer hier eine Bombe waere -->
                     <!-- Mit mehreren Handys: wer den Becher abgeraeumt hat (und auf der eigenen Seite: wer trinkt) -->
                     <template v-else-if="getOwner(cup)">
                         <Avatar :name="getPlayer(getOwner(cup)!.thrower.teamIndex, getOwner(cup)!.thrower.playerIndex).name" :avatarImage="getPlayer(getOwner(cup)!.thrower.teamIndex, getOwner(cup)!.thrower.playerIndex).logo" class="kn-cup-owner" :lazy="false" />
                         <span v-if="pending.has(cup)" class="kn-cup-owner-ball"></span>
                         <span v-if="showDrinkers" class="kn-cup-drinker" :title="`${getPlayer(teamIndex, getOwner(cup)!.drinker).name} trinkt`">🍺 {{ getInitials(getPlayer(teamIndex, getOwner(cup)!.drinker).name) }}</span>
-                        <span v-if="isBombTarget(cup)" class="kn-cup-bomb-badge" title="Treffer hier = Bombe"><KnechtIcon name="bomb" /></span>
+                        <span v-if="isBombTarget(cup)" class="kn-cup-bomb-mark" title="Treffer hier = Bombe"><KnechtIcon name="bomb" /></span>
                     </template>
                     <template v-else-if="pending.has(cup)">
                         <span class="kn-cup-ball"></span>
-                        <span v-if="isBombTarget(cup)" class="kn-cup-bomb-badge" title="Treffer hier = Bombe"><KnechtIcon name="bomb" /></span>
+                        <span v-if="isBombTarget(cup)" class="kn-cup-bomb-mark" title="Treffer hier = Bombe"><KnechtIcon name="bomb" /></span>
                     </template>
                     <span v-else class="kn-cup-number">{{ cup + 1 }}</span>
                 </button>
@@ -130,6 +130,8 @@ const getCupClass = (cup: number) => {
         'kn-cup--hit': !standing.value.has(cup) && !pending.value.has(cup),
         'kn-cup--hittable': isHittable && !pick,
         'kn-cup--bomb': isHittable && !pick && pending.value.has(cup),
+        // Weg und nicht mehr zu treffen: ausgegraut, samt Profilbild. Der Bombenbecher bleibt aktiv.
+        'kn-cup--gone': !standing.value.has(cup) && !isBombTarget(cup),
         'kn-cup--candidate': !!pick && props.isTarget && pick.candidates.includes(cup) && !pick.chosen.includes(cup),
         'kn-cup--chosen': !!pick && props.isTarget && (pick.chosen.includes(cup) || pick.cup === cup),
     };
@@ -581,7 +583,14 @@ onBeforeUnmount(cancelHold);
     font-size: calc(var(--kn-cup) * .26) !important;
     pointer-events: none;
 }
-.kn-cup--hit .kn-cup-owner{ opacity: .85; }
+/* Abgeraeumt: Becher, Bild des Werfers, Ball und Trinker treten zurueck, damit die stehenden Becher herausstechen */
+.kn-cup--gone:not(.kn-cup--chosen) .kn-cup-owner,
+.kn-cup--gone:not(.kn-cup--chosen) .kn-cup-owner-ball,
+.kn-cup--gone:not(.kn-cup--chosen) .kn-cup-ball,
+.kn-cup--gone:not(.kn-cup--chosen) .kn-cup-drinker{
+    filter: grayscale(1);
+    opacity: .4;
+}
 .kn-cup-owner-ball{
     position: absolute;
     left: -4%;
@@ -633,21 +642,18 @@ onBeforeUnmount(cancelHold);
 .kn-cup--bomb{
     cursor: pointer;
 }
-/* Kleines Abzeichen am Rand statt grossem Symbol: hier waere ein Treffer eine Bombe */
-.kn-cup-bomb-badge{
+/* Bombenbecher: grosses Symbol mitten auf dem Bild des Werfers, hier ist jeder Treffer eine Bombe */
+.kn-cup-bomb-mark{
     position: absolute;
-    top: -6%;
-    right: -6%;
+    inset: 14%;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 38%;
-    height: 38%;
     border-radius: 50%;
-    background: var(--bp-surface);
-    box-shadow: 0 0 0 1.5px #F5A524, 0 2px 4px rgba(0, 0, 0, .15);
-    color: #C77700;
-    font-size: calc(var(--kn-cup) * .22);
+    background: #F5A524;
+    box-shadow: 0 0 0 2px var(--bp-surface), 0 2px 6px rgba(0, 0, 0, .3);
+    color: #1F2328;
+    font-size: calc(var(--kn-cup) * .5);
     pointer-events: none;
 }
 .kn-cup--candidate{
