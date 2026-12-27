@@ -6,7 +6,7 @@
                 <i v-if="match.referee" class="pi pi-flag" aria-hidden="true"></i> {{ headerInfo }}
             </span>
             <button v-if="showShare" type="button" class="mtl-share" @click="shareOpen = true">
-                <i class="pi pi-share-alt"></i> Story-Overlay<DevBadge feature="shareOverlay" />
+                <i class="pi pi-share-alt"></i> Story-Overlay
             </button>
         </div>
         <BottomSheet v-if="showShare" v-model:visible="shareOpen">
@@ -164,7 +164,6 @@
 </template>
 
 <script setup lang="ts">
-import DevBadge from '@/components/shared/DevBadge.vue';
 import { computed, inject, nextTick, onBeforeUnmount, PropType, ref, watch } from 'vue';
 import Avatar from '@/components/shared/Avatar.vue';
 import GlossaryText from '@/components/shared/GlossaryText.vue';
@@ -179,7 +178,6 @@ import { useEloRatings } from '@/components/shared/useEloRatings';
 import BottomSheet from '@/components/shared/BottomSheet.vue';
 import { getEloExpectation, getWinProbabilities } from './winProbability';
 import ShareStickerPanel from '@/components/shared/ShareSticker/ShareStickerPanel.vue';
-import { isFeatureOn } from '@/util/featureFlags';
 import { getTeamColor, formatDuration, formatPoints, getAwards, getShortPlayerName, getTeam } from '@/components/frontend/biPoKnecht/KnechtUtilFunctions';
 import MatchCupChart from './MatchCupChart.vue';
 import { getCupChartMoments } from './cupChart';
@@ -472,7 +470,7 @@ const winLine = computed(() => {
 });
 
 // Story-Overlay: Elo-Aenderung je Spieler fuer die Spieler-Vorlage
-const showShare = computed(() => !props.live && isFeatureOn('shareOverlay'));
+const showShare = computed(() => !props.live);
 const shareOpen = ref(false);
 const eloDeltas = computed(() => Object.fromEntries(playerRows.value.flatMap(team => team.players)
     .filter(player => player.elo).map(player => [player.name, player.elo!.delta])));

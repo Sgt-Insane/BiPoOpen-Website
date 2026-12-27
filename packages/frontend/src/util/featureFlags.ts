@@ -11,6 +11,7 @@ import { isDemoMode } from '@/util/demoGames';
 //   2. Mergen: auf der Live-Seite nur im Entwicklermodus sichtbar (7× auf „Neuigkeiten“ tippen oder /Entwickler)
 //   3. Freigeben: in releases.json beim Eintrag dieser Version "draft": true entfernen und mergen
 //      -> Feature fuer alle sichtbar, die GitHub Action verschickt den Update-Push
+//   4. Danach den Eintrag hier und die Abfragen im Code wieder entfernen
 //
 // Versionsnummern MAJOR.MINOR.PATCH: grosses Update = erste Zahl, neues Feature = zweite, Bugfix/Optimierung = dritte.
 // Vorschlag fuer die naechste Nummer aus den Commits seit der letzten Version: npm run version:next
@@ -21,31 +22,6 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 // Die Schalter unter /Entwickler blenden nur ein: jedes Feature braucht seinen Einstieg auf der Webseite selbst
 export const FEATURES = {
-    live: {
-        title: 'Live-Ticker',
-        description: 'Laufende Knecht-Spiele live auf der Startseite verfolgen. Neue Knecht-Spiele gehen automatisch live.',
-        release: '2.1.0',
-    },
-    profil: {
-        title: 'Profil',
-        description: 'Standard-Profil auf diesem Handy: Knopf oben rechts und Seite „Mein Profil“.',
-        release: '2.1.0',
-    },
-    anstossen: {
-        title: 'Mehrere Handys & Anstoßen',
-        description: 'Jeder spielt mit seinem Handy: Lobby per Anstoßen oder PIN, Bereit, Beitreten zu laufenden Spielen. Einstieg im Formular „Spiel eintragen“.',
-        release: '2.1.0',
-    },
-    shareOverlay: {
-        title: 'Story-Overlay',
-        description: 'Statistik eines Spiels als durchsichtiges Bild im Story-Format, zum Drüberlegen über ein eigenes Foto.',
-        release: '2.1.0',
-    },
-    karte: {
-        title: 'Karte & Standort',
-        description: 'Standort beim Eintragen, „BiPo Karte“ mit Heatmap, Kachel auf der Startseite und „Lieblingsorte“ im Spielerprofil.',
-        release: '2.1.0',
-    },
     aufnahme: {
         title: 'Spiel filmen',
         description: 'Ein zweites Handy auf dem Stativ filmt das Knecht-Spiel: Live-Spiel antippen, dann „Dieses Spiel filmen“. Video und Würfe werden zusammen gespeichert, als Trainingsdaten für die automatische Wurferkennung.',

@@ -25,7 +25,7 @@
         <!-- Titel, Rekorde, Stellungen und Abzeichen: kurz zusammengefasst, alles im Drawer -->
         <PlayerProfileAchievements :badges="profileData.badges" :formations="profileData.formations" :playerName="profileData.name"/>
 
-        <PlayerProfilePlaces v-if="isFeatureOn('karte')" :playerName="profileData.name"/>
+        <PlayerProfilePlaces :playerName="profileData.name"/>
 
         <PlayerProfileActivity v-if="profileData.firstGameTime" :matchHistory="profileData.allMatchHistory"/>
 
@@ -84,7 +84,6 @@ import PlayerProfileEloCard from './PlayerProfileEloCard.vue';
 import PlayerProfileDebtChips from './PlayerProfileDebtChips.vue';
 import PlayerProfileLeagueCard from './PlayerProfileLeagueCard.vue';
 import PlayerProfileAchievements from './PlayerProfileAchievements.vue';
-import { isFeatureOn } from '@/util/featureFlags';
 import PlayerProfilePlaces from './PlayerProfilePlaces.vue';
 import PlayerProfileActivity from './PlayerProfileActivity.vue';
 import PlayerProfileStats from './PlayerProfileStats.vue';

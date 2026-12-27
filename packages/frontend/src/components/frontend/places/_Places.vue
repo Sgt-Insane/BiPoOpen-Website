@@ -4,7 +4,6 @@
 
         <div ref="headerRef" class="pk-header">
             <PageHeader title="BiPo Karte">
-                <template #title-extra><DevBadge feature="karte" /></template>
             </PageHeader>
         </div>
 
@@ -57,7 +56,6 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useToast } from 'primevue/usetoast';
-import DevBadge from '@/components/shared/DevBadge.vue';
 import PageHeader from '@/components/shared/PageHeader.vue';
 import { combineResults } from '@/components/frontend/results/resultsUtil';
 import { getAllOpenGames } from '@/components/frontend/openGames/OpenGamesUtilFunctions';
@@ -65,7 +63,6 @@ import { getAllLeagueGames } from '@/components/frontend/league/LeagueUtilFuncti
 import { useLiveGames } from '@/components/frontend/live/useLiveGames';
 import { onGameSaved } from '@/components/shared/GameEntry/useAddGame';
 import { getCachedGameData } from '@/util/gameDataCache';
-import { isFeatureOn } from '@/util/featureFlags';
 import PlaceMap from './PlaceMap.vue';
 import PlaceDetails from './PlaceDetails.vue';
 import { buildPlaces, formatGameCount, getPlaceLabel } from './places';
@@ -77,7 +74,6 @@ const route = useRoute();
 const router = useRouter();
 const toast = useToast();
 
-if (!isFeatureOn('karte')) router.replace('/');
 
 // ─── Spiele ───
 const cached = getCachedGameData();
@@ -96,7 +92,7 @@ const loadGames = async () => {
 loadGames();
 onGameSaved(loadGames);
 
-const { games: liveGames } = useLiveGames(isFeatureOn('live'));
+const { games: liveGames } = useLiveGames();
 
 const tournamentEntries = useTournamentEntries();
 const entries = computed(() => [...combineResults(openGames.value, leagueGames.value), ...tournamentEntries.value]);

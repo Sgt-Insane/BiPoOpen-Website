@@ -1,13 +1,12 @@
 <template>
     <!-- Live-Ticker auf der Startseite: laufende Knecht-Spiele, nur wenn gerade eins laeuft -->
     <section v-if="games.length" class="HomeLiveGames">
-        <h2 class="hl-title"><span class="hl-dot"></span> Live<DevBadge feature="live" /></h2>
+        <h2 class="hl-title"><span class="hl-dot"></span> Live</h2>
         <LiveGameCard v-for="game in games" :key="game.id" :game="game"/>
     </section>
 </template>
 
 <script setup lang="ts">
-import DevBadge from '@/components/shared/DevBadge.vue';
 import LiveGameCard from './LiveGameCard.vue';
 import { useLiveGames } from './useLiveGames';
 

@@ -1,7 +1,6 @@
 <template>
     <div class="MultiplayerPage">
         <PageHeader title="Mehrere Handys" subtitle="Jeder trägt seine Würfe selbst ein">
-            <template #title-extra><DevBadge feature="anstossen" /></template>
             <template v-if="session" #actions>
                 <span class="mp-status" :class="{ 'mp-status--offline': offline }">
                     <span class="mp-status-dot"></span>{{ offline ? 'Offline' : 'Verbunden' }}
@@ -68,7 +67,6 @@
 </template>
 
 <script setup lang="ts">
-import DevBadge from '@/components/shared/DevBadge.vue';
 // Anstoss-Lobby: Handys aneinanderstossen (oder Code), Teams waehlen, Spieler ohne Handy dazunehmen, Spielart waehlen
 // (offen, Liga, Cup). Sind alle bereit, legt ein Handy das Live-Spiel an (wie "+ Spiel" → "Mit dem BiPo Knecht tracken"); jedes
 // Handy der Lobby tritt dort als sein Spieler bei. Wer spaeter kommt, tritt mit dem Code bei (Lobby- oder Knecht-Code).
@@ -81,7 +79,6 @@ import { TEAM_COLORS, normalizeTeams } from '../biPoKnecht/KnechtUtilFunctions';
 import { createLiveGame } from '../biPoKnecht/knechtLive';
 import LocationField from '@/components/shared/GameEntry/LocationField.vue';
 import { clearStoredGame, loadStoredGame, storeGame } from '../biPoKnecht/knechtStorage';
-import { isFeatureOn } from '@/util/featureFlags';
 import ProfilePicker from './ProfilePicker.vue';
 import MpConnect from './MpConnect.vue';
 import MpLobby from './MpLobby.vue';
@@ -324,7 +321,7 @@ watch([session, loadingOptions], () => {
 // ─── Ort des Spiels ───
 const gameLocation = ref<GameLocation | null>(null);
 const locationField = ref<InstanceType<typeof LocationField>>();
-const showLocation = computed(() => isFeatureOn('karte') && !loading.value && !starting.value && !enteringGame.value
+const showLocation = computed(() => !loading.value && !starting.value && !enteringGame.value
     && !!profileName.value && session.value?.hostId === deviceId);
 
 // Start: Lobby fuer sich beanspruchen (nur ein Handy legt das Spiel an), Live-Spiel anlegen, Code in die Lobby
@@ -372,10 +369,6 @@ const stopEnded = onEnded((_, reason) => {
 });
 
 onMounted(async () => {
-    if (!isFeatureOn('anstossen')) {
-        router.replace('/');
-        return;
-    }
     // Android braucht keine Erlaubnis: sofort lauschen. iPhone: erst nach "Anstossen aktivieren" - oder sofort, wenn
     // "+ Spiel" → "Anstoßen" die Erlaubnis schon geholt hat (die Anfrage laeuft evtl. noch).
     if (!bumpSensor.needsPermission) bumpSensor.start();

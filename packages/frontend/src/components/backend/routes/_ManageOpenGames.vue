@@ -32,7 +32,6 @@
 import { ref } from 'vue';
 import MatchElement from '@/components/shared/MatchElement/MatchElement.vue';
 import GameEntryDrawer from '@/components/shared/GameEntry/GameEntryDrawer.vue';
-import { isFeatureOn } from '@/util/featureFlags';
 import { applySidesToMatch, useMatchEdit, type GameEntrySide } from '@/components/shared/GameEntry/gameEntry';
 import { getAllOpenGames, updateOpenGame, deleteOpenGame } from "@/components/frontend/openGames/OpenGamesUtilFunctions";
 
@@ -46,7 +45,7 @@ const getOpenGames = async () => {
 getOpenGames();
 
 
-const locationMode = isFeatureOn('karte') ? 'edit' : undefined;
+const locationMode = 'edit';
 
 const setGameResult = async (sides: GameEntrySide[], location?: GameLocation | null) => {
     let success = await updateOpenGame(applySidesToMatch(editingMatch.value!, sides, location));

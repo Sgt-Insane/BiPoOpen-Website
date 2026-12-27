@@ -97,7 +97,7 @@
             title="Spiel bearbeiten"
             :subtitle="editSubtitle"
             :initialSides="editSides"
-            :location="isFeatureOn('karte') ? 'edit' : undefined"
+            location="edit"
             :initialLocation="editEntry?.match.location"
             :sideLabels="editEntry?.type === 'open' ? undefined : ['Team 1', 'Team 2']"
             :allowExtraPlayers="editEntry?.type === 'open'"
@@ -125,7 +125,6 @@ import TabList from 'primevue/tablist';
 import Tab from 'primevue/tab';
 import MatchElement from '@/components/shared/MatchElement/MatchElement.vue';
 import GameEntryDrawer from '@/components/shared/GameEntry/GameEntryDrawer.vue';
-import { isFeatureOn } from '@/util/featureFlags';
 import TransferGameDrawer from '@/components/backend/manage/TransferGameDrawer.vue';
 import LeagueTeamSelect from '@/components/frontend/league/LeagueTeamSelect.vue';
 import { useGrayPage } from '@/components/shared/useGrayPage';

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import DevBadge from '@/components/shared/DevBadge.vue';
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import router from '@/router.js';
@@ -14,7 +13,6 @@ import BellIcon from './BellIcon.vue';
 import Avatar from './Avatar.vue';
 import { useProfile } from '@/components/frontend/multiplayer/useProfile';
 import { useMultiplayerSession } from '@/components/frontend/multiplayer/useMultiplayerSession';
-import { isFeatureOn } from '@/util/featureFlags';
 import WinterLights from './winter/WinterLights.vue';
 import { winterThemeActive } from './winter/winterTheme';
 
@@ -121,7 +119,6 @@ const logo = computed(() => isDark.value ? logoDark : logoLight);
 
 				<!-- Profil: Standard-Spieler dieses Handys, von dort aus Spiel starten -->
 				<router-link
-					v-if="isFeatureOn('profil')"
 					to="/Profil"
 					class="ap-round-btn ap-profile-btn"
 					:class="{ 'ap-round-btn--active': route.path === '/Profil' || route.path.startsWith('/Mitspielen') }"
@@ -130,7 +127,6 @@ const logo = computed(() => isDark.value ? logoDark : logoLight);
 					<Avatar v-if="profileName" :name="profileName" class="ap-profile-avatar" :lazy="false"/>
 					<i v-else class="pi pi-user"></i>
 					<span v-if="storedCode" class="ap-profile-badge" aria-label="Laufendes Spiel">🎯</span>
-					<DevBadge feature="profil" corner />
 				</router-link>
 			</div>
 		</div>

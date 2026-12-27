@@ -9,7 +9,7 @@
             :actions="game.actions"
             :refereeUsed="game.refereeUsed"
             :initialPaused="!!game.paused"
-            :live="isFeatureOn('live') || isFeatureOn('anstossen') || live.binding.value ? liveInfo : null"
+            :live="liveInfo"
             :saveHandler="live.binding.value ? saveShared : undefined"
             :savingText="savingText"
             @change="onChange"
@@ -62,7 +62,6 @@ import { isCurrentBinding, isLiveEnabled, LiveJoinError, peekLiveGame, setLiveEn
 import { deviceName, useKnechtLiveSync } from './useKnechtLiveSync';
 import type { LiveDeviceBinding } from './liveDevices';
 import type { KnechtLiveInfo, KnechtLiveAction } from './KnechtLivePanel.vue';
-import { isFeatureOn } from '@/util/featureFlags';
 import { useProfile } from '../multiplayer/useProfile';
 import { mpApi } from '../multiplayer/multiplayerApi';
 

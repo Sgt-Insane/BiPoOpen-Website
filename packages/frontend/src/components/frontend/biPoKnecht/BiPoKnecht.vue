@@ -280,7 +280,7 @@
                     <div class="kn-menu-label">Spiel</div>
                     <button v-if="live" type="button" class="kn-menu-button" @click="sheet = 'live'">
                         <span class="kn-live-dot" :class="{ 'kn-live-dot--off': live.status !== 'live' }"></span>
-                        {{ live.status === 'off' ? 'Live & mehrere Handys' : live.code ? `Live · PIN ${live.code}` : 'Live' }}<DevBadge :feature="['live', 'anstossen']" />
+                        {{ live.status === 'off' ? 'Live & mehrere Handys' : live.code ? `Live · PIN ${live.code}` : 'Live' }}
                     </button>
                     <button type="button" class="kn-menu-button" @click="pause">
                         <i class="pi pi-pause"></i> Pause
@@ -313,7 +313,6 @@
 </template>
 
 <script setup lang="ts">
-import DevBadge from '@/components/shared/DevBadge.vue';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import SelectButton from 'primevue/selectbutton';
 import { useToast } from 'primevue/usetoast';

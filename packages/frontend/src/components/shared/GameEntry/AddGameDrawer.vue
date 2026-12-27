@@ -4,7 +4,7 @@
         v-model:visible="addGameVisible"
         :subtitle="subtitle"
         :initialSides="initialSides"
-        :location="isFeatureOn('karte') ? 'detect' : undefined"
+        location="detect"
         v-bind="MODE_PROPS[mode]"
         :save="save"
         eloPreview
@@ -75,10 +75,10 @@
 
         <template #afterLaunch>
             <!-- Mehrere Handys: die Teams waehlt man dort in der Lobby -->
-            <button v-if="isFeatureOn('anstossen')" type="button" class="ag-phones" @click="goConnect">
+            <button type="button" class="ag-phones" @click="goConnect">
                 <span class="ag-phones-icon">📱</span>
                 <span class="ag-knecht-text">
-                    <span class="ag-phones-title">Mit mehreren Handys tracken<DevBadge feature="anstossen" /></span>
+                    <span class="ag-phones-title">Mit mehreren Handys tracken</span>
                     <span class="ag-phones-subtitle">Handys verbinden oder per PIN beitreten</span>
                 </span>
                 <i class="pi pi-angle-right"></i>
@@ -90,7 +90,6 @@
 </template>
 
 <script setup lang="ts">
-import DevBadge from '@/components/shared/DevBadge.vue';
 import { computed, ref, shallowRef, watch } from 'vue';
 import SelectButton from 'primevue/selectbutton';
 import GameEntryDrawer from './GameEntryDrawer.vue';
@@ -107,7 +106,6 @@ import { getUnlockedBadges } from '@/components/frontend/playerProfile/PlayerPro
 import { clearGameDataCache, getGameData } from '@/util/gameDataCache';
 import { useKnechtLaunch } from '@/components/frontend/biPoKnecht/useKnechtLaunch';
 import { runningGameTitle } from '@/components/frontend/biPoKnecht/knechtStorage';
-import { isFeatureOn } from '@/util/featureFlags';
 import { useMultiplayerSession } from '@/components/frontend/multiplayer/useMultiplayerSession';
 import { requestBumpPermission } from '@/components/frontend/multiplayer/useBump';
 import router from '@/router.js';
@@ -127,7 +125,7 @@ const { addGameVisible, pageContext, presetNames, notifyGameSaved } = useAddGame
 const { storedCode, checkStored } = useMultiplayerSession();
 const openLobby = ref<string | null>(null);
 watch(addGameVisible, async (isVisible) => {
-    if (!isVisible || !isFeatureOn('anstossen') || !storedCode.value) { if (!storedCode.value) openLobby.value = null; return; }
+    if (!isVisible || !storedCode.value) { if (!storedCode.value) openLobby.value = null; return; }
     openLobby.value = storedCode.value;
     openLobby.value = await checkStored();
 });

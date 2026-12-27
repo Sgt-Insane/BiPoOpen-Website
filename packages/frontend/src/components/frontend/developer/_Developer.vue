@@ -1,6 +1,7 @@
 <template>
     <div class="Developer">
-        <PageHeader title="Entwickler" subtitle="Neue Funktionen auf der echten Seite testen, bevor sie für alle sichtbar sind. Gilt nur auf diesem Gerät."/>
+        <!-- Titel ohne Zurueck: wer auf „Neuigkeiten“ öfter als 7× tippt, trifft sonst gleich wieder „Entwickler“ und ist raus -->
+        <PageHeader title="Entwickler" subtitle="Neue Funktionen auf der echten Seite testen, bevor sie für alle sichtbar sind. Gilt nur auf diesem Gerät." @titleClick="() => {}"/>
         <div class="dv-content">
             <!-- Entwicklermodus an/aus -->
             <section class="dv-card">

@@ -29,8 +29,8 @@
                         </span>
                     </div>
                 </div>
-                <button v-if="isFeatureOn('shareOverlay')" type="button" class="kn-over-share" @click="shareOpen = true">
-                    <i class="pi pi-share-alt"></i> Story-Overlay teilen<DevBadge feature="shareOverlay" />
+                <button type="button" class="kn-over-share" @click="shareOpen = true">
+                    <i class="pi pi-share-alt"></i> Story-Overlay teilen
                 </button>
             </template>
 
@@ -100,7 +100,6 @@
 </template>
 
 <script setup lang="ts">
-import DevBadge from '@/components/shared/DevBadge.vue';
 import { computed, ref } from 'vue';
 import { useToast } from 'primevue/usetoast';
 import { isDemoMode } from '@/util/demoGames';
@@ -116,7 +115,6 @@ import {
 } from './KnechtUtilFunctions';
 import type { BiPoKnechtGame } from './useBiPoKnecht';
 import ShareStickerPanel from '@/components/shared/ShareSticker/ShareStickerPanel.vue';
-import { isFeatureOn } from '@/util/featureFlags';
 
 const props = withDefaults(defineProps<{
     game: BiPoKnechtGame;

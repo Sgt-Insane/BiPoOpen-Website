@@ -2,7 +2,7 @@
     <!-- Lieblingsorte des Spielers: Karte mit seinen Orten und Bilanz je Ort -->
     <section v-if="playerPlaces.length" class="pp-section">
         <div class="pp-section-head">
-            <h2 class="pp-section-title">Lieblingsorte<DevBadge feature="karte" /></h2>
+            <h2 class="pp-section-title">Lieblingsorte</h2>
             <span class="pp-section-aside">{{ playerPlaces.length === 1 ? '1 Ort' : `${playerPlaces.length} Orte` }}</span>
         </div>
 
@@ -31,7 +31,6 @@
 
 <script setup lang="ts">
 import { computed, onMounted, shallowRef } from 'vue';
-import DevBadge from '@/components/shared/DevBadge.vue';
 import PlaceMapPreview from '@/components/frontend/places/PlaceMapPreview.vue';
 import { buildPlaces, formatGameCount, getPlaceLabel } from '@/components/frontend/places/places';
 import { getTournamentEntries } from '@/components/frontend/places/tournamentPlaces';

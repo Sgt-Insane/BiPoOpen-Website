@@ -1,7 +1,6 @@
 <template>
     <div class="ProfilePage">
         <PageHeader title="Mein Profil" subtitle="Dein Standard-Profil für Spiele auf diesem Handy">
-            <template #title-extra><DevBadge feature="profil" /></template>
         </PageHeader>
 
         <ProfilePicker />
@@ -24,7 +23,6 @@
 <script setup lang="ts">
 import DevBadge from '@/components/shared/DevBadge.vue';
 import { onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
 import { isFeatureOn } from '@/util/featureFlags';
 import { useGrayPage } from '@/components/shared/useGrayPage';
 import PageHeader from '@/components/shared/PageHeader.vue';
@@ -37,12 +35,9 @@ useGrayPage();
 
 const { profileName } = useProfile();
 
-const router = useRouter();
 const recordingCount = ref(0);
 
 onMounted(async () => {
-    // Nur, wenn das Feature freigegeben ist (featureFlags.ts)
-    if (!isFeatureOn('profil')) return router.replace('/');
     if (isFeatureOn('aufnahme')) recordingCount.value = (await listRecordings()).length;
 });
 </script>

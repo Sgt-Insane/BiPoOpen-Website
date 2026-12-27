@@ -5,7 +5,7 @@
         <PlaceMapPreview v-else :places="places" />
         <div class="hp-bar">
             <div class="hp-text">
-                <div class="hp-title">BiPo Karte<DevBadge feature="karte" /></div>
+                <div class="hp-title">BiPo Karte</div>
                 <div class="hp-subtitle"><span v-if="livePlaces.length" class="hp-dot"></span>{{ subtitle }}</div>
             </div>
             <span class="hp-button"><i class="pi pi-map"></i> Karte</span>
@@ -15,18 +15,16 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import DevBadge from '@/components/shared/DevBadge.vue';
 import { combineResults } from '@/components/frontend/results/resultsUtil';
 import { useLiveGames } from '@/components/frontend/live/useLiveGames';
 import { getEveningDate } from '@/components/shared/GameTimeline/gameTimeline';
-import { isFeatureOn } from '@/util/featureFlags';
 import PlaceMapPreview from './PlaceMapPreview.vue';
 import { buildPlaces, formatGameCount, getPlaceLabel } from './places';
 import { useTournamentEntries } from './tournamentPlaces';
 
 const props = defineProps<{ openGames: Match[]; leagueGames: Match[]; loading: boolean }>();
 
-const { games: liveGames } = useLiveGames(isFeatureOn('live'));
+const { games: liveGames } = useLiveGames();
 const tournamentEntries = useTournamentEntries();
 const places = computed(() => buildPlaces([...combineResults(props.openGames, props.leagueGames), ...tournamentEntries.value], liveGames.value));
 

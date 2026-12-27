@@ -44,7 +44,6 @@ import { createFitTextGroup } from '@/components/shared/fitText';
 import { checkIfMatchFinished } from "@/util/tournamentMatchFunctions";
 import { formatGameClock, formatGameTime } from "@/util/util";
 import { getMatchLocation } from '@/components/frontend/places/places';
-import { isFeatureOn } from '@/util/featureFlags';
 import { withLeagueTeamLogos } from '@/components/frontend/league/LeaguePlayersData';
 
 // Seiten stellen nur ein, WAS angezeigt wird. Wie es aussieht (Logos, Elo, Zeitformat), entscheidet das Element,
@@ -116,7 +115,7 @@ const timeLabel = computed(() => {
 
 // Ort des Spiels. In kompakten Listen nur, wenn es dort ohnehin eine Kopfzeile gibt
 const hasMeta = computed(() => props.showChip || !!timeLabel.value || !!slots.meta);
-const place = computed(() => isFeatureOn('karte') && (hasMeta.value || !props.compact) ? getMatchLocation(props.match)?.name : undefined);
+const place = computed(() => (hasMeta.value || !props.compact) ? getMatchLocation(props.match)?.name : undefined);
 
 const showHeader = computed(() => hasMeta.value || !!place.value);
 const showEditButton = computed(() => props.isBackend && !!props.match.team1 && !!props.match.team2);

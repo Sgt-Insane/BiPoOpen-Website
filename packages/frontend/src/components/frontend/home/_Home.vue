@@ -10,7 +10,7 @@
         />
 
         <!-- Live-Ticker: laufende Knecht-Spiele (nur sichtbar, wenn eins laeuft) -->
-        <HomeLiveGames v-if="isFeatureOn('live')" />
+        <HomeLiveGames />
 
         <HomeHero
             :openGames="openGames"
@@ -28,7 +28,7 @@
         />
 
         <!-- Karte: wo gespielt wird -->
-        <HomePlacesCard v-if="isFeatureOn('karte')" :openGames="openGames" :leagueGames="leagueGames" :loading="gamesLoading" />
+        <HomePlacesCard :openGames="openGames" :leagueGames="leagueGames" :loading="gamesLoading" />
 
         <!-- BiPo Wrapped: Jahresrueckblick, ab WRAPPED_START (wrapped.ts) -->
         <HomeWrappedButton />
@@ -40,7 +40,6 @@
 <script setup lang="ts">
 import HomeHero from './HomeHero.vue';
 import HomeLiveGames from '@/components/frontend/live/HomeLiveGames.vue';
-import { isFeatureOn } from '@/util/featureFlags';
 import HomeRecentGames from './HomeRecentGames.vue';
 import HomeWrappedButton from '@/components/frontend/wrapped/HomeWrappedButton.vue';
 import HomePlacesCard from '@/components/frontend/places/HomePlacesCard.vue';

@@ -48,7 +48,6 @@ import { computed, ref, watch } from 'vue';
 import Select from 'primevue/select';
 import MatchElement from '@/components/shared/MatchElement/MatchElement.vue';
 import GameEntryDrawer from '@/components/shared/GameEntry/GameEntryDrawer.vue';
-import { isFeatureOn } from '@/util/featureFlags';
 import LeagueTeamSelect from '@/components/frontend/league/LeagueTeamSelect.vue';
 import { applySidesToMatch, useMatchEdit, type GameEntrySide } from '@/components/shared/GameEntry/gameEntry';
 import { filterLeagueGames, getAllLeagueGames, getGameLeague, getGameSeason, updateLeagueGame, deleteLeagueGame} from "@/components/frontend/league/LeagueUtilFunctions";
@@ -93,7 +92,7 @@ const getLeagueGames = async () => {
 }
 getLeagueGames();
 
-const locationMode = isFeatureOn('karte') ? 'edit' : undefined;
+const locationMode = 'edit';
 
 const setGameResult = async (sides: GameEntrySide[], location?: GameLocation | null) => {
     let success = await updateLeagueGame(applySidesToMatch(editingMatch.value!, sides, location));

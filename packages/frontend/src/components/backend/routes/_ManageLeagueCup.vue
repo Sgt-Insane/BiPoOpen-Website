@@ -129,7 +129,7 @@
                 :title="editingMatch ? 'Spiel bearbeiten' : 'Spiel eintragen'"
                 :subtitle="`League Cup · ${roundNames[drawerRoundIndex] ?? ''}`"
                 :initialSides="editSides"
-                :location="isFeatureOn('karte') ? (editingMatch ? 'edit' : 'detect') : undefined"
+                :location="editingMatch ? 'edit' : 'detect'"
                 :initialLocation="editingMatch?.location"
                 :sideLabels="['Team 1', 'Team 2']"
                 :lockedNames="!editingMatch"
@@ -157,7 +157,6 @@ import { useToast } from 'primevue/usetoast';
 import Avatar from '@/components/shared/Avatar.vue';
 import MatchElement from '@/components/shared/MatchElement/MatchElement.vue';
 import GameEntryDrawer from '@/components/shared/GameEntry/GameEntryDrawer.vue';
-import { isFeatureOn } from '@/util/featureFlags';
 import CupPairingSelect from '@/components/frontend/league/cup/CupPairingSelect.vue';
 import LeagueTeamSelect from '@/components/frontend/league/LeagueTeamSelect.vue';
 import { applySidesToMatch, matchToSides, sidesToNewMatch, type GameEntrySide } from '@/components/shared/GameEntry/gameEntry';
