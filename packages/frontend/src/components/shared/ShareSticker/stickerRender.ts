@@ -4,7 +4,7 @@ import type { StickerData, StickerPlayer } from './stickerData';
 // Nur Schrift und Grafik, alles andere bleibt durchsichtig: es liegt in Insta/Snapchat ueber einem eigenen Foto.
 // 'light' = weisse Schrift mit Schatten (fuer dunkle Fotos), 'dark' = dunkle Schrift (fuer helle Fotos).
 
-export type StickerTemplate = 'result' | 'curve' | 'player' | 'awards';
+export type StickerTemplate = 'result' | 'curve' | 'player' | 'cups' | 'awards';
 export type StickerTheme = 'light' | 'dark';
 
 const WIDTH = 1080;
@@ -82,20 +82,37 @@ const resultLine = (data: StickerData) => {
 // ─── Endstand ───
 const drawResult = (ctx: Ctx, palette: Palette, data: StickerData) => {
     brand(ctx, palette, data, 70);
+    const [left, right] = data.teams;
+    const isLoser = (index: number) => data.winnerIndex !== null && data.winnerIndex !== index;
+    // Grosser Spielstand, der Doppelpunkt bleibt in der Mitte
+    const half = WIDTH / 2 - PAD - 45;
+    const size = Math.min(fitSize(ctx, left.score, 900, 330, half), fitSize(ctx, right.score, 900, 330, half));
+    text(ctx, palette, ':', WIDTH / 2, 370, { weight: 900, size: 200, align: 'center', color: palette.muted });
+    text(ctx, palette, left.score, WIDTH / 2 - 45, 400, { weight: 900, size, align: 'right', color: isLoser(0) ? palette.muted : palette.text });
+    text(ctx, palette, right.score, WIDTH / 2 + 45, 400, { weight: 900, size, align: 'left', color: isLoser(1) ? palette.muted : palette.text });
+
+    // Je Team ein Farbbalken, darunter die Namen untereinander
+    const column = WIDTH / 2 - PAD - 20;
+    let bottom = 0;
     data.teams.forEach((team, index) => {
-        const top = 120 + index * 150;
-        const winner = data.winnerIndex === index;
+        const x = index === 0 ? PAD : WIDTH / 2 + 20;
         withShadow(ctx, palette, () => {
             ctx.fillStyle = team.color;
-            roundRect(ctx, PAD, top, 18, 112, 9);
+            roundRect(ctx, x, 460, column, 14, 7);
             ctx.fill();
         });
-        const nameSize = fitSize(ctx, team.name, 800, 66, WIDTH - PAD * 2 - 260);
-        text(ctx, palette, team.name, PAD + 48, top + 80, { weight: 800, size: nameSize, color: winner || data.winnerIndex === null ? palette.text : palette.muted });
-        text(ctx, palette, team.score, WIDTH - PAD, top + 96, { weight: 900, size: 128, align: 'right', color: winner || data.winnerIndex === null ? palette.text : palette.muted });
+        const lines = team.name.split(' & ');
+        const nameSize = Math.min(...lines.map(line => fitSize(ctx, line, 800, 58, column)));
+        lines.forEach((line, row) => text(ctx, palette, line, x + column / 2, 540 + row * 66, { weight: 800, size: nameSize, align: 'center', color: isLoser(index) ? palette.muted : palette.text }));
+        bottom = Math.max(bottom, 540 + (lines.length - 1) * 66);
     });
-    text(ctx, palette, resultLine(data), WIDTH / 2, 480, { weight: 700, size: 40, color: palette.muted, align: 'center', maxWidth: WIDTH - PAD * 2 });
-    return 520;
+    text(ctx, palette, resultLine(data), WIDTH / 2, bottom + 80, { weight: 700, size: 40, color: palette.muted, align: 'center', maxWidth: WIDTH - PAD * 2 });
+    let y = bottom + 120;
+    data.highlights.forEach(line => {
+        y += 74;
+        text(ctx, palette, line, WIDTH / 2, y, { weight: 800, size: fitSize(ctx, line, 800, 52, WIDTH - PAD * 2), align: 'center' });
+    });
+    return y + 30;
 };
 
 // ─── Spielverlauf: dieselbe Grafik wie im aufgeklappten Spiel (MatchCupChart, siehe stickerChart.ts) ───
@@ -116,37 +133,106 @@ const drawCurve = (ctx: Ctx, palette: Palette, data: StickerData, chart: HTMLIma
 };
 
 // ─── Ein Spieler ───
-const drawPlayer = (ctx: Ctx, palette: Palette, data: StickerData, player: StickerPlayer) => {
+const PORTRAIT = 280;
+const TILES_PER_ROW = 3;
+const drawPlayer = (ctx: Ctx, palette: Palette, data: StickerData, player: StickerPlayer, portrait?: CanvasImageSource & { width: number; height: number }) => {
     brand(ctx, palette, data, 70);
     const team = data.teams[player.teamIndex];
-    text(ctx, palette, player.name, WIDTH / 2, 200, { weight: 900, size: fitSize(ctx, player.name, 900, 104, WIDTH - PAD * 2), align: 'center' });
+    let y = 110;
+    if (portrait) {
+        // Profilbild rund, Rand in der Teamfarbe
+        const [cx, cy, r] = [WIDTH / 2, y + PORTRAIT / 2 + 12, PORTRAIT / 2];
+        const circle = (radius: number) => { ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); };
+        withShadow(ctx, palette, () => { circle(r + 12); ctx.fillStyle = team.color; ctx.fill(); });
+        ctx.save();
+        circle(r);
+        ctx.clip();
+        const side = Math.min(portrait.width, portrait.height);
+        ctx.drawImage(portrait, (portrait.width - side) / 2, (portrait.height - side) / 2, side, side, cx - r, cy - r, PORTRAIT, PORTRAIT);
+        ctx.restore();
+        y += PORTRAIT + 40;
+    }
+    y += 90;
+    text(ctx, palette, player.name, WIDTH / 2, y, { weight: 900, size: fitSize(ctx, player.name, 900, 104, WIDTH - PAD * 2), align: 'center' });
     const won = data.winnerIndex === player.teamIndex;
     const opponent = data.teams[1 - player.teamIndex];
-    text(ctx, palette, `${won ? 'Sieg' : data.winnerIndex === null ? 'Unentschieden' : 'Niederlage'} ${team.score} : ${opponent.score} gegen ${opponent.name}`, WIDTH / 2, 262, { weight: 700, size: 38, color: palette.muted, align: 'center', maxWidth: WIDTH - PAD * 2 });
+    y += 62;
+    text(ctx, palette, `${won ? 'Sieg' : data.winnerIndex === null ? 'Unentschieden' : 'Niederlage'} ${team.score} : ${opponent.score} gegen ${opponent.name}`, WIDTH / 2, y, { weight: 700, size: 38, color: palette.muted, align: 'center', maxWidth: WIDTH - PAD * 2 });
 
     const tiles = [
         { value: `${player.accuracy} %`, label: `${player.hits}/${player.throws} Treffer` },
         { value: player.points, label: 'Becher' },
         { value: String(player.bestStreak), label: 'in Folge' },
+        ...(player.bombs ? [{ value: String(player.bombs), label: player.bombs === 1 ? 'Bombe' : 'Bomben' }] : []),
         ...(player.eloDelta !== null ? [{ value: `${player.eloDelta >= 0 ? '+' : '−'}${Math.abs(player.eloDelta)}`, label: 'Elo' }] : []),
     ];
     const gap = 24;
-    const tileW = (WIDTH - PAD * 2 - gap * (tiles.length - 1)) / tiles.length;
-    tiles.forEach((tile, index) => {
-        const x = PAD + index * (tileW + gap);
-        withShadow(ctx, palette, () => {
-            ctx.fillStyle = team.color;
-            roundRect(ctx, x, 320, tileW, 12, 6);
-            ctx.fill();
+    const tileW = (WIDTH - PAD * 2 - gap * (TILES_PER_ROW - 1)) / TILES_PER_ROW;
+    y += 58;
+    for (let start = 0; start < tiles.length; start += TILES_PER_ROW) {
+        const row = tiles.slice(start, start + TILES_PER_ROW);
+        // Unvollstaendige Reihe mittig
+        const rowLeft = (WIDTH - row.length * tileW - (row.length - 1) * gap) / 2;
+        row.forEach((tile, index) => {
+            const x = rowLeft + index * (tileW + gap);
+            withShadow(ctx, palette, () => {
+                ctx.fillStyle = team.color;
+                roundRect(ctx, x, y, tileW, 12, 6);
+                ctx.fill();
+            });
+            text(ctx, palette, tile.value, x + tileW / 2, y + 116, { weight: 900, size: 92, align: 'center', maxWidth: tileW });
+            text(ctx, palette, tile.label, x + tileW / 2, y + 168, { weight: 700, size: 34, color: palette.muted, align: 'center', maxWidth: tileW });
         });
-        text(ctx, palette, tile.value, x + tileW / 2, 450, { weight: 900, size: tiles.length > 3 ? 76 : 88, align: 'center', maxWidth: tileW });
-        text(ctx, palette, tile.label, x + tileW / 2, 506, { weight: 700, size: 32, color: palette.muted, align: 'center', maxWidth: tileW });
-    });
+        y += 220;
+    }
 
-    if (!player.award) return 560;
-    text(ctx, palette, `${player.award.icon}  ${player.award.title}`, WIDTH / 2, 620, { weight: 900, size: 56, align: 'center', maxWidth: WIDTH - PAD * 2 });
-    text(ctx, palette, player.award.detail, WIDTH / 2, 676, { weight: 700, size: 34, color: palette.muted, align: 'center', maxWidth: WIDTH - PAD * 2 });
-    return 720;
+    if (!player.award) return y;
+    text(ctx, palette, `${player.award.icon}  ${player.award.title}`, WIDTH / 2, y + 50, { weight: 900, size: 56, align: 'center', maxWidth: WIDTH - PAD * 2 });
+    text(ctx, palette, player.award.detail, WIDTH / 2, y + 106, { weight: 700, size: 34, color: palette.muted, align: 'center', maxWidth: WIDTH - PAD * 2 });
+    return y + 140;
+};
+
+// ─── Trefferbild: je Spieler ein Becher-Dreieck, Zahl = Treffer in diesen Becher ───
+// Aus Sicht des Werfers wie im Profil: Becher 1 vorne (unten)
+const CUP_ROWS = [[6, 7, 8, 9], [3, 4, 5], [1, 2], [0]];
+const drawCups = (ctx: Ctx, palette: Palette, data: StickerData) => {
+    brand(ctx, palette, data, 70);
+    text(ctx, palette, 'Trefferbild', WIDTH / 2, 170, { weight: 900, size: 76, align: 'center' });
+    const columns = data.players.length > 4 ? 3 : 2;
+    const cell = (WIDTH - PAD * 2) / columns;
+    const step = (cell - 40) / 4;
+    const radius = step * .44;
+    const cellHeight = 100 + step * .87 * 3 + radius * 2 + 50;
+    const most = Math.max(1, ...data.players.flatMap(player => player.cups));
+    data.players.forEach((player, index) => {
+        const team = data.teams[player.teamIndex];
+        // Einzel: Spieler nebeneinander. Doppel: je Team eine Zeile
+        const inLastRow = Math.floor(index / columns) === Math.floor((data.players.length - 1) / columns);
+        const rowCount = inLastRow ? data.players.length - Math.floor(index / columns) * columns : columns;
+        const cx = WIDTH / 2 + (index % columns - (rowCount - 1) / 2) * cell;
+        const top = 230 + Math.floor(index / columns) * cellHeight;
+        text(ctx, palette, player.name, cx, top + 40, { weight: 800, size: fitSize(ctx, player.name, 800, 46, cell - 40), align: 'center' });
+        CUP_ROWS.forEach((row, rowIndex) => row.forEach((cup, position) => {
+            const x = cx + (position - (row.length - 1) / 2) * step;
+            const y = top + 90 + radius + rowIndex * step * .87;
+            const hits = player.cups[cup];
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            if (hits) {
+                ctx.save();
+                ctx.globalAlpha = .55 + .45 * hits / most;
+                ctx.fillStyle = team.color;
+                ctx.fill();
+                ctx.restore();
+            }
+            ctx.strokeStyle = hits ? palette.text : palette.line;
+            ctx.lineWidth = hits ? 5 : 3;
+            ctx.stroke();
+            // Auf der Teamfarbe immer weiss, unabhaengig von der Schriftfarbe
+            if (hits) text(ctx, PALETTES.light, String(hits), x, y + radius * .38, { weight: 900, size: Math.round(radius * 1.05), align: 'center' });
+        }));
+    });
+    return 230 + Math.ceil(data.players.length / columns) * cellHeight;
 };
 
 // ─── Titel aller Spieler (nach dem Spiel) ───
@@ -169,26 +255,70 @@ const drawAwards = (ctx: Ctx, palette: Palette, data: StickerData) => {
     return y + 10;
 };
 
+export type StickerOptions = {
+    theme: StickerTheme;
+    position?: StickerPosition;
+    panel?: boolean;                        // halbdurchsichtige Flaeche hinter der Schrift, fuer unruhige Fotos
+    player?: StickerPlayer;                 // fuer die Vorlage 'player'
+    portrait?: HTMLImageElement;            // Profilbild dazu
+    chart?: HTMLImageElement | null;        // Becherverlauf als Bild (renderStickerChart) fuer die Vorlage 'curve'
+};
+
+const PANEL_COLORS: Record<StickerTheme, string> = { light: 'rgba(12, 18, 32, .58)', dark: 'rgba(255, 255, 255, .74)' };
+const PANEL_MARGIN = 30;
+
 // Inhalt erst auf eine Entwurfs-Leinwand zeichnen (Hoehe ergibt sich), dann an die gewaehlte Stelle im Story-Format setzen
-// chart: Becherverlauf als Bild (renderStickerChart) fuer die Vorlage 'curve'
-export const renderSticker = (data: StickerData, template: StickerTemplate, theme: StickerTheme, player?: StickerPlayer, position: StickerPosition = 'bottom', chart: HTMLImageElement | null = null): HTMLCanvasElement => {
+export const renderSticker = (data: StickerData, template: StickerTemplate, { theme, position = 'bottom', panel = false, player, portrait, chart = null }: StickerOptions): HTMLCanvasElement => {
     const draft = document.createElement('canvas');
     draft.width = WIDTH;
-    draft.height = 1500;
+    draft.height = 1700;
     const ctx = draft.getContext('2d')!;
     const palette = PALETTES[theme];
     const height = template === 'result' ? drawResult(ctx, palette, data)
         : template === 'curve' ? drawCurve(ctx, palette, data, chart)
-        : template === 'player' && player ? drawPlayer(ctx, palette, data, player)
+        : template === 'player' && player ? drawPlayer(ctx, palette, data, player, portrait)
+        : template === 'cups' ? drawCups(ctx, palette, data)
         : drawAwards(ctx, palette, data);
 
     const content = Math.ceil(height);
     const canvas = document.createElement('canvas');
     canvas.width = WIDTH;
     canvas.height = HEIGHT;
-    const top = position === 'top' ? SAFE_TOP : position === 'middle' ? (HEIGHT - content) / 2 : HEIGHT - SAFE_BOTTOM - content;
-    canvas.getContext('2d')!.drawImage(draft, 0, 0, WIDTH, content, 0, Math.round(top), WIDTH, content);
+    const top = Math.round(getStickerTop(content, position));
+    const target = canvas.getContext('2d')!;
+    if (panel) {
+        target.fillStyle = PANEL_COLORS[theme];
+        roundRect(target, PANEL_MARGIN, top, WIDTH - PANEL_MARGIN * 2, content + 20, 48);
+        target.fill();
+    }
+    target.drawImage(draft, 0, 0, WIDTH, content, 0, top, WIDTH, content);
     return canvas;
+};
+
+const getStickerTop = (content: number, position: StickerPosition) =>
+    position === 'top' ? SAFE_TOP : position === 'middle' ? (HEIGHT - content) / 2 : HEIGHT - SAFE_BOTTOM - content;
+
+// ─── Schriftfarbe passend zum Foto ───
+// Helligkeit (0-255) dort, wo die Schrift liegt. rgba: Bildpunkte wie aus getImageData
+export const getBrightness = (rgba: ArrayLike<number>) => {
+    let sum = 0;
+    for (let i = 0; i < rgba.length; i += 4) sum += .299 * rgba[i] + .587 * rgba[i + 1] + .114 * rgba[i + 2];
+    return rgba.length ? sum / (rgba.length / 4) : 0;
+};
+// Weiss mit Schatten bleibt bis zu mittlerer Helligkeit gut lesbar
+export const getThemeForBrightness = (brightness: number): StickerTheme => brightness > 160 ? 'dark' : 'light';
+
+const TEXT_AREA: Record<StickerPosition, [number, number]> = { top: [.13, .5], middle: [.3, .7], bottom: [.42, .82] };
+export const getThemeForPhoto = (photo: HTMLImageElement, position: StickerPosition): StickerTheme => {
+    const [width, height] = [27, 48];
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    const { x, y, w, h } = getCoverCrop(photo.naturalWidth, photo.naturalHeight);
+    ctx.drawImage(photo, x, y, w, h, 0, 0, width, height);
+    const [from, to] = TEXT_AREA[position].map(share => Math.round(share * height));
+    return getThemeForBrightness(getBrightness(ctx.getImageData(0, from, width, to - from).data));
 };
 
 // Ausschnitt eines Fotos, der das Story-Format fuellt (mittig, wie background-size: cover)

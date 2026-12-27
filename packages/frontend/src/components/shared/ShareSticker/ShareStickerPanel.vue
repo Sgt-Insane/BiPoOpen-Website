@@ -13,12 +13,17 @@
             <span v-for="(slide, index) in slides" :key="slide.key" class="ss-dot" :class="{ 'ss-dot--on': index === current }"></span>
         </div>
 
-        <div class="ss-segmented" role="radiogroup" aria-label="Schriftfarbe">
+        <!-- Mit eigenem Foto passt sich die Schriftfarbe von selbst an -->
+        <div v-if="!photoUrl" class="ss-segmented" role="radiogroup" aria-label="Schriftfarbe">
             <button type="button" role="radio" :aria-checked="theme === 'light'" @click="theme = 'light'">Helle Schrift</button>
             <button type="button" role="radio" :aria-checked="theme === 'dark'" @click="theme = 'dark'">Dunkle Schrift</button>
         </div>
         <div class="ss-segmented" role="radiogroup" aria-label="Position">
             <button v-for="option in POSITIONS" :key="option.value" type="button" role="radio" :aria-checked="position === option.value" @click="position = option.value">{{ option.label }}</button>
+        </div>
+        <div class="ss-segmented" role="radiogroup" aria-label="Hintergrund der Schrift">
+            <button type="button" role="radio" :aria-checked="!panel" @click="panel = false">Ohne Fläche</button>
+            <button type="button" role="radio" :aria-checked="panel" @click="panel = true">Mit Fläche</button>
         </div>
         <div class="ss-photos">
             <!-- capture oeffnet nur auf dem Handy die Kamera, am PC waere es derselbe Dateidialog -->
@@ -54,12 +59,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { buildStickerData } from './stickerData';
-import { loadStickerFonts, renderSticker, toPngBlob, withPhoto, type StickerPosition, type StickerTemplate, type StickerTheme } from './stickerRender';
+import { getThemeForPhoto, loadStickerFonts, renderSticker, toPngBlob, withPhoto, type StickerPosition, type StickerTemplate, type StickerTheme } from './stickerRender';
 import { renderStickerChart } from './stickerChart';
+import { loadPortraits } from './stickerPortraits';
 
 const props = defineProps<{ match: Match; eloDeltas?: Record<string, number> }>();
 
 const theme = ref<StickerTheme>('light');
+const panel = ref(false);
 const position = ref<StickerPosition>('bottom');
 const POSITIONS: { label: string; value: StickerPosition }[] = [{ label: 'Oben', value: 'top' }, { label: 'Mitte', value: 'middle' }, { label: 'Unten', value: 'bottom' }];
 
@@ -89,7 +96,9 @@ const onPhoto = async (event: Event) => {
     if (photoUrl.value) URL.revokeObjectURL(photoUrl.value);
     photo = image;
     photoUrl.value = url;
+    theme.value = getThemeForPhoto(image, position.value);
 };
+watch(position, value => { if (photo) theme.value = getThemeForPhoto(photo, value); });
 onBeforeUnmount(() => { if (photoUrl.value) URL.revokeObjectURL(photoUrl.value); });
 const data = computed(() => buildStickerData(props.match, props.eloDeltas));
 
@@ -101,22 +110,28 @@ const SLIDE_LIST = (): Omit<Slide, 'url'>[] => [
     { key: 'result', label: 'Endstand', template: 'result' },
     { key: 'curve', label: 'Spielverlauf', template: 'curve' },
     ...data.value.players.map((player, index) => ({ key: `player-${index}`, label: player.name, template: 'player' as const, playerIndex: index })),
+    ...(data.value.players.some(player => player.cups.some(Boolean)) ? [{ key: 'cups', label: 'Trefferbild', template: 'cups' as const }] : []),
     { key: 'awards', label: 'Titel', template: 'awards' },
 ];
 
+// Schnell umgeschaltet: nur der zuletzt gestartete Durchlauf zaehlt
+let renderId = 0;
 const render = async () => {
-    await loadStickerFonts();
+    const id = ++renderId;
+    const names = data.value.players.map(player => player.name);
     // Becherverlauf: dieselbe Grafik wie im aufgeklappten Spiel, als Bild
-    const chart = await renderStickerChart(props.match, theme.value).catch(() => null);
+    const [chart, portraits] = await Promise.all([renderStickerChart(props.match, theme.value).catch(() => null), loadPortraits(names), loadStickerFonts()]);
+    if (id !== renderId) return;
     canvases.clear();
     slides.value = SLIDE_LIST().map(slide => {
-        const canvas = renderSticker(data.value, slide.template, theme.value, slide.playerIndex !== undefined ? data.value.players[slide.playerIndex] : undefined, position.value, chart);
+        const player = slide.playerIndex !== undefined ? data.value.players[slide.playerIndex] : undefined;
+        const canvas = renderSticker(data.value, slide.template, { theme: theme.value, position: position.value, panel: panel.value, player, portrait: player && portraits.get(player.name), chart });
         canvases.set(slide.key, canvas);
         return { ...slide, url: canvas.toDataURL('image/png') };
     });
 };
 onMounted(render);
-watch([theme, position, data], render);
+watch([theme, position, panel, data], render);
 
 // Aktuelle Vorlage aus der Scroll-Position
 const track = ref<HTMLElement | null>(null);
