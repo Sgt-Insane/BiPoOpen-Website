@@ -423,7 +423,6 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
         snapshotActions = newActions;
         snapshots.set(newActions.length, next);
         actions.value = newActions;
-        bouncerArmed.value = false;
         pick.value = null;
         playFeedback(next, action, quiet);
         // Bombe/Bouncer lief schon vor der Becherwahl: nicht noch einmal zeigen
@@ -518,16 +517,10 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
         missFlash.value = { id: now() * 100 + (++celebrationId % 100), rackTeam: 1 - before.activeTeamIndex, spot: action.spot };
     };
 
-    // Bouncer-Knopf: der naechste Treffer ist ein Bouncer (ohne Aufprallstelle; mit Stelle: Tisch halten)
-    const bouncerArmed = ref(false);
     const pick = ref<CupPick | null>(null);
     // Animation, die schon beim Start der Becherwahl lief (Bombe, Bouncer)
     let shownBeforePick: KnechtCelebrationKind | null = null;
     const hittableCups = computed(() => new Set(getHittableCups(state.value)));
-
-    const toggleBouncer = () => {
-        if (!pick.value) bouncerArmed.value = !bouncerArmed.value;
-    };
 
     const throwHit = (cup: number, bouncer: boolean, extraCups: number[], ball: CupPick['ball']) => {
         // Reine Kopie: die Auswahl ist reaktiv, die Engine klont den Spielstand
@@ -548,7 +541,7 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
         if (!hittableCups.value.has(cup)) return false;
 
         const ball: CupPick['ball'] = takePending() ?? { player: selectedPlayer.value, time };
-        const bouncer = bouncerArmed.value || !!ball.spot;
+        const bouncer = !!ball.spot;
         const preview = previewHit(state.value, cup, bouncer, selectedPlayer.value);
         if (preview.extrasNeeded === 0) return throwHit(cup, bouncer, [], ball);
         const thrower = selectedPlayer.value;
@@ -643,7 +636,6 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
         if (pick.value) return cancelPick();
         // Nur den Ball vom Feld nehmen, der letzte Eintrag bleibt
         if (pendingBall.value) {
-            bouncerArmed.value = false;
             clock.value = markCorrected(clock.value, actions.value.length + 1);
             return discardPending();
         }
@@ -658,7 +650,6 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
         if (last.type === 'trickshot' && !keepThrow) {
             const { catcher: _catcher, ...miss } = last;
             actions.value = [...actions.value.slice(0, -1), { ...miss, type: 'throw', outcome: 'miss' }];
-            bouncerArmed.value = false;
             banner.value = null;
             clearCelebrations();
             return;
@@ -666,7 +657,6 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
         if (isThrowAction(last) && !keepThrow) clock.value = markCorrected(clock.value, actions.value.length);
         actions.value = actions.value.slice(0, -1);
         if (isThrowAction(last) && keepThrow) retake = { time: last.time, clock: last.clock, timing: last.timing };
-        bouncerArmed.value = false;
         banner.value = null;
         clearCelebrations();
     };
@@ -678,7 +668,6 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
         actions.value = newActions;
         pick.value = null;
         shownBeforePick = null;
-        bouncerArmed.value = false;
         return null;
     };
 
@@ -718,7 +707,6 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
         banner,
         celebration,
         celebrationGuard,
-        bouncerArmed,
         pendingBall,
         pendingHolds,
         pendingCountdown,
@@ -728,7 +716,6 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
         discardPending,
         holdPending,
         missFlash,
-        toggleBouncer,
         pick,
         hittableCups,
         tapCup,

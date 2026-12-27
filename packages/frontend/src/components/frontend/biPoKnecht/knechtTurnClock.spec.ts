@@ -77,8 +77,8 @@ describe('Zugzeit', () => {
         const game = createGame();
         game.takeBall(0);
         wait(3000);
-        game.toggleBouncer();
-        game.tapCup(4, Date.now() - 100);
+        game.placeBall({ kind: 'table', spot: { x: 0, y: -1 } }, Date.now() - 100);
+        game.tapCup(4);
         wait(8000);
         expect(game.getHeldMs(game.heldBalls.value[0], Date.now())).toBe(2900);
         game.tapCup(9);

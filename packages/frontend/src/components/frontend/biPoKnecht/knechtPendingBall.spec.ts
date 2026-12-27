@@ -194,7 +194,7 @@ describe('Wohin danach?', () => {
         const game = createGame(team('Alice'), team('Bob'));
         game.tapCup(0); game.throwMiss('miss'); game.throwMiss('miss'); game.throwMiss('miss');
         expect(game.placeBall(rim(0))).toBe(false);
-        game.toggleBouncer();
+        game.placeBall({ kind: 'table', spot: { x: 0, y: -1 } });
         game.tapCup(1);
         expect(game.placeBall(rim(2))).toBe(false);
     });
@@ -255,7 +255,7 @@ describe('Wohin danach?', () => {
         mate.selectPlayer(1);
         mate.throwMiss('miss');
         const game = createGame();
-        game.toggleBouncer();
+        game.placeBall({ kind: 'table', spot: { x: 0, y: -1 } });
         game.tapCup(4);
         expect(game.syncActions(copy(mate.actions.value))).toBeNull();
         expect(game.pick.value).toMatchObject({ cup: 4, needed: 1 });

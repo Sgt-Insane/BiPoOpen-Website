@@ -5,17 +5,6 @@
             <KnechtIcon name="reRack" /> <span>Re-Rack <small>({{ reRacksLeft }} übrig)</small></span>
         </button>
 
-        <button
-            type="button"
-            class="kn-control kn-control-bouncer"
-            :class="{ 'kn-control--armed': game.bouncerArmed.value }"
-            :disabled="!!game.pick.value"
-            @click="game.toggleBouncer()"
-        >
-            <KnechtIcon name="bouncer" />
-            <span>{{ bouncerLabel }}</span>
-        </button>
-
         <!-- Nach einem Nullwurf: "Gefangen?". Der Platz bleibt immer frei, damit die Becher nicht verrutschen (leer = Tisch) -->
         <div v-if="catchSlot" class="kn-catch-slot">
             <KnechtCatch v-if="catchTeam !== null" :game="game" :team="catchTeam" @catch="$emit('catch', $event)" />
@@ -32,8 +21,6 @@ import type { BiPoKnechtGame } from './useBiPoKnecht';
 // catchSlot: Platz fuer die Gesichter des werfenden Teams (Schiri quer: die liegen woanders). catchTeam: gerade zu sehen
 const props = withDefaults(defineProps<{ game: BiPoKnechtGame; catchSlot?: boolean; catchTeam?: number | null }>(), { catchTeam: null });
 defineEmits<{ catch: [player: number] }>();
-
-const bouncerLabel = computed(() => props.game.bouncerArmed.value ? 'Bouncer aktiv' : 'Bouncer');
 
 const reRacksLeft = computed(() => props.game.state.value.reRacksLeft[props.game.state.value.activeTeamIndex]);
 </script>
@@ -92,11 +79,6 @@ const reRacksLeft = computed(() => props.game.state.value.reRacksLeft[props.game
 .kn-control:disabled{
     opacity: .5;
     cursor: default;
-}
-.kn-control--armed{
-    border-color: #F5A524;
-    background: #F5A524;
-    color: white;
 }
 .kn-control-rerack{
     border-color: #1F8A70;

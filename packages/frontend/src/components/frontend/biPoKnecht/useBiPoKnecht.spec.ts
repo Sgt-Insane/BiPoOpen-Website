@@ -26,14 +26,13 @@ const createGame = () => {
 describe('useBiPoKnecht (Oberflaeche)', () => {
     it('waehlt beim Bouncer erst den zweiten Becher, dann wird der Wurf eingetragen', () => {
         const game = createGame();
-        game.toggleBouncer();
+        game.placeBall({ kind: 'table', spot: { x: 0, y: -1 } });
         game.tapCup(4);
         expect(game.pick.value).toMatchObject({ cup: 4, needed: 1 });
         expect(game.actions.value).toHaveLength(0);
 
         game.tapCup(9);
         expect(game.pick.value).toBeNull();
-        expect(game.bouncerArmed.value).toBe(false);
         expect(game.state.value.turns[0]).toMatchObject({ type: 'bouncer', data: { cupIndex1: 4, cupIndex2: 9 } });
     });
 
@@ -121,7 +120,7 @@ describe('useBiPoKnecht (Oberflaeche)', () => {
     it('bricht die Becherauswahl mit Rueckgaengig ab, danach wird der letzte Wurf entfernt', () => {
         const game = createGame();
         game.throwMiss('miss');
-        game.toggleBouncer();
+        game.placeBall({ kind: 'table', spot: { x: 0, y: -1 } });
         game.tapCup(4);
         game.undo();
         expect(game.pick.value).toBeNull();

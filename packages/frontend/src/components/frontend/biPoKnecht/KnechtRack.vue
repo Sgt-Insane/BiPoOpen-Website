@@ -52,7 +52,6 @@
         <div v-if="!readonly" class="kn-front">
             <span v-if="isTarget && !game.pick.value" class="kn-zone-label kn-zone-label-miss">
                 <template v-if="game.pendingBall.value"><span>Wohin danach?<br />Becher = rein · Tisch = bleibt liegen</span></template>
-                <template v-else-if="game.bouncerArmed.value"><KnechtIcon name="bouncer" /> <span>Bouncer · in welchen Becher?<br />Daneben = Nullwurf</span></template>
                 <template v-else-if="game.trickshotPending.value"><KnechtIcon name="trickshot" /> <span>Trickshot: {{ getPlayer(1 - teamIndex, game.selectedPlayer.value).name }} wirft<br />Tisch = Nullwurf</span></template>
                 <template v-else><KnechtIcon name="miss" /> <span>Tisch tippen = Nullwurf<br />Halten = Kante / Bouncer</span></template>
             </span>
