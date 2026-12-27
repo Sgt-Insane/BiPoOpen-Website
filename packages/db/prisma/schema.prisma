@@ -1,0 +1,552 @@
+// Tabellen der Datenbank. Aenderung: hier anpassen, dann "pnpm --filter @bipo/db db:migration <name>".
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated"
+  runtime  = "nodejs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Spieler und Teams ───
+
+model Player {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String
+  slug      String   @unique // Adresse des Profils, unterscheidet sich bei Gross-/Kleinschreibung nicht
+  imageId   String?  @map("image_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  image       Media?       @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  teams       TeamMember[]
+  games       GamePlayer[]
+  refereed    Game[]
+  shots       Shot[]
+  pushFollows PushFollow[]
+  user        User?
+  aliases     PlayerAlias[]
+  mileRuns    MileRun[]
+
+  @@map("players")
+}
+
+// Fruehere Schreibweise nach dem Zusammenfuehren: Wer sie wieder eintippt, landet beim richtigen Spieler
+model PlayerAlias {
+  key      String @id // kleingeschrieben, siehe getPlayerKey in packages/shared
+  playerId String @map("player_id") @db.Uuid
+
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@index([playerId])
+  @@map("player_aliases")
+}
+
+// Gleicher Name und gleiche Spieler = dasselbe Team, auch ueber mehrere Jahre
+model Team {
+  id        String  @id @default(uuid(7)) @db.Uuid
+  name      String
+  shortName String? @map("short_name") // fuer schmale Tabellen
+  logoId    String? @map("logo_id") @db.Uuid
+  winterLogoId String? @map("winter_logo_id") @db.Uuid // ersetzt das Logo in der Winterzeit (isWinterSeason)
+
+  logo         Media?            @relation("logo", fields: [logoId], references: [id], onDelete: SetNull)
+  winterLogo   Media?            @relation("winterLogo", fields: [winterLogoId], references: [id], onDelete: SetNull)
+  members      TeamMember[]
+  competitions CompetitionTeam[]
+  groups       StageTeam[]
+  matchups1    Matchup[]         @relation("team1")
+  matchups2    Matchup[]         @relation("team2")
+  gameSides    GameSide[]
+
+  @@map("teams")
+}
+
+model TeamMember {
+  teamId   String @map("team_id") @db.Uuid
+  position Int    @db.SmallInt
+  playerId String @map("player_id") @db.Uuid
+
+  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  player Player @relation(fields: [playerId], references: [id], onDelete: Restrict)
+
+  @@id([teamId, position])
+  @@unique([teamId, playerId])
+  @@index([playerId])
+  @@map("team_members")
+}
+
+// ─── Wettbewerbe ───
+
+enum CompetitionType {
+  tournament
+  league
+  cup
+
+  @@map("competition_type")
+}
+
+enum StageType {
+  group
+  ko
+  season
+  final_four
+  cup_round
+
+  @@map("stage_type")
+}
+
+// Ein Turnier, eine Liga in einer Saison oder ein Pokal
+model Competition {
+  id       String          @id @default(uuid(7)) @db.Uuid
+  type     CompetitionType
+  name     String
+  slug     String          @unique
+  season   String? // Liga und Pokal, z.B. "2026-27"
+  division Int?            @db.SmallInt // Liga: 1 | 2
+  startsAt DateTime? @map("starts_at") @db.Timestamptz(3) // Turnier: Beginn, gilt fuer Spiele ohne eigene Uhrzeit
+  isRanked Boolean         @default(true) @map("is_ranked") // zaehlt fuer Profile, Elo und Rekorde
+  settings Json // Schema je Art in packages/shared/src/competition.ts
+  locationId String? @map("location_id") @db.Uuid // Turnier: Spiele ohne eigenen Ort finden hier statt
+
+  isNext   Boolean @default(false) @map("is_next") // das naechste Turnier: Countdown auf der Startseite, hoechstens eines
+  isRegistrationOpen Boolean @default(false) @map("is_registration_open")
+  info     String? // Hinweise zum Turnier: Preise, Verpflegung, Gebuehr ...
+
+  location      Location?         @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  teams         CompetitionTeam[]
+  stages        Stage[]
+  registrations Registration[]
+
+  @@unique([type, season, division])
+  @@map("competitions")
+}
+
+// Anmeldung zu einem Turnier. Wird beim Annehmen zu einem Team und hier geloescht
+model Registration {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  competitionId String   @map("competition_id") @db.Uuid
+  teamName      String   @map("team_name")
+  players       String[]
+  logoId        String?  @map("logo_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  logo        Media?      @relation(fields: [logoId], references: [id], onDelete: SetNull)
+
+  @@index([competitionId])
+  @@map("registrations")
+}
+
+model CompetitionTeam {
+  competitionId String  @map("competition_id") @db.Uuid
+  teamId        String  @map("team_id") @db.Uuid
+  withdrawn     Boolean @default(false) // waehrend der Saison ausgestiegen
+  logoId        String? @map("logo_id") @db.Uuid // damaliges Logo, falls es vom heutigen abweicht
+
+  competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  team        Team        @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  logo        Media?      @relation(fields: [logoId], references: [id], onDelete: SetNull)
+
+  @@id([competitionId, teamId])
+  @@index([teamId])
+  @@map("competition_teams")
+}
+
+// Abschnitt eines Wettbewerbs: eine Gruppe, eine K.o.-Runde, die Hauptrunde ...
+model Stage {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  competitionId String    @map("competition_id") @db.Uuid
+  type          StageType
+  name          String
+  position      Int       @db.SmallInt
+  bestOf        Int       @default(1) @map("best_of") @db.SmallInt
+
+  competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  teams       StageTeam[]
+  matchups    Matchup[]
+  games       Game[]      @relation("stage")
+
+  @@unique([competitionId, position])
+  @@map("stages")
+}
+
+// Gruppeneinteilung. Sie steht fest, bevor es Paarungen gibt
+model StageTeam {
+  stageId  String @map("stage_id") @db.Uuid
+  teamId   String @map("team_id") @db.Uuid
+  position Int    @db.SmallInt
+
+  stage Stage @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  team  Team  @relation(fields: [teamId], references: [id], onDelete: Restrict)
+
+  @@id([stageId, teamId])
+  @@index([teamId])
+  @@map("stage_teams")
+}
+
+// Wer trifft auf wen. Ein leeres Team steht noch nicht fest, ausser es ist ein Freilos
+model Matchup {
+  id       String  @id @default(uuid(7)) @db.Uuid
+  stageId  String  @map("stage_id") @db.Uuid
+  position Int     @db.SmallInt
+  team1Id  String? @map("team1_id") @db.Uuid
+  team2Id  String? @map("team2_id") @db.Uuid
+  isBye    Boolean @default(false) @map("is_bye")
+
+  stage Stage  @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  team1 Team?  @relation("team1", fields: [team1Id], references: [id], onDelete: Restrict)
+  team2 Team?  @relation("team2", fields: [team2Id], references: [id], onDelete: Restrict)
+  games Game[] @relation("matchup")
+
+  @@unique([stageId, position])
+  @@unique([id, stageId]) // fuer den Fremdschluessel in games
+  @@index([team1Id])
+  @@index([team2Id])
+  @@map("matchups")
+}
+
+// ─── Spiele ───
+
+enum GameEventType {
+  hit
+  miss
+  airball
+  bomb
+  bouncer
+  trickshot
+  onfire
+  ballsback
+  lastCup
+  deathcup
+  owncup
+  penalty
+  turnStart
+  reRack
+  nachwurf
+  overtime
+
+  @@map("game_event_type")
+}
+
+// Jedes gespielte Spiel. Ohne stage ist es ein offenes Spiel
+model Game {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  stageId     String?   @map("stage_id") @db.Uuid
+  matchupId   String?   @map("matchup_id") @db.Uuid
+  playedAt    DateTime? @map("played_at") @db.Timestamptz(3) // leer: es gilt der Beginn des Turniers
+  endedAt     DateTime? @map("ended_at") @db.Timestamptz(3)
+  locationId  String?   @map("location_id") @db.Uuid
+  refereeId   String?   @map("referee_id") @db.Uuid
+  refereeName String?   @map("referee_name") // Schiedsrichter, der kein bekannter Spieler ist
+  cupColors   String[]  @map("cup_colors") // Becherfarbe je Seite, leer = Standard
+  createdById String?   @map("created_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3) // ausgeblendet, laesst sich wiederherstellen
+
+  stage     Stage?         @relation("stage", fields: [stageId], references: [id], onDelete: Restrict)
+  // Beide Spalten: Die Paarung muss aus derselben Stage stammen wie das Spiel
+  matchup   Matchup?       @relation("matchup", fields: [matchupId, stageId], references: [id, stageId], onDelete: Restrict)
+  location  Location?      @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  referee   Player?        @relation(fields: [refereeId], references: [id], onDelete: SetNull)
+  createdBy User?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  sides     GameSide[]
+  players   GamePlayer[]
+  events    GameEvent[]
+  recording GameRecording?
+  mileRuns  MileRun[]
+
+  @@index([playedAt(sort: Desc)])
+  @@index([stageId])
+  @@index([matchupId])
+  @@index([locationId])
+  @@map("games")
+}
+
+model GameSide {
+  gameId String  @map("game_id") @db.Uuid
+  side   Int     @db.SmallInt // 0 | 1
+  teamId String? @map("team_id") @db.Uuid // leer bei offenen Spielen
+  score  Float // halbe Treffer sind moeglich
+
+  game    Game         @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  team    Team?        @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  players GamePlayer[]
+
+  @@id([gameId, side])
+  @@index([teamId])
+  @@map("game_sides")
+}
+
+model GamePlayer {
+  gameId   String  @map("game_id") @db.Uuid
+  side     Int     @db.SmallInt
+  position Int     @db.SmallInt
+  playerId String? @map("player_id") @db.Uuid // leer: Name wurde nicht eingetragen
+  score    Float? // leer: Treffer je Spieler nicht erfasst
+
+  game     Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  gameSide GameSide @relation(fields: [gameId, side], references: [gameId, side], onDelete: Cascade)
+  player   Player?  @relation(fields: [playerId], references: [id], onDelete: Restrict)
+
+  @@id([gameId, side, position])
+  @@index([playerId])
+  @@map("game_players")
+}
+
+// Wuerfe und Ereignisse in der Reihenfolge des Spiels
+model GameEvent {
+  gameId   String        @map("game_id") @db.Uuid
+  seq      Int           @db.SmallInt
+  type     GameEventType
+  side     Int           @db.SmallInt
+  position Int?          @db.SmallInt // Platz des Werfers, leer bei Ereignissen ohne Wurf
+  data     Json // Schema je Art in packages/shared/src/gameEvent.ts
+  time     DateTime?     @db.Timestamptz(3)
+
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@id([gameId, seq])
+  @@map("game_events")
+}
+
+// Rohe Eingaben aus dem Knecht. Daraus lassen sich die Ereignisse spaeter neu berechnen
+model GameRecording {
+  gameId        String @id @map("game_id") @db.Uuid
+  engineVersion Int    @map("engine_version")
+  actions       Json
+
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@map("game_recordings")
+}
+
+model Location {
+  id      String  @id @default(uuid(7)) @db.Uuid
+  name    String
+  address String?
+  lat     Float
+  lng     Float
+  approx  Boolean @default(false) // nur der Ortsteil, Koordinaten gerundet
+  isFixed Boolean @default(false) @map("is_fixed") // bekannter Ort: Spiele im Umkreis bekommen seinen Namen
+  radius  Int? // Umkreis in Metern, nur bei festen Orten
+
+  games        Game[]
+  competitions Competition[]
+
+  @@map("locations")
+}
+
+// Gelaufene nackte Meilen. Offene stehen nirgends: Sie ergeben sich aus den Spielen ohne Treffer
+model MileRun {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  playerId    String   @map("player_id") @db.Uuid
+  gameId      String?  @map("game_id") @db.Uuid
+  completedAt DateTime @map("completed_at") @db.Date
+
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  game   Game?  @relation(fields: [gameId], references: [id], onDelete: SetNull)
+
+  @@unique([playerId, gameId])
+  @@map("mile_runs")
+}
+
+// Offener Shot aus dem Knecht
+model Shot {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  playerId     String    @map("player_id") @db.Uuid
+  gameId       String?   @map("game_id") @db.Uuid // ohne Fremdschluessel: Der Knecht meldet Shots, bevor das Spiel gespeichert ist
+  teamName     String?   @map("team_name")
+  opponentName String?   @map("opponent_name")
+  reason       String    @default("airball")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  drunkAt      DateTime? @map("drunk_at") @db.Timestamptz(3)
+
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@index([playerId])
+  @@index([gameId])
+  @@map("shots")
+}
+
+// Bild im Volume "media", die Datei heisst wie die id
+model Media {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  mime      String
+  width     Int
+  height    Int
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  players          Player[]
+  teams            Team[]            @relation("logo")
+  winterTeams      Team[]            @relation("winterLogo")
+  competitionTeams CompetitionTeam[]
+  registrations    Registration[]
+
+  @@map("media")
+}
+
+// ─── Laufende Spiele ───
+
+model LiveGame {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  code           String    @unique
+  match          Json
+  startTeamIndex Int?      @map("start_team_index") @db.SmallInt
+  startedAt      DateTime? @map("started_at") @db.Timestamptz(3)
+  actions        Json
+  version        Int       @default(0) // waechst mit jeder Aenderung, verhindert gleichzeitiges Ueberschreiben
+  status         String    @default("live") // live | saving | done | aborted
+  pausedBy       String?   @map("paused_by")
+  isPaused       Boolean   @default(false) @map("is_paused")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  devices LiveDevice[]
+
+  @@index([updatedAt])
+  @@map("live_games")
+}
+
+model LiveDevice {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  liveGameId String   @map("live_game_id") @db.Uuid
+  tokenHash  String   @unique @map("token_hash") // Schreibrecht, kennt nur dieses Handy
+  name       String?
+  side       Int?     @db.SmallInt // leer: traegt fuer den ganzen Tisch ein
+  position   Int?     @db.SmallInt // leer: traegt fuer das ganze Team ein
+  joinedAt   DateTime @default(now()) @map("joined_at") @db.Timestamptz(3)
+
+  liveGame LiveGame @relation(fields: [liveGameId], references: [id], onDelete: Cascade)
+
+  @@index([liveGameId])
+  @@map("live_devices")
+}
+
+model Lobby {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  code       String   @unique
+  hostId     String   @map("host_id") // Geraet, das die Lobby angelegt hat
+  status     String   @default("lobby") // lobby | started | aborted
+  gameKind   String   @default("open") @map("game_kind") // open | league | cup
+  cupColors  String[] @map("cup_colors")
+  liveGameId String?  @map("live_game_id") @db.Uuid
+  version    Int      @default(1)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  players LobbyPlayer[]
+
+  @@index([updatedAt])
+  @@map("lobbies")
+}
+
+model LobbyPlayer {
+  lobbyId  String   @map("lobby_id") @db.Uuid
+  deviceId String   @map("device_id")
+  name     String
+  side     Int      @db.SmallInt
+  hasPhone Boolean  @default(true) @map("has_phone") // false: ein anderes Handy traegt mit ein
+  isReady  Boolean  @default(false) @map("is_ready")
+  joinedAt DateTime @default(now()) @map("joined_at") @db.Timestamptz(3)
+
+  lobby Lobby @relation(fields: [lobbyId], references: [id], onDelete: Cascade)
+
+  @@id([lobbyId, deviceId])
+  @@map("lobby_players")
+}
+
+// ─── Benachrichtigungen ───
+
+model PushSubscription {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  endpoint    String   @unique
+  p256dh      String
+  auth        String
+  preferences Json // je Kategorie: aus, alle oder nur gefolgte Spieler
+  userId      String?  @map("user_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user    User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  follows PushFollow[]
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+model PushFollow {
+  subscriptionId String @map("subscription_id") @db.Uuid
+  playerId       String @map("player_id") @db.Uuid
+
+  subscription PushSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  player       Player           @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@id([subscriptionId, playerId])
+  @@index([playerId])
+  @@map("push_follows")
+}
+
+// Einmalige Nachrichten (Releases, Wrapped): Jeder key wird nur einmal verschickt
+model Announcement {
+  key        String   @id
+  sentAt     DateTime @default(now()) @map("sent_at") @db.Timestamptz(3)
+  recipients Int      @default(0)
+
+  @@map("announcements")
+}
+
+// ─── Konten (zuerst nur fuer den Admin) ───
+
+model User {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String   @unique
+  email     String?  @unique
+  playerId  String?  @unique @map("player_id") @db.Uuid
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  player            Player?            @relation(fields: [playerId], references: [id], onDelete: SetNull)
+  credentials       UserCredential[]
+  roles             UserRole[]
+  sessions          Session[]
+  games             Game[]
+  pushSubscriptions PushSubscription[]
+
+  @@map("users")
+}
+
+// Anmeldeart. Weitere (Passkey, Link per Mail) kommen als neuer type dazu
+model UserCredential {
+  id         String @id @default(uuid(7)) @db.Uuid
+  userId     String @map("user_id") @db.Uuid
+  type       String // password
+  secretHash String @map("secret_hash")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, type])
+  @@map("user_credentials")
+}
+
+// Welche Rolle was darf, steht im Code in packages/shared
+model UserRole {
+  userId String @map("user_id") @db.Uuid
+  role   String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, role])
+  @@map("user_roles")
+}
+
+model Session {
+  tokenHash String   @id @map("token_hash")
+  userId    String   @map("user_id") @db.Uuid
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}

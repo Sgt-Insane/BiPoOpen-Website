@@ -1,0 +1,133 @@
+/* Seitengerueste der Webseite, Farben und Bausteine stehen in packages/ui */
+body{
+	background: var(--bp-bg);
+}
+/* definePageMeta({ isGray: true }) */
+body.bp-gray-page{
+	background: var(--page-gray);
+}
+.Page{
+	width: 90%;
+	min-height: calc(100dvh - var(--app-header-height) - 127px);
+	margin: calc(var(--app-header-height) + 51px) auto 0;
+	padding-bottom: 50px;
+	color: var(--bp-text-strong);
+}
+.Page a:not([class]){
+	color: var(--main-color);
+}
+/* Button ueber die ganze Breite unter einer Liste */
+.bp-more-button{
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	width: 100%;
+	height: 44px;
+	margin-top: 10px;
+	padding: 0 16px;
+	border: 1px solid var(--bp-border);
+	border-radius: 12px;
+	background: var(--bp-surface);
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+	color: var(--bp-text-strong);
+	font-size: 15px;
+	font-weight: 700;
+	text-decoration: none;
+	transition: background .2s ease;
+}
+.bp-more-button:hover{
+	background: var(--bp-fill-soft);
+}
+.bp-more-button .pi{
+	font-size: 12px;
+}
+.bp-round-btn{
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 38px;
+	height: 38px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: var(--bp-fill-soft);
+	color: var(--bp-text-strong);
+	text-decoration: none;
+	transition: background .2s ease;
+}
+.bp-round-btn:hover{
+	background: var(--bp-fill-strong);
+}
+.bp-round-btn .pi{
+	font-size: 15px;
+	font-weight: 700;
+}
+
+@media (width <= 900px){
+	:root{
+		--app-header-height: 54px;
+	}
+	body{
+		padding-bottom: calc(var(--app-bottom-nav-height) + env(safe-area-inset-bottom));
+	}
+	.Page{
+		width: 95%;
+		min-height: calc(100dvh - var(--app-header-height) - 76px - var(--app-bottom-nav-height));
+		margin-top: calc(var(--app-header-height) + 8px);
+		padding-bottom: 30px;
+	}
+	.bp-round-btn{
+		width: 34px;
+		height: 34px;
+	}
+	.bp-round-btn .pi{
+		font-size: 14px;
+	}
+}
+
+/* Weisser Streifen ueber die ganze Fensterbreite, auch wenn der Inhalt schmaler ist */
+.bp-white-band{
+	background: var(--bp-surface);
+	box-shadow: 0 0 0 100vmax var(--bp-surface);
+	clip-path: inset(0 -100vmax);
+}
+/* Dazu nach oben bis unter die Kopfzeile */
+.bp-white-band--top{
+	clip-path: inset(-100vmax -100vmax 0);
+}
+/* Tabellenplatz in der Farbe seiner Zone */
+.bp-zone-qualify{ --zone-color: #1F97B0; --zone-marker: '▲'; }
+.bp-zone-promotion{ --zone-color: var(--bp-success); --zone-marker: '▲'; }
+.bp-zone-relegation{ --zone-color: var(--bp-danger); --zone-marker: '▼'; }
+.bp-value-up{ color: var(--bp-success); }
+.bp-value-down{ color: var(--bp-danger); }
+.bp-legend{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 16px;
+	padding: 8px 12px;
+	border-top: 1px solid var(--bp-border);
+	color: var(--bp-text-subtle);
+	font-size: 12px;
+}
+.bp-legend [class^="bp-zone-"]::before{
+	content: var(--zone-marker);
+	margin-right: 4px;
+	color: var(--zone-color);
+}
+/* Ueberschrift eines Abschnitts mit einer Auswahl oder einem Link rechts */
+.bp-section-head{
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 10px;
+}
+.bp-section-head h2{
+	margin: 0;
+	color: var(--bp-text-strong);
+	font-size: 18px;
+	font-weight: 800;
+}

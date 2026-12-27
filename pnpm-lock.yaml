@@ -206,14 +206,14 @@ importers:
 
   .: {}
 
-  packages/backend-admin:
+  apps/admin:
     dependencies:
       '@bipo/shared':
         specifier: workspace:*
-        version: link:../shared
-      '@bipo/shared-frontend':
+        version: link:../../packages/shared
+      '@bipo/ui':
         specifier: workspace:*
-        version: link:../shared-frontend
+        version: link:../../packages/ui
       nuxt:
         specifier: 'catalog:'
         version: 4.7.1(@babel/plugin-syntax-jsx@7.29.17(@babel/core@7.29.21(supports-color@10.2.2)))(@babel/plugin-syntax-typescript@7.29.17(@babel/core@7.29.21(supports-color@10.2.2)))(@electric-sql/pglite@0.6.4)(@oxc-project/types@0.164.0)(@types/node@26.6.12)(@vue/compiler-sfc@3.5.48)(acorn@8.19.2)(bare-buffer@3.7.4)(confbox@0.3.2)(db0@0.3.4(@electric-sql/pglite@0.6.4)(mysql2@3.24.4(@types/node@26.6.12)))(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.2)(lightningcss@1.33.0)(mlly@1.8.2)(mysql2@3.24.4(@types/node@26.6.12))(rolldown@1.6.0)(rollup-plugin-visualizer@7.3.0(rolldown@1.6.0)(rollup@4.71.1))(rollup@4.71.1)(srvx@1.0.11)(supports-color@10.2.2)(terser@5.51.4)(tsx@4.23.16)(typescript@5.9.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16))(vue-tsc@3.4.5(typescript@5.9.3))
@@ -231,14 +231,14 @@ importers:
         specifier: 'catalog:'
         version: 3.4.5(typescript@5.9.3)
 
-  packages/backend-api:
+  apps/api:
     dependencies:
+      '@bipo/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@bipo/shared':
         specifier: workspace:*
-        version: link:../shared
-      '@bipo/shared-db':
-        specifier: workspace:*
-        version: link:../shared-db
+        version: link:../../packages/shared
       '@elysiajs/node':
         specifier: 1.4.5
         version: 1.4.5(elysia@1.4.34(@sinclair/typebox@0.34.52)(exact-mirror@0.2.9(@sinclair/typebox@0.34.52))(file-type@22.4.0(supports-color@10.2.2))(openapi-types@13.1.1)(typescript@5.9.3))
@@ -265,20 +265,11 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16))
 
-  packages/backend-infrastructure:
+  apps/knecht:
     dependencies:
-      '@bipo/backend-api':
+      '@bipo/ui':
         specifier: workspace:*
-        version: link:../backend-api
-      esbuild:
-        specifier: ^0.28.2
-        version: 0.28.2
-
-  packages/backend-knecht:
-    dependencies:
-      '@bipo/shared-frontend':
-        specifier: workspace:*
-        version: link:../shared-frontend
+        version: link:../../packages/ui
       nuxt:
         specifier: 'catalog:'
         version: 4.7.1(@babel/plugin-syntax-jsx@7.29.17(@babel/core@7.29.21(supports-color@10.2.2)))(@babel/plugin-syntax-typescript@7.29.17(@babel/core@7.29.21(supports-color@10.2.2)))(@electric-sql/pglite@0.6.4)(@oxc-project/types@0.164.0)(@types/node@26.6.12)(@vue/compiler-sfc@3.5.48)(acorn@8.19.2)(bare-buffer@3.7.4)(confbox@0.3.2)(db0@0.3.4(@electric-sql/pglite@0.6.4)(mysql2@3.24.4(@types/node@26.6.12)))(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.2)(lightningcss@1.33.0)(mlly@1.8.2)(mysql2@3.24.4(@types/node@26.6.12))(rolldown@1.6.0)(rollup-plugin-visualizer@7.3.0(rolldown@1.6.0)(rollup@4.71.1))(rollup@4.71.1)(srvx@1.0.11)(supports-color@10.2.2)(terser@5.51.4)(tsx@4.23.16)(typescript@5.9.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16))(vue-tsc@3.4.5(typescript@5.9.3))
@@ -293,16 +284,14 @@ importers:
         specifier: 'catalog:'
         version: 3.4.5(typescript@5.9.3)
 
-  packages/backend-proxy: {}
-
-  packages/backend-web:
+  apps/web:
     dependencies:
       '@bipo/shared':
         specifier: workspace:*
-        version: link:../shared
-      '@bipo/shared-frontend':
+        version: link:../../packages/shared
+      '@bipo/ui':
         specifier: workspace:*
-        version: link:../shared-frontend
+        version: link:../../packages/ui
       '@jsquash/webp':
         specifier: 1.5.0
         version: 1.5.0
@@ -335,20 +324,7 @@ importers:
         specifier: 'catalog:'
         version: 3.4.5(typescript@5.9.3)
 
-  packages/shared:
-    dependencies:
-      zod:
-        specifier: 'catalog:'
-        version: 4.6.7
-    devDependencies:
-      typescript:
-        specifier: 'catalog:'
-        version: 5.9.3
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16))
-
-  packages/shared-db:
+  packages/db:
     dependencies:
       '@bipo/shared':
         specifier: workspace:*
@@ -394,11 +370,24 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16))
 
-  packages/shared-frontend:
+  packages/shared:
     dependencies:
-      '@bipo/backend-api':
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16))
+
+  packages/ui:
+    dependencies:
+      '@bipo/api':
         specifier: workspace:*
-        version: link:../backend-api
+        version: link:../../apps/api
       '@bipo/shared':
         specifier: workspace:*
         version: link:../shared

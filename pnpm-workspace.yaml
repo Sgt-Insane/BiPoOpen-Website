@@ -1,10 +1,10 @@
 # Die alten Pakete packages/frontend und packages/backend fehlen hier absichtlich:
 # Sie laufen bis zur Umstellung weiter mit npm und werden danach entfernt (docs/umstieg-nuxt-docker.md).
 packages:
+  - apps/*
   - packages/shared
-  - packages/shared-db
-  - packages/shared-frontend
-  - packages/backend-*
+  - packages/db
+  - packages/ui
 
 catalog:
   '@types/node': ^26.6.12

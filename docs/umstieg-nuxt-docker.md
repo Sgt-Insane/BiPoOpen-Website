@@ -23,15 +23,15 @@ Browser ──HTTPS──> proxy (nginx)
 | Paket | Inhalt |
 | --- | --- |
 | `packages/shared` | Zod-Schemas, daraus abgeleitete Typen, Util-Funktionen, Knecht-Engine, Statistik, Elo |
-| `packages/shared-db` | Prisma-Schema, Migrationen, Seed, Import aus MongoDB |
-| `packages/shared-frontend` | gemeinsame UI als Nuxt-Layer: Theme, Avatar, MatchElement, Spiel eintragen, Bilder zuschneiden, API-Client |
-| `packages/backend-api` | Elysia-API |
-| `packages/backend-web` | öffentliche Webseite |
-| `packages/backend-knecht` | BiPo Knecht, Lobby (`/Mitspielen`), Spiel filmen (`/Aufnahme`) |
-| `packages/backend-admin` | alles, was heute unter `/Manage` liegt |
-| `packages/backend-proxy` | nginx-Konfiguration und Image |
-| `packages/backend-infrastructure` | `docker-compose-local.yml`, `-staging.yml` und `-deploy.yml`, dazu je eine `.env.local`, `.env.staging` und `.env.deploy`, alles direkt im Ordner. Dazu die Build-Skripte. Die Dateien für staging und deploy enthalten Passwörter und sind nicht in Git, Vorlage: `.env.example` |
-| `infrastructure/` (Root) | **nur Build-Ergebnis**, nicht in Git: alles liegt direkt in diesem Ordner, ohne Unterordner je Umgebung. Enthält `docker-compose-local.yml`, `.env.local`, Konfiguration und lokal die gebauten Pakete |
+| `packages/db` | Prisma-Schema, Migrationen, Seed, Import aus MongoDB |
+| `packages/ui` | gemeinsame UI als Nuxt-Layer: Theme, Avatar, MatchElement, Spiel eintragen, Bilder zuschneiden, API-Client |
+| `apps/api` | Elysia-API |
+| `apps/web` | öffentliche Webseite |
+| `apps/knecht` | BiPo Knecht, Lobby (`/Mitspielen`), Spiel filmen (`/Aufnahme`) |
+| `apps/admin` | alles, was heute unter `/Manage` liegt |
+| `infra/proxy` | nginx-Konfiguration und Image |
+| `infra` | `docker-compose-local.yml`, `-staging.yml` und `-deploy.yml`, dazu je eine `.env.local`, `.env.staging` und `.env.deploy`, alles direkt im Ordner. Dazu die Build-Skripte. Die Dateien für staging und deploy enthalten Passwörter und sind nicht in Git, Vorlage: `.env.example` |
+| `dist/` (Root) | **nur Build-Ergebnis**, nicht in Git: alles liegt direkt in diesem Ordner, ohne Unterordner je Umgebung. Enthält `docker-compose-local.yml`, `.env.local`, Konfiguration und lokal die gebauten Pakete |
 
 Die Knecht-Engine kommt nach `shared`, weil rund 40 Dateien außerhalb des Knechts sie nutzen (Profil, Live-Seite, Spielverlauf, Wrapped).
 
@@ -52,14 +52,14 @@ Sollte der Adapter später Probleme machen, ist ein Wechsel auf Bun klein: Adapt
 
 | Befehl | Wirkung |
 | --- | --- |
-| `pnpm build:local` | baut alle Pakete direkt nach `infrastructure/`, ohne eigene Images. Standard-Images binden die Dateien direkt ein |
+| `pnpm build:local` | baut alle Pakete direkt nach `dist/`, ohne eigene Images. Standard-Images binden die Dateien direkt ein |
 | `pnpm build:watch:frontend`, `:admin`, `:knecht` | startet die App mit Vite. nginx leitet deren Adresse auf den Dev-Server um, der Rest kommt aus dem Stack |
 | `pnpm build:watch:api` | baut die API bei jeder Änderung in den Stack und startet nur den API-Container neu |
 | `pnpm db:pull-live` | holt einen aktuellen Abzug der Live-Daten |
 | `pnpm stack:up` | startet alles. Andere Compose-Befehle: `pnpm stack logs api`, `pnpm stack restart` … |
 | `pnpm stack:reset` | stoppt den Stack und löscht die lokale Datenbank, der nächste Start füllt sie neu |
 
-**CI (GitHub Actions):** Tests und Typprüfung → Images bauen und in die GitHub-Registry legen → Ordner `infrastructure/` für staging oder deploy erzeugen → auf den Server kopieren → `docker compose up -d`. `dev` geht auf staging, `main` auf live.
+**CI (GitHub Actions):** Tests und Typprüfung → Images bauen und in die GitHub-Registry legen → Ordner `dist/` für staging oder deploy erzeugen → auf den Server kopieren → `docker compose up -d`. `dev` geht auf staging, `main` auf live.
 
 **Start des Stacks:** Datenbank → Migrationen → (nur lokal) Seed, falls die DB leer ist → API → Apps → Proxy.
 
@@ -81,7 +81,7 @@ Sollte der Adapter später Probleme machen, ist ein Wechsel auf Bun klein: Adapt
 
 ### Überblick
 
-Maßgeblich ist `packages/shared-db/prisma/schema.prisma`. Turnier, Liga und Pokal sind je eine Zeile in `competitions`:
+Maßgeblich ist `packages/db/prisma/schema.prisma`. Turnier, Liga und Pokal sind je eine Zeile in `competitions`:
 
 ```
 competitions                 „Weck BiPo Open 2026“
@@ -133,7 +133,7 @@ Der Admin-Login ist kein Sonderfall, sondern das erste Stück des späteren Kont
 - Die Anmeldung läuft über ein sicheres Cookie und gilt damit für Web, Knecht und Admin zugleich.
 
 ### Übertragung der alten Daten
-Umgesetzt in `packages/shared-db/src/import`. Der Import liest die öffentliche API der alten Seite, braucht also keinen Zugang zu MongoDB.
+Umgesetzt in `packages/db/src/import`. Der Import liest die öffentliche API der alten Seite, braucht also keinen Zugang zu MongoDB.
 - Namen, die sich nur in Groß-/Kleinschreibung oder Leerzeichen unterscheiden, werden zusammengelegt. Ähnliche Namen nicht, außer sie stehen in der Korrekturliste in `names.ts` (bisher Luisa Wieneke, Nina Bienek, Rene Manke, Frederick Reckhaus, Fabio Riedl, Maja Langer und Jenni Lemke). Martin und Marvin Brandt sind zwei verschiedene Personen.
 - Der **Prüfbericht** läuft nach jedem Import mit: Anzahl Spiele, Würfe und Shots, Spiele, Siege und Treffer je Spieler, Turniersieger. Stand 27.12.2026: 1.577 Spiele, 290 Spieler, keine Abweichung.
 - Turnier 2021 ist schon heute unvollständig: 8 Spiele mit Ergebnis, K.o.-Runde ohne Teams.
@@ -166,16 +166,16 @@ Die alte Seite läuft auf Vercel weiter, bis Schritt 9 abgeschlossen ist.
 
 1. **Grundgerüst:** mise, pnpm, Pakete, Compose local, Proxy, leere Apps. *Fertig, wenn `build:local` und `docker compose up` alle Adressen ausliefern.*
 2. **`shared`:** Zod-Schemas, Engine und Statistik mit bestehenden Tests umziehen.
-3. **`shared-db`:** Schema, Migrationen, Import, Prüfbericht, Seed. *Fertig, wenn alt und neu übereinstimmen.*
-4. **`backend-api`:** Endpunkte, Bilder, Push, WebSocket, Anmeldung für den Admin.
+3. **`db`:** Schema, Migrationen, Import, Prüfbericht, Seed. *Fertig, wenn alt und neu übereinstimmen.*
+4. **`apps/api`:** Endpunkte, Bilder, Push, WebSocket, Anmeldung für den Admin.
    - Fertig: `/api/auth`, `/api/players`, `/api/competitions` (lesen), `/api/games` (lesen, eintragen, bearbeiten, ausblenden, wiederherstellen), `/api/shots`, `/api/media`, `/api/ranking`, Profile unter `/api/players/:slug` (dazu `/achievements` und `/duel/:other`), Tabellen unter `/api/competitions/:slug/standings`.
    - Verwalten unter `/api/manage`: Wettbewerbe anlegen, ändern und löschen, Teams, Auslosung, Pokalrunden, Spieler umbenennen und zusammenführen.
    - K.o.-Runde und Final Four füllen sich nach jedem Ergebnis von selbst. Eine Änderung, die eine schon gespielte Paarung verschieben würde, lehnt die API ab.
    - Offen: Push, Lobby und Live-Spiel über WebSocket. Wer durch ein eingetragenes Spiel ein Abzeichen oder einen Rekord bekommt, erfährt das noch nicht.
-5. **`backend-admin`:** kleinste App, testet das Zusammenspiel.
+5. **`apps/admin`:** kleinste App, testet das Zusammenspiel.
    - Fertig: Spiele suchen, eintragen, bearbeiten, übertragen, löschen und wiederherstellen, Wettbewerbe mit Teams, Logos, Auslosung und Pokalrunden, Spieler umbenennen, zusammenführen und Bilder.
    - Noch nicht dabei: Ort eines Spiels ändern (er bleibt beim Bearbeiten erhalten).
-6. **`backend-web`:** Seiten umziehen, Server-Rendering, Link-Vorschauen. Damit ist auch #91 erledigt.
+6. **`apps/web`:** Seiten umziehen, Server-Rendering, Link-Vorschauen. Damit ist auch #91 erledigt.
    - Steht: Startseite (Kacheln mit Countdown, Liga, Cup, Monat und Turniersieger, letzte Spiele, Fotos; die Zahlen kommen fertig aus `/api/highlights`), Kopf, Navigation und Fuß, Spielersuche, Turnierauswahl, Eintragen (offen, Liga, Cup), Weltrangliste, Ergebnisse, Regeln, Impressum, Liga (Tabelle, Spieltage, Final 4, Auslosung), League Cup und Turniere (Gruppen, K.o.-Phase, MVP, Fotos) und Spielerprofil (Elo, Liga, Aktivität, Statistik, Partner und Gegner, Spiele, Erfolge mit Rekorden, Abzeichen und Stellungen, Werte aus dem Knecht) und Vergleich zweier Spieler, Karte aller Spielorte (`/Karte`, dazu Kachel auf der Startseite und Lieblingsorte im Profil) und Ort beim Eintragen. Orte sind Zeilen der Tabelle `locations`; bekannte Orte (`is_fixed`) pflegt der Admin unter „Orte“. Ein Turnier hat einen eigenen Ort (`competitions.location_id`), seine Spiele speichern nur einen abweichenden. Dazu die Seiten `/Nackte-Meilen` und `/Offene-Shots` mit Hinweis im Profil. Offene Meilen ergeben sich aus den Spielen ohne Treffer, nur gelaufene stehen in der Tabelle `mile_runs`; eingetragen werden sie im Admin unter „Meilen“ (Recht `mile.write`). Im Profil fehlt noch Folgen (mit Push). Offene Anmeldungen stehen auf der Startseite direkt unter den Kacheln, Live-Spiele kommen an dieselbe Stelle, nie darüber. Dazu `/Neuigkeiten` (liest dieselbe `releases.json` wie die alte Seite, GitHub Releases kommen später mit #110) und `/Wrapped`: Die API rechnet alle Zahlen (`/api/wrapped/:year` und `/:slug`), jedes Jahr erscheint es von selbst am 4. Dezember um 18 Uhr und steht bis Ende Januar auf der Startseite. Beim Eintragen zeigt eine Vorschau den Elo-Wechsel. Mit dem Knecht gezählte Spiele klappen einen Spielverlauf auf (Diagramm, Trefferquote, Spieler mit Titeln, alle Würfe); er lädt die Würfe erst dann über `/api/games/:id`, gerechnet wird mit `packages/shared/src/stats`. Auf der Startseite kommen Live-Spiele und der Hinweis auf Push mit ihren Seiten dazu. Titel und Vorschautext kommen je Seite vom Server (`usePageMeta`).
    - Vorschaubilder für geteilte Links (#91): Jede Seite hat ein eigenes Bild (`usePageMeta(titel, text, vorschau)`), gezeichnet im Server unter `/vorschau/…png` ohne fremden Dienst. Die Adresse hängt am Inhalt, ein neuer Stand ergibt also ein neues Bild. Nach einem Neustart des Servers zeigen alte Adressen das allgemeine Bild, bis die Seite wieder aufgerufen wird.
    - Winter-Design (Lichterkette, Schnee, Mützen, Schneedecke) vom 15.11. bis 6.1. von selbst, zum Testen `?winter=1` oder `?winter=0`. Ein Team kann ein Winterlogo haben (`teams.winter_logo_id`), das die API in dieser Zeit ausliefert. Im Admin gibt es dafür noch kein Feld.
@@ -183,7 +183,7 @@ Die alte Seite läuft auf Vercel weiter, bis Schritt 9 abgeschlossen ist.
    - Offen: Push (auch im Service Worker, muss vor der Umstellung drin sein, sonst kommen bei installierten Apps keine Pushes an), Push zum Wrapped.
    - Aufbau von `pages`: Unterseiten mit eigenem Inhalt sind eigene Dateien (`[tournament]/MVP.vue`, `[season]/Pokal.vue`), der Rahmen liegt als gleichnamige Datei daneben (`[tournament].vue`) und lädt die Daten einmal. Gleiche Seite mit anderen Daten ist ein Parameter (Saison, Liga, `?gruppe=B`).
    - Die Hall of Fame ist komplett entfernt und kommt mit #89 neu.
-7. **`backend-knecht`:** Knecht, Lobby, Aufnahme.
+7. **`apps/knecht`:** Knecht, Lobby, Aufnahme.
 8. **Staging:** Server, CI, HTTPS, Backup samt Wiederherstellung testen, ein paar Tage mit echten Handys spielen.
    - Datenschutzerklärung (`Datenschutz.vue`) fertig ausfüllen: Hoster und Löschfrist der Protokolle. nginx muss die Protokolle dann auch wirklich nach dieser Frist löschen, mit dem Hoster braucht es einen Vertrag zur Auftragsverarbeitung.
    - Vorher prüfen, ob die Erklärung noch zu den umgezogenen Funktionen passt (Karte, Standort, Push, Video, Turnierfotos).
