@@ -49,12 +49,14 @@
                     <LeagueWheel
                         ref="wheel"
                         :entries="wheelEntries"
+                        :weights="wheelWeights"
                         :disabled="isRevealing || phase === 'result'"
                         @spin-start="isSpinning = true"
                         @spun="onSpun"
                     />
                 </div>
 
+                <div v-if="wheelWeights.some(weight => weight > 1)" class="ld-hint">Je weniger Spiele ein Team hat, desto größer ist sein Feld.</div>
                 <div v-if="hiddenTeamCount" class="ld-hint">
                     {{ hiddenTeamCount }} {{ hiddenTeamCount === 1 ? 'Team hat' : 'Teams haben' }} in der {{ roundLabel }} keinen möglichen Gegner mehr und {{ hiddenTeamCount === 1 ? 'ist' : 'sind' }} ausgeblendet.
                 </div>
@@ -157,6 +159,7 @@ import BottomSheet from '@/components/shared/BottomSheet.vue';
 import Select from 'primevue/select';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import LeagueWheel from './LeagueWheel.vue';
+import { getWheelWeights } from './wheelWeights';
 import { getPlayedOpponents, splitLeagueGamesByRound } from './LeagueUtilFunctions';
 
 type Round = 'hinrunde' | 'rueckrunde';
@@ -222,6 +225,13 @@ const availableTeams = computed(() => props.leaguePlayers.filter(isAvailable));
 const teamEntries = computed(() => availableTeams.value.filter(team => getAvailableOpponents(team).length > 0));
 const opponentEntries = computed(() => teamA.value ? getAvailableOpponents(teamA.value) : []);
 const wheelEntries = computed(() => phase.value === 'team' ? teamEntries.value : opponentEntries.value);
+
+// Bisherige Spiele der Hauptrunde
+const getGameCount = (team: LeaguePlayer) => {
+    const name = team.name.toLocaleLowerCase();
+    return regularSeasonGames.value.filter(({ team1, team2 }) => [...team1.players, ...team2.players].some(player => player.name.toLocaleLowerCase() === name)).length;
+};
+const wheelWeights = computed(() => getWheelWeights(wheelEntries.value.map(getGameCount)));
 
 const hiddenTeamCount = computed(() =>
     phase.value === 'team' && teamEntries.value.length ? availableTeams.value.length - teamEntries.value.length : 0

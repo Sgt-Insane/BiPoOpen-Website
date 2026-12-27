@@ -8,10 +8,10 @@
                 <!-- Logo mittig im Segment, am Zeiger steht es dadurch aufrecht -->
                 <image
                     :href="segment.entry.logo"
-                    :x="CENTER + LOGO_DISTANCE - logoSize / 2"
-                    :y="CENTER - logoSize / 2"
-                    :width="logoSize"
-                    :height="logoSize"
+                    :x="CENTER + LOGO_DISTANCE - segment.logoSize / 2"
+                    :y="CENTER - segment.logoSize / 2"
+                    :width="segment.logoSize"
+                    :height="segment.logoSize"
                     :transform="`rotate(${segment.midAngle} ${CENTER} ${CENTER})`"
                     preserveAspectRatio="xMidYMid meet"
                 />
@@ -31,10 +31,13 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, PropType, ref, watch } from 'vue';
+import { drawWeighted, getSpinRotation, getWheelAngles } from './wheelWeights';
 const BipoLeagueLogo = new URL(`/src/assets/league/BiPo-League-Logo.webp`, import.meta.url).href;
 
 const props = defineProps({
     entries: { type: Array as PropType<LeaguePlayer[]>, required: true },
+    // Groesse der Felder, gleiche Reihenfolge wie entries
+    weights: { type: Array as PropType<number[]>, required: true },
     disabled: { type: Boolean, default: false }
 });
 
@@ -69,13 +72,13 @@ const rotorStyle = computed(() => ({
     transition: `transform ${SPIN_DURATION}ms cubic-bezier(0.17, 0.67, 0.12, 0.99)`
 }));
 
-const segmentAngle = computed(() => 360 / Math.max(props.entries.length, 1));
+const angles = computed(() => getWheelAngles(props.weights));
 
 // Logo so gross, dass es noch in die Sehne des Segments passt
-const logoSize = computed(() => {
-    const halfAngleSin = props.entries.length > 1 ? Math.sin((segmentAngle.value / 2) * Math.PI / 180) : 1;
+const getLogoSize = (angle: number) => {
+    const halfAngleSin = angle < 180 ? Math.sin((angle / 2) * Math.PI / 180) : 1;
     return Math.min(MAX_LOGO_SIZE, 2 * LOGO_DISTANCE * halfAngleSin * 0.8);
-});
+};
 
 const pointOnCircle = (angle: number) => {
     const radians = angle * Math.PI / 180;
@@ -89,11 +92,10 @@ const getFill = (index: number, count: number) => {
 }
 
 const segments = computed(() => {
-    const angle = segmentAngle.value;
     const count = props.entries.length;
 
     return props.entries.map((entry, index) => {
-        const startAngle = index * angle;
+        const { start: startAngle, size: angle } = angles.value[index];
         const endAngle = startAngle + angle;
         const largeArc = angle > 180 ? 1 : 0;
 
@@ -101,6 +103,7 @@ const segments = computed(() => {
             entry,
             fill: getFill(index, count),
             midAngle: startAngle + angle / 2,
+            logoSize: getLogoSize(angle),
             path: `M ${CENTER} ${CENTER} L ${pointOnCircle(startAngle)} A ${RADIUS} ${RADIUS} 0 ${largeArc} 1 ${pointOnCircle(endAngle)} Z`
         };
     });
@@ -117,19 +120,15 @@ const spin = () => {
     if (!canSpin.value) return;
 
     const entries = props.entries;
-    const winnerIndex = Math.floor(Math.random() * entries.length);
+    const winnerIndex = drawWeighted(props.weights);
     const winner = entries[winnerIndex];
 
-    // Zufaelliger Punkt im Gewinnersegment soll am Ende unter dem Zeiger (rechts, 0 Grad) stehen
-    const targetAngle = (winnerIndex + 0.1 + Math.random() * 0.8) * segmentAngle.value;
-    const currentAngle = ((rotation.value % 360) + 360) % 360;
-    const offset = (((360 - targetAngle - currentAngle) % 360) + 360) % 360;
     const fullTurns = 5 + Math.floor(Math.random() * 3);
 
     winnerName.value = null;
     isSpinning.value = true;
     emit('spin-start');
-    rotation.value += fullTurns * 360 + offset;
+    rotation.value = getSpinRotation(rotation.value, angles.value[winnerIndex], fullTurns);
 
     spinTimeout = setTimeout(() => {
         isSpinning.value = false;
