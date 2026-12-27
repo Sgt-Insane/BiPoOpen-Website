@@ -1,6 +1,6 @@
 import { computed, getCurrentScope, onScopeDispose, ref, shallowRef, toRaw, watch } from 'vue';
 import {
-    applyAction, canHoldBall, canReRack, continueReplay, createInitialState, getAimedCups, getAllowedThrowers, getHittableCups, getKnechtConfig, getPlayersDone, getStandingCups, getTeamPoints, isTrickshotOpen, previewHit, replay,
+    applyAction, canHoldBall, canReRack, continueReplay, createInitialState, getAllowedThrowers, getHittableCups, getKnechtConfig, getPlayersDone, getStandingCups, getTeamPoints, isTrickshotOpen, previewHit, replay,
     type BannerEvent, type KnechtAction, type KnechtConfig, type KnechtState, type ReplayResult,
 } from './knechtEngine';
 import { useBiPoSound } from './biPoSound';
@@ -8,7 +8,6 @@ import { cupNumber, findFormation, findMatchFormation, type KnechtFormation } fr
 import { animationLevel, type AnimationLevel } from './knechtAnimations';
 import { nextActionTime, resetActionTimes } from './serverClock';
 import { AFTER_HOLD_GRACE_MS, AFTER_HOLD_MS, addContact, getPathEdge, getPathSpot, getPathTouches, type BallContact } from './knechtBallPath';
-import { getMissQuadrant, type MissQuadrant } from './knechtQuadrants';
 import {
     createTurnClock, getActiveMs, getHeldBalls, getThrowTiming, isThrowAction, markCorrected, recordRemoteThrow, recordThrow, setClockPaused, takeBall as takeBallOnClock,
     type HeldBall, type TurnClock,
@@ -39,7 +38,7 @@ export type PendingBall = { player: number; team: number; time: number; path: Ba
 export type PendingHold = 'finger' | 'overlay' | 'hidden';
 
 // Letzter hier eingetragener Nullwurf: das Feld leuchtet kurz auf
-export type MissFlash = { id: number; rackTeam: number; quadrant: MissQuadrant; standing: number[] };
+export type MissFlash = { id: number; rackTeam: number; spot: { x: number; y: number } };
 
 const BANNER_DURATION = 1800;
 const CELEBRATION_DURATION = 2200;
@@ -511,10 +510,9 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
 
     const missFlash = shallowRef<MissFlash | null>(null);
     const flashMiss = (before: KnechtState, action: Extract<KnechtAction, { type: 'throw' }>) => {
-        const rackTeam = 1 - before.activeTeamIndex;
-        const standing = getAimedCups(before);
-        const quadrant = getMissQuadrant(action, standing);
-        if (quadrant) missFlash.value = { id: now() * 100 + (++celebrationId % 100), rackTeam, quadrant, standing };
+        // Gehaltene Kanten und Folgen lagen schon sichtbar auf dem Feld
+        if (!action.spot || action.touches || action.edge?.contacts) return;
+        missFlash.value = { id: now() * 100 + (++celebrationId % 100), rackTeam: 1 - before.activeTeamIndex, spot: action.spot };
     };
 
     // Bouncer-Knopf: der naechste Treffer ist ein Bouncer (ohne Aufprallstelle; mit Stelle: Tisch halten)

@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { RackGeometry } from './knechtEdges';
-import { CUP_SPOTS, getAirballSide, getMissQuadrants, getMissSpot, getQuadrant, getQuadrantRect } from './knechtQuadrants';
+import { CUP_SPOTS, getAirballSide, getMissQuadrants, getMissSpot, getQuadrant } from './knechtQuadrants';
 import { replay, type KnechtAction } from './knechtEngine';
 import { getPlayerCupHeatmap } from '@/components/frontend/playerProfile/playerHeatmap';
 
@@ -71,22 +70,6 @@ describe('Quadranten', () => {
         const { state, error } = replay({ playerCounts: [2, 2], startTeamIndex: 0 }, actions);
         expect(error).toBeNull();
         expect([...getMissQuadrants({ turns: state.turns })]).toEqual([[2, 'kurz-links']]);
-    });
-
-    it('legt das Feld auch gedreht und quer an die richtige Stelle', () => {
-        const centers = CUP_SPOTS.map(({ x, y }) => ({ x: 100 + x * 20, y: 150 - y * 20 }));
-        const bounds = { left: 0, top: 0, right: 200, bottom: 200 };
-        const upright: RackGeometry = { centers, radius: 10, standing: all };
-        const middle = 150 - 2 * 1.14 * 20;
-        const rect = getQuadrantRect('kurz-links', all, upright, bounds)!;
-        expect(rect).toMatchObject({ left: 0, bottom: 200 });
-        expect(rect.right).toBeCloseTo(100);
-        expect(rect.top).toBeCloseTo(middle);
-        const rotated = getQuadrantRect('kurz-links', all, { ...upright, centers: centers.map(c => ({ x: 200 - c.x, y: 200 - c.y })) }, bounds)!;
-        expect(rotated).toMatchObject({ top: 0, right: 200 });
-        // Schiri, linker Tisch: der Werfer steht rechts, links von ihm ist unten
-        const sideways = getQuadrantRect('kurz-links', all, { ...upright, centers: centers.map(c => ({ x: c.y, y: 200 - c.x })) }, bounds)!;
-        expect(sideways).toMatchObject({ right: 200, bottom: 200 });
     });
 
     it('merkt sich beim Airball links oder rechts', () => {

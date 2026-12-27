@@ -263,9 +263,13 @@ describe('Wohin danach?', () => {
         expect(game.actions.value).toMatchObject([{ player: 1, outcome: 'miss' }, { player: 0, outcome: 'hit', cup: 4, extraCups: [9] }]);
     });
 
-    it('meldet das Feld des Nullwurfs mit den Bechern, die gerade standen', () => {
+    it('meldet die Landestelle des Nullwurfs, aber keine gehaltene Kante', () => {
         const game = createGame();
         game.throwMiss('miss', { spot: { x: 1, y: 0 } });
-        expect(game.missFlash.value).toMatchObject({ rackTeam: 1, quadrant: 'kurz-rechts' });
+        expect(game.missFlash.value).toMatchObject({ rackTeam: 1, spot: { x: 1, y: 0 } });
+
+        const held = createGame();
+        held.throwMiss('miss', { spot: { x: 1, y: 0 }, edge: { cup: 2, side: 'rechts', angle: 90, contacts: [{ cup: 2, angle: 90 }], count: 1 } });
+        expect(held.missFlash.value).toBeNull();
     });
 });

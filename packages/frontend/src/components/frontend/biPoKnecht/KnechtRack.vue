@@ -62,11 +62,9 @@
         <!-- Ball an der Kante oder auf dem Tisch (Halten), danach "Wohin danach?" -->
         <KnechtBallPath v-if="showPath" :path="path" :holding="!!holdContact" :countdown="game.pendingCountdown.value" :geometry="geometry!" :ballSize="geometry!.radius * 2 * BALL_TO_CUP" :flipped="rotated" />
 
-        <!-- Nullwurf: das Feld (kurz/lang, links/rechts) leuchtet kurz auf -->
+        <!-- Nullwurf: der Ball bleibt kurz genau an der getippten Stelle liegen -->
         <Teleport v-if="flash" to="body">
-            <div :key="flash.id" class="kn-quadrant" :style="flash.style" aria-hidden="true">
-                <span :style="{ transform: flash.turned ? 'rotate(180deg)' : undefined }">{{ flash.label }}</span>
-            </div>
+            <span :key="flash.id" class="kn-landed" :style="flash.style" aria-hidden="true"></span>
         </Teleport>
 
         <!-- Zusatzbecher waehlen (Bouncer, Bombe) -->
@@ -83,13 +81,13 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vu
 import KnechtIcon from './KnechtIcon.vue';
 import KnechtBallPath from './KnechtBallPath.vue';
 import Avatar from '@/components/shared/Avatar.vue';
-import { HOLD_MS, addContact, cupAt, rimContact, tableContact, type BallContact } from './knechtBallPath';
+import { HOLD_MS, addContact, contactPoint, cupAt, rimContact, tableContact, type BallContact } from './knechtBallPath';
 import type { CupRemoval } from './knechtCupOwners';
 import { classifyMiss, getSpot, type RackGeometry } from './knechtEdges';
 import { vibrate } from './knechtHaptics';
 import { CUP_ROWS, getAimedCups, getStandingCups } from './knechtEngine';
 import type { KnechtIconName } from './knechtIcons';
-import { QUADRANT_LABELS, getAirballSide, getQuadrantRect } from './knechtQuadrants';
+import { getAirballSide } from './knechtQuadrants';
 import { getTeamColor } from './KnechtUtilFunctions';
 import type { BiPoKnechtGame } from './useBiPoKnecht';
 
@@ -343,31 +341,20 @@ const showPath = computed(() => props.isTarget && !props.readonly && !!path.valu
 watch(() => [props.isTarget, props.game.selectedPlayer.value, props.game.pick.value], cancelPress);
 watch(() => props.game.pendingBall.value, refreshGeometry, { flush: 'post' });
 
-// ─── Feld des Nullwurfs ───
+// ─── Landestelle des Nullwurfs ───
 // Synchron: der Tisch liegt dann noch so da wie beim Wurf (danach ist oft das andere Team dran)
-const FLASH_MS = 700;      // so lang wie die Animation kn-quadrant-flash
+const FLASH_MS = 900;      // so lang wie die Animation kn-landed
 let flashTimer: ReturnType<typeof setTimeout> | null = null;
-const flash = shallowRef<{ id: number; label: string; turned: boolean; style: Record<string, string> } | null>(null);
+const flash = shallowRef<{ id: number; style: Record<string, string> } | null>(null);
 watch(() => props.game.missFlash.value, miss => {
-    if (!miss || props.readonly || miss.rackTeam !== props.teamIndex || !root.value) return;
-    const field = getGeometry();
-    const { left, top, right, bottom } = root.value.getBoundingClientRect();
-    const bounds = { left, top, right, bottom };
-    // Die Airball-Zone liegt hinter dem Tisch und gehoert nicht zum Feld
-    const airball = getAirballRect();
-    if (airball && airball.width > airball.height) {
-        if (airball.top + airball.bottom < top + bottom) bounds.top = airball.bottom; else bounds.bottom = airball.top;
-    } else if (airball) {
-        if (airball.left + airball.right < left + right) bounds.left = airball.right; else bounds.right = airball.left;
-    }
+    if (!miss || props.readonly || miss.rackTeam !== props.teamIndex) return;
     if (flashTimer) clearTimeout(flashTimer);
     flash.value = null;
-    const rect = field && getQuadrantRect(miss.quadrant, miss.standing, field, bounds);
-    if (!rect) return;
-    flash.value = {
-        id: miss.id, label: QUADRANT_LABELS[miss.quadrant], turned: !!props.rotated,
-        style: { left: `${rect.left}px`, top: `${rect.top}px`, width: `${Math.max(0, rect.right - rect.left)}px`, height: `${Math.max(0, rect.bottom - rect.top)}px` },
-    };
+    const field = getGeometry();
+    if (!field) return;
+    const { x, y } = contactPoint({ kind: 'table', spot: miss.spot }, field);
+    const size = `${field.radius * 2 * BALL_TO_CUP}px`;
+    flash.value = { id: miss.id, style: { left: `${x}px`, top: `${y}px`, width: size, height: size } };
     // Eigener Timer: das Ende der Animation meldet der Browser nicht immer (Seite im Hintergrund)
     flashTimer = setTimeout(() => { flash.value = null; }, FLASH_MS);
 }, { flush: 'sync' });
@@ -686,30 +673,20 @@ onBeforeUnmount(() => {
     hyphens: auto;
 }
 
-/* ─── Feld des Nullwurfs (Bildschirmkoordinaten, ueber dem Knecht) ─── */
-.kn-quadrant{
+/* ─── Landestelle des Nullwurfs (Bildschirmkoordinaten, ueber dem Knecht) ─── */
+.kn-landed{
     position: fixed;
     z-index: 1040;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 2px solid rgba(245, 165, 36, .8);
-    border-radius: 14px;
-    background: rgba(245, 165, 36, .22);
+    transform: translate(-50%, -50%);
+    border: 2px solid #1F2328;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #FFFFFF 0%, #FFF7E6 55%, #E4D9C0 100%);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .3);
     pointer-events: none;
-    animation: kn-quadrant-flash .7s ease-out forwards !important;
+    animation: kn-landed .9s ease-out forwards !important;
 }
-.kn-quadrant span{
-    padding: 2px 9px;
-    border-radius: 999px;
-    background: #1F2328;
-    color: white;
-    font-size: 12px;
-    font-weight: 700;
-}
-@keyframes kn-quadrant-flash{
-    0%{ opacity: 0; }
-    15%, 55%{ opacity: 1; }
+@keyframes kn-landed{
+    0%, 65%{ opacity: 1; }
     100%{ opacity: 0; }
 }
 

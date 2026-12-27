@@ -52,9 +52,9 @@ const props = defineProps<{
     flipped?: boolean;              // Werfer sitzt am oberen Rand des Bildschirms
 }>();
 
-const LOUPE_SIZE = 132;
+const LOUPE_SIZE = 180;
 const LOUPE_GAP = 40;
-const ZOOM = 2;
+const ZOOM = 2.4;
 
 const balls = computed(() => props.path.map(contact => contactPoint(contact, props.geometry)));
 const last = computed(() => balls.value[balls.value.length - 1]);
@@ -190,7 +190,7 @@ const loupeStyle = computed(() => {
     border-radius: 10px;
     background: rgba(31, 35, 40, .85);
     color: white;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 700;
     white-space: nowrap;
 }

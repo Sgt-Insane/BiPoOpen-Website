@@ -105,13 +105,15 @@ describe('KnechtRack: Tippen und Halten', () => {
         expect(game.actions.value).toMatchObject([{ outcome: 'hit', cup: 8, edge: { cup: 4, angle: 90 } }]);
     });
 
-    it('Feld des Nullwurfs leuchtet kurz und geht auch ohne Animationsende wieder weg', async () => {
+    it('Ball bleibt kurz an der getippten Stelle liegen und geht auch ohne Animationsende wieder weg', async () => {
         tap(40, 380);
         await nextTick();
-        expect(document.querySelector('.kn-quadrant')?.textContent).toBe('kurz links');
-        vi.advanceTimersByTime(700);
+        const ball = document.querySelector<HTMLElement>('.kn-landed')!;
+        expect(Math.abs(parseFloat(ball.style.left) - 40)).toBeLessThan(1);
+        expect(Math.abs(parseFloat(ball.style.top) - 380)).toBeLessThan(1);
+        vi.advanceTimersByTime(900);
         await nextTick();
-        expect(document.querySelector('.kn-quadrant')).toBeNull();
+        expect(document.querySelector('.kn-landed')).toBeNull();
     });
 
     it('Halten auf dem Tisch, dann nichts = ein Nullwurf mit Aufprallstelle', () => {

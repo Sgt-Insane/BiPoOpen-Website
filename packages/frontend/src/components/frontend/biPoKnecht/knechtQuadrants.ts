@@ -1,6 +1,5 @@
 import { getTurnCupPositions } from '@/components/shared/MatchElement/cupHistory';
 import { CUP_COUNT, CUP_ROWS, OVERTIME_FORMATION, RE_RACK_FORMATIONS } from './knechtEngine';
-import { getAxes, type RackGeometry } from './knechtEdges';
 import { getScoringTeam } from './knechtStats';
 
 // Wohin gehen die Fehlwuerfe? Vier Felder um den Schwerpunkt der Becher, die gerade stehen, aus Sicht des Werfers.
@@ -110,23 +109,3 @@ export const getMissQuadrants = (match: Pick<Match, 'turns' | 'events'>): Map<nu
 // Airball: links oder rechts der Mitte der stehenden Becher
 export const getAirballSide = (spot: Point, standing: number[]): 'links' | 'rechts' =>
     spot.x < (getCentroid(standing)?.x ?? 0) ? 'links' : 'rechts';
-
-export type ScreenRect = { left: number; top: number; right: number; bottom: number };
-
-// Rechteck des Felds auf dem Bildschirm. Die Richtungen kommen aus der Lage der Becher (Feld gedreht, Schiri quer ...).
-export const getQuadrantRect = (quadrant: MissQuadrant, standing: number[], geometry: RackGeometry, bounds: ScreenRect): ScreenRect | null => {
-    if (!standing.length) return null;
-    const { right, front } = getAxes(geometry);
-    const center = {
-        x: standing.reduce((sum, cup) => sum + geometry.centers[cup].x, 0) / standing.length,
-        y: standing.reduce((sum, cup) => sum + geometry.centers[cup].y, 0) / standing.length,
-    };
-    const [depth, side] = quadrant.split('-');
-    const rect = { ...bounds };
-    [{ axis: right, sign: side === 'rechts' ? 1 : -1 }, { axis: front, sign: depth === 'kurz' ? 1 : -1 }].forEach(({ axis, sign }) => {
-        if (Math.abs(axis.x) > Math.abs(axis.y)) {
-            if (axis.x * sign > 0) rect.left = center.x; else rect.right = center.x;
-        } else if (axis.y * sign > 0) rect.top = center.y; else rect.bottom = center.y;
-    });
-    return rect;
-};
