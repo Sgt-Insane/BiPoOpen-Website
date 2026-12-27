@@ -2,7 +2,7 @@
     <div
         ref="root"
         class="KnechtRack"
-        :class="[`kn-rack--${direction}`, { 'kn-rack--target': isTarget, 'kn-rack--waiting': !isTarget, 'kn-rack--rotated': rotated, 'kn-rack--picking': !!game.pick.value, 'kn-rack--readonly': readonly }]"
+        :class="[`kn-rack--${direction}`, { 'kn-rack--target': isTarget, 'kn-rack--waiting': !isTarget, 'kn-rack--rotated': rotated, 'kn-rack--picking': !!game.pick.value, 'kn-rack--locked': isTarget && !readonly && game.needsPlayer.value, 'kn-rack--readonly': readonly }]"
         :style="{ '--kn-team-color': getTeamColor(game.match, teamIndex) }"
         @click="onClick(null)"
         @pointerdown="onPointerDown"
@@ -419,6 +419,16 @@ onBeforeUnmount(() => {
     pointer-events: none;
 }
 
+/* Pro-Modus, noch kein Werfer angetippt: Becher blass, aber in ihrer Farbe. Hier laesst sich gerade nichts eintragen */
+.kn-pyramid,
+.kn-zone{ transition: opacity .2s ease, background .15s ease; }
+.kn-rack--locked .kn-pyramid{ opacity: .32; }
+.kn-rack--locked .kn-zone{ opacity: .45; }
+.kn-rack--locked{ cursor: default; }
+.kn-rack--locked .kn-cup{ cursor: default; transform: none; }
+.kn-rack--locked .kn-zone-label-miss .pi{ color: #F5A524; font-size: 17px; }
+.kn-rack--locked .kn-zone-label-miss{ color: var(--bp-text-strong); }
+
 /* ─── Zonen ─── */
 .kn-zone{
     display: flex;
@@ -429,7 +439,6 @@ onBeforeUnmount(() => {
     border: 1.5px dashed rgba(31, 35, 40, .18);
     border-radius: 14px;
     background: rgba(97, 195, 217, .06);
-    transition: background .15s ease;
 }
 .kn-zone:active{
     background: rgba(97, 195, 217, .18);

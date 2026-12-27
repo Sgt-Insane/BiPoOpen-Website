@@ -145,6 +145,22 @@ describe('KnechtRack: Tippen und Halten', () => {
         expect(game.actions.value).toHaveLength(0);
     });
 
+    it('Pro-Modus: Feld ist blass und gesperrt, bis der Werfer angetippt ist', async () => {
+        game.setPlayerRequired(true);
+        await nextTick();
+        expect(rack.classList.contains('kn-rack--locked')).toBe(true);
+        tap(centerOf(4).x, centerOf(4).y);
+        hold(centerOf(4).x, centerOf(4).y);
+        tap(60, 30);
+        expect(game.pendingBall.value).toBeNull();
+        expect(game.actions.value).toHaveLength(0);
+        game.takeBall(0);
+        await nextTick();
+        expect(rack.classList.contains('kn-rack--locked')).toBe(false);
+        tap(centerOf(4).x, centerOf(4).y);
+        expect(game.actions.value).toMatchObject([{ outcome: 'hit', cup: 4 }]);
+    });
+
     it('Ball bleibt kurz an der getippten Stelle liegen und geht auch ohne Animationsende wieder weg', async () => {
         tap(40, 380);
         await nextTick();
