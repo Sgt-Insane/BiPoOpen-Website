@@ -122,10 +122,10 @@ const QUICK_KINDS: KnechtCelebrationKind[] = ['hit', 'airball', 'equalizer', 'mi
 export const isCelebrationShown = (kind: KnechtCelebrationKind, level: AnimationLevel) =>
     level === 'all' || (level === 'special' && !QUICK_KINDS.includes(kind));
 
-const BALL_DURATION = 1500;
+const BALL_DURATION = 900;      // so lang wie die Animation kn-ball-fade
 
 // size: Balldurchmesser in Pixeln, passend zur Bechergroesse auf dem Bildschirm
-export type BallMark = { id: number; kind: 'miss' | 'airball' | 'hit'; x: number; y: number; size: number };
+export type BallMark = { id: number; x: number; y: number; size: number };
 
 export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null = null, initialActions: KnechtAction[] = [], initialClock: TurnClock | null = null) => {
     const startTeamIndex = ref<number | null>(initialStartTeamIndex);
@@ -636,9 +636,9 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
     // Bildschirmkoordinaten: der Ball bleibt dort, wo getippt wurde, auch wenn sich das Feld danach dreht
     const ballMark = ref<BallMark | null>(null);
     let ballTimer: ReturnType<typeof setTimeout> | null = null;
-    const markBall = (kind: BallMark['kind'], x: number, y: number, size = 18) => {
+    const markBall = (x: number, y: number, size = 18) => {
         if (ballTimer) clearTimeout(ballTimer);
-        ballMark.value = { id: now(), kind, x, y, size };
+        ballMark.value = { id: now(), x, y, size };
         ballTimer = setTimeout(() => { ballMark.value = null; }, BALL_DURATION);
     };
 

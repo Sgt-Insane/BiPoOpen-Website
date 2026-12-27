@@ -281,7 +281,6 @@
             v-if="game.ballMark.value"
             :key="game.ballMark.value.id"
             class="kn-ball"
-            :class="`kn-ball--${game.ballMark.value.kind}`"
             :style="{ left: `${game.ballMark.value.x}px`, top: `${game.ballMark.value.y}px`, '--kn-ball-size': `${game.ballMark.value.size}px` }"
         ></span>
 
@@ -992,6 +991,7 @@ onUnmounted(() => {
 }
 
 /* ─── Ball ─── */
+/* Treffer und Airball: derselbe weisse Ball wie beim Nullwurf (kn-landed in KnechtRack.vue), in jedem Design weiss */
 .kn-ball{
     /* Groesse im echten Verhaeltnis zum Becher (siehe KnechtRack.vue) */
     --kn-ball-size: 18px;
@@ -999,46 +999,18 @@ onUnmounted(() => {
     z-index: 24;
     width: var(--kn-ball-size);
     height: var(--kn-ball-size);
-    margin: calc(var(--kn-ball-size) / -2) 0 0 calc(var(--kn-ball-size) / -2);
+    transform: translate(-50%, -50%);
+    border: 2px solid #1F2328;
     border-radius: 50%;
-    background: var(--bp-surface);
-    box-shadow: 0 0 0 1px rgba(31, 35, 40, .12), 0 3px 6px rgba(31, 35, 40, .25);
+    background: radial-gradient(circle at 35% 35%, #FFFFFF 0%, #FFF7E6 55%, #E4D9C0 100%);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .3);
     pointer-events: none;
-    animation: kn-ball-drop 1.5s ease-out forwards;
+    animation: kn-ball-fade .9s ease-out forwards !important;
 }
-.kn-ball--airball{
-    animation-name: kn-ball-fly;
+@keyframes kn-ball-fade{
+    0%, 65%{ opacity: 1; }
+    100%{ opacity: 0; }
 }
-.kn-ball--hit{
-    background: transparent;
-    box-shadow: 0 0 0 3px rgba(255, 255, 255, .9);
-    animation-name: kn-ball-splash;
-    animation-duration: .7s;
-}
-/* Nullwurf: Ball faellt auf den Tisch, springt nach und bleibt kurz liegen */
-@keyframes kn-ball-drop{
-    0%{ transform: scale(1.9); opacity: 0; }
-    20%{ transform: scale(1); opacity: 1; }
-    32%{ transform: scale(1.18); }
-    44%{ transform: scale(1); }
-    52%{ transform: scale(1.06); }
-    60%{ transform: scale(1); }
-    80%{ opacity: 1; }
-    100%{ transform: scale(1); opacity: 0; }
-}
-/* Airball: Ball fliegt heran, wird kleiner und verschwindet hinter dem Tisch */
-@keyframes kn-ball-fly{
-    0%{ transform: scale(2.2); opacity: 0; }
-    15%{ opacity: 1; }
-    55%{ transform: scale(.9); opacity: 1; }
-    100%{ transform: scale(.55); opacity: 0; }
-}
-/* Treffer: kurzer Spritzer im Becher */
-@keyframes kn-ball-splash{
-    0%{ transform: scale(.4); opacity: 1; }
-    100%{ transform: scale(2.6); opacity: 0; }
-}
-
 
 /* ─── Sicherheitsabfrage ─── */
 .kn-confirm{

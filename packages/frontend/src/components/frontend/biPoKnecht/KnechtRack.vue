@@ -181,7 +181,7 @@ const refreshGeometry = () => { if (props.isTarget && (holdContact.value || prop
 type Point = { x: number; y: number };
 const contains = (rect: DOMRect | undefined, { x, y }: Point) => !!rect && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
 const getAirballRect = () => root.value?.querySelector('.kn-zone-airball')?.getBoundingClientRect();
-const markBall = (kind: 'hit' | 'miss' | 'airball', point: Point, radius: number) => props.game.markBall(kind, point.x, point.y, radius * 2 * BALL_TO_CUP);
+const markBall = (point: Point, radius: number) => props.game.markBall(point.x, point.y, radius * 2 * BALL_TO_CUP);
 
 // Hinweis nach einem Tipp auf das gesperrte Feld (Pro-Modus)
 const WARNING_MS = 1600;
@@ -198,7 +198,7 @@ onBeforeUnmount(() => { if (warningTimer) clearTimeout(warningTimer); });
 // time: Finger beruehrt das Feld = Zeitpunkt des Wurfs
 const enterCup = (cup: number, field: RackGeometry, time?: number) => {
     if (!props.game.tapCup(cup, time)) return;
-    markBall('hit', field.centers[cup], field.radius);
+    markBall(field.centers[cup], field.radius);
     vibrate('hit');
 };
 
@@ -210,12 +210,11 @@ const enterAirball = (field: RackGeometry, tap?: Point, time?: number) => {
     vibrate(offTable ? 'table' : 'airball');
     const rect = getAirballRect();
     const point = tap ?? (rect && { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
-    if (point) markBall('airball', point, field.radius);
+    if (point) markBall(point, field.radius);
 };
 
 const enterTable = (field: RackGeometry, tap?: Point, time?: number) => {
     if (!props.game.throwMiss('miss', tap && { spot: getSpot(tap, field) }, time)) return;
-    if (tap) markBall('miss', tap, field.radius);
     vibrate('table');
 };
 
