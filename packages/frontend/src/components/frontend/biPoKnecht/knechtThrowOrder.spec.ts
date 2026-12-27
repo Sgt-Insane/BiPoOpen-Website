@@ -5,7 +5,7 @@ import {
 } from './knechtEngine';
 import { planEdit } from './knechtEditRepair';
 
-// Reihenfolge Balls Back -> On Fire -> Nachwurf (Regelversion 2) und die alte Reihenfolge fuer Spiele ohne Version
+// Reihenfolge beide werfen -> On Fire -> Balls Back -> Nachwurf (Regelversion 2) und die alte Reihenfolge fuer Spiele ohne Version
 
 const NEW: KnechtConfig = { playerCounts: [2, 2], startTeamIndex: 0, rules: KNECHT_RULES };
 const OLD: KnechtConfig = { playerCounts: [2, 2], startTeamIndex: 0 };
@@ -59,53 +59,46 @@ describe('Neue Reihenfolge im normalen Zug', () => {
         expect(play([...WARM, miss(1), hit(0, 2), miss(0)]).activeTeamIndex).toBe(1);
     });
 
-    it('beide treffen: erst Balls Back, dann On Fire, auch wenn A im Balls Back verfehlt', () => {
-        const back = play([...WARM, hit(0, 2), hit(1, 3)]);
-        expect(back.round.ballsBack).toBe(true);
-        expect(getAllowedThrowers(back)).toEqual([0, 1]);
-        expect(getPlayerOpenThrows(back, 0, 0)).toEqual(['ballsback', 'onfire']);
-        expect(getPlayerOpenThrows(back, 0, 1)).toEqual(['ballsback']);
-
-        const run = play([...WARM, hit(0, 2), hit(1, 3), miss(0), miss(1)]);
+    it('beide treffen: As Lauf startet erst nach Bs Ball, danach Balls Back fuer beide', () => {
+        const run = play([...WARM, hit(0, 2), hit(1, 3)]);
+        expect(run.round.fireRun).toEqual({ player: 0, open: true });
         expect(getAllowedThrowers(run)).toEqual([0]);
-        expect(run.streaks[0][0]).toBe(0);
-        expect(getFireState(run, 0, 0)).toBe('on-fire');
-        // Serie gerissen, der Lauf bleibt ein Lauf
-        const hits = play([...WARM, hit(0, 2), hit(1, 3), miss(0), miss(1), hit(0, 4), hit(0, 5)]);
-        expect(types(hits, 2)).toEqual(['0:onfire', '0:onfire']);
-        expect(hits.events).toEqual(['on-fire']);
-        expect(play([...WARM, hit(0, 2), hit(1, 3), miss(0), miss(1), hit(0, 4), miss(0)]).activeTeamIndex).toBe(1);
+        expect(getStandingCups(run.racks[1])).toEqual([4, 5, 6, 7, 8, 9]);
+        expect(getPlayerOpenThrows(run, 0, 0)).toEqual(['onfire', 'ballsback']);
+        expect(getPlayerOpenThrows(run, 0, 1)).toEqual(['ballsback']);
+        expect(run.events).not.toContain('ballsback');
+
+        const back = play([...WARM, hit(0, 2), hit(1, 3), hit(0, 4), miss(0)]);
+        expect(types(back, 2)).toEqual(['0:onfire', '0:miss']);
+        expect(back.activeTeamIndex).toBe(0);
+        expect(back.round.ballsBack).toBe(true);
+        expect(back.events).toContain('ballsback');
+        expect(getAllowedThrowers(back)).toEqual([0, 1]);
+        expect(getPlayerOpenThrows(back, 0, 0)).toEqual(['ballsback']);
+        expect(play([...WARM, hit(0, 2), hit(1, 3), hit(0, 4), miss(0), miss(0), miss(1)]).activeTeamIndex).toBe(1);
     });
 
-    it('trifft nur A im Balls Back weiter, bleibt es bei einem Lauf', () => {
-        const run = play([...WARM, hit(0, 2), hit(1, 3), hit(0, 4), miss(1)]);
-        expect(run.round.fireRun?.player).toBe(0);
-        expect(run.fireRuns).toEqual([]);
-        expect(play([...WARM, hit(0, 2), hit(1, 3), hit(0, 4), miss(1), miss(0)]).activeTeamIndex).toBe(1);
+    it('Balls Back nach dem Lauf kann wieder Balls Back bringen, B wird dort On Fire', () => {
+        const start = [...WARM, hit(0, 2), hit(1, 3), miss(0), hit(0, 4), hit(1, 5)];
+        const again = play(start);
+        expect(again.round.ballsBack).toBe(true);
+        expect(again.fireRuns).toEqual([]);
+        const run = play([...start, miss(0), hit(1, 6)]);
+        expect(run.round.fireRun?.player).toBe(1);
+        expect(play([...start, miss(0), hit(1, 6), miss(1)]).activeTeamIndex).toBe(1);
     });
 
-    it('mehrere Balls-Back-Runden hintereinander kommen alle vor dem Lauf', () => {
-        const state = play([...WARM, hit(0, 2), hit(1, 3), hit(0, 4), hit(1, 5)]);
-        expect(state.round.ballsBack).toBe(true);
-        expect(state.fireRuns).toEqual([0]);
-        // B trifft zum 3. Mal: auch er ist On Fire, nach A
-        const both = play([...WARM, hit(0, 2), hit(1, 3), hit(0, 4), hit(1, 5), miss(0), hit(1, 6)]);
-        expect(both.round.fireRun?.player).toBe(0);
-        expect(getPlayerOpenThrows(both, 0, 0)).toEqual(['onfire']);
-        expect(getPlayerOpenThrows(both, 0, 1)).toEqual(['onfire']);
-        expect(getAllowedThrowers(both)).toEqual([0]);
-    });
-
-    it('beide On Fire: jeder einen Lauf, in der Reihenfolge, in der sie ihn verdient haben', () => {
-        const first = [...BOTH_WARM, hit(1, 4), hit(0, 5), miss(0), miss(1)];
-        const state = play(first);
-        expect(state.round.fireRun?.player).toBe(1);
-        const second = play([...first, hit(1, 6), miss(1)]);
+    it('beide On Fire: jeder einen Lauf, in der Reihenfolge, in der sie ihn verdient haben, dann Balls Back', () => {
+        const start = [...BOTH_WARM, hit(1, 4), hit(0, 5)];
+        const first = play(start);
+        expect(first.round.fireRun?.player).toBe(1);
+        expect(getPlayerOpenThrows(first, 0, 0)).toEqual(['onfire', 'ballsback']);
+        const second = play([...start, hit(1, 6), miss(1)]);
         expect(second.round.fireRun?.player).toBe(0);
-        expect(second.activeTeamIndex).toBe(0);
-        const end = play([...first, hit(1, 6), miss(1), hit(0, 7), miss(0)]);
-        expect(end.activeTeamIndex).toBe(1);
-        expect(getTeamPoints(end)).toEqual([8, 0]);
+        const back = play([...start, hit(1, 6), miss(1), hit(0, 7), miss(0)]);
+        expect(back.round.ballsBack).toBe(true);
+        expect(getTeamPoints(back)).toEqual([8, 0]);
+        expect(play([...start, miss(1), miss(0), miss(0), miss(1)]).activeTeamIndex).toBe(1);
     });
 
     it('On Fire erst in der Balls-Back-Runde verdient', () => {
@@ -125,14 +118,24 @@ describe('Neue Reihenfolge im normalen Zug', () => {
         expect(getFireState(warm, 0, 0)).toBe('heating-up');
     });
 
-    it('Bombe als 3. Treffer: Balls Back, dann der Lauf', () => {
+    it('A On Fire, B trifft denselben Becher: Bombe, 3 Becher weg, dann As Lauf, dann Balls Back', () => {
+        const bomb = [...WARM, hit(0, 2), hit(1, 2, { extraCups: [3, 4] })];
+        const run = play(bomb);
+        expect(run.turns.at(-1)!.type).toBe('bomb');
+        expect(getStandingCups(run.racks[1])).toEqual([5, 6, 7, 8, 9]);
+        expect(run.round.fireRun).toEqual({ player: 0, open: true });
+        expect(getAllowedThrowers(run)).toEqual([0]);
+        const back = play([...bomb, hit(0, 5), miss(0)]);
+        expect(back.round.ballsBack).toBe(true);
+        expect(getStandingCups(back.racks[1])).toEqual([6, 7, 8, 9]);
+    });
+
+    it('Bombe als 3. Treffer bringt ebenfalls On Fire', () => {
         const state = play([...WARM, hit(1, 2), hit(0, 2, { extraCups: [3, 4] })]);
-        expect(state.turns.at(-1)!.type).toBe('bomb');
-        expect(state.events).toEqual(['bomb', 'on-fire', 'ballsback']);
-        expect(getPlayerOpenThrows(state, 0, 0)).toEqual(['ballsback', 'onfire']);
+        expect(state.events).toEqual(['bomb', 'on-fire']);
+        expect(getPlayerOpenThrows(state, 0, 0)).toEqual(['onfire', 'ballsback']);
         // Im Lauf gibt es keine Bombe
-        const run = play([...WARM, hit(1, 2), hit(0, 2, { extraCups: [3, 4] }), miss(0), miss(1), hit(0, 5)]);
-        expect(getHittableCups(run)).toEqual([6, 7, 8, 9]);
+        expect(getHittableCups(play([...WARM, hit(1, 2), hit(0, 2, { extraCups: [3, 4] }), hit(0, 5)]))).toEqual([6, 7, 8, 9]);
     });
 
     it('Bouncer im Lauf nimmt zwei Becher und der Lauf geht weiter', () => {
@@ -156,21 +159,21 @@ describe('Neue Reihenfolge im normalen Zug', () => {
         expect(play([...WARM, hit(0, 2), miss(1), caught(0, 0), hit(0, 3)]).activeTeamIndex).toBe(1);
     });
 
-    it('ein Trickshot im Balls Back davor loescht den gemerkten Lauf nicht, der Treffer des Faengers zaehlt fuer Balls Back', () => {
+    it('ein Trickshot des Mitspielers loescht den gemerkten Lauf nicht, der Treffer des Faengers zaehlt fuer Balls Back', () => {
         const state = play([...WARM, hit(0, 2), caught(1, 0), hit(0, 3)]);
         expect(state.turns.at(-1)!.type).toBe('ballsback');
-        expect(state.round.ballsBack).toBe(true);
-        expect(state.fireRuns).toEqual([0]);
+        expect(state.round.fireRun?.player).toBe(0);
+        expect(play([...WARM, hit(0, 2), caught(1, 0), hit(0, 3), miss(0)]).round.ballsBack).toBe(true);
     });
 
     it('kein Re-Rack in der Balls-Back-Runde und im Lauf', () => {
-        const back = play([...WARM, hit(0, 2), hit(1, 3)]);
-        expect(getStandingCups(back.racks[1])).toHaveLength(6);
-        expect(canReRack(back)).toBe(false);
-        const run = play([...WARM, hit(0, 2), hit(1, 3), miss(0), miss(1)]);
-        expect(run.round.throwCount).toBe(0);
+        const run = play([...WARM, hit(0, 2), hit(1, 3)]);
+        expect(getStandingCups(run.racks[1])).toHaveLength(6);
         expect(canReRack(run)).toBe(false);
-        expect(canReRack(play([...WARM, hit(0, 2), hit(1, 3), miss(0), miss(1), miss(0), ...otherTeam]))).toBe(true);
+        const back = play([...WARM, hit(0, 2), hit(1, 3), miss(0)]);
+        expect(back.round).toMatchObject({ throwCount: 0, ballsBack: true });
+        expect(canReRack(back)).toBe(false);
+        expect(canReRack(play([...WARM, hit(0, 2), hit(1, 3), miss(0), miss(0), miss(1), ...otherTeam]))).toBe(true);
     });
 
     it('eigene Becher und Strafbier unterbrechen den Lauf nicht', () => {
@@ -240,19 +243,20 @@ describe('Neue Reihenfolge im Nachwurf', () => {
         expect(play([...NACHWURF, hit(0, 2), miss(1), miss(0), miss(0)])).toMatchObject({ status: 'over', winnerTeamIndex: 1 });
     });
 
-    it('beide treffen: Balls Back, On Fire, dann je ein Nachwurf', () => {
-        const back = play([...NACHWURF, hit(0, 2), hit(1, 3)]);
-        expect(getPlayerOpenThrows(back, 0, 0)).toEqual(['ballsback', 'onfire', 'nachwurf']);
-        expect(getPlayerOpenThrows(back, 0, 1)).toEqual(['ballsback', 'nachwurf']);
-        expect(getNachwurfThrowsLeft(back)).toBe(5);
-        const run = play([...NACHWURF, hit(0, 2), hit(1, 3), miss(0), miss(1)]);
+    it('beide treffen: On Fire, Balls Back, dann je ein Nachwurf', () => {
+        const run = play([...NACHWURF, hit(0, 2), hit(1, 3)]);
         expect(getAllowedThrowers(run)).toEqual([0]);
-        expect(getPlayerOpenThrows(run, 0, 0)).toEqual(['onfire', 'nachwurf']);
-        expect(getPlayerOpenThrows(run, 0, 1)).toEqual(['nachwurf']);
-        const rest = play([...NACHWURF, hit(0, 2), hit(1, 3), miss(0), miss(1), hit(0, 4), miss(0)]);
-        expect(rest.round.fixedOwners).toEqual([0, 1]);
+        expect(getPlayerOpenThrows(run, 0, 0)).toEqual(['onfire', 'ballsback', 'nachwurf']);
+        expect(getPlayerOpenThrows(run, 0, 1)).toEqual(['ballsback', 'nachwurf']);
+        expect(getNachwurfThrowsLeft(run)).toBe(5);
+        const back = play([...NACHWURF, hit(0, 2), hit(1, 3), hit(0, 4), miss(0)]);
+        expect(back.round).toMatchObject({ ballsBack: true, fixedOwners: [0, 1] });
+        expect(getPlayerOpenThrows(back, 0, 0)).toEqual(['ballsback', 'nachwurf']);
+        expect(getNachwurfThrowsLeft(back)).toBe(4);
+        const rest = play([...NACHWURF, hit(0, 2), hit(1, 3), miss(0), miss(0), miss(1)]);
+        expect(rest.round.ballsBack).toBe(false);
         expect(getNachwurfThrowsLeft(rest)).toBe(2);
-        expect(play([...NACHWURF, hit(0, 2), hit(1, 3), miss(0), miss(1), miss(0), miss(0), miss(1)]).status).toBe('over');
+        expect(play([...NACHWURF, hit(0, 2), hit(1, 3), miss(0), miss(0), miss(1), miss(0), miss(1)]).status).toBe('over');
     });
 
     it('ohne On Fire bleibt die Zahl der Wuerfe wie in der alten Reihenfolge', () => {
@@ -284,12 +288,12 @@ describe('Andere Besetzungen', () => {
         const config: KnechtConfig = { playerCounts: [count, count], startTeamIndex: 0, rules: KNECHT_RULES };
         const banked = play([...WARM, hit(0, 2)], config);
         expect(getAllowedThrowers(banked)).toEqual(Array.from({ length: count - 1 }, (_, index) => index + 1));
-        const back = play([...WARM, hit(0, 2), hit(2, 3)], config);
-        // Balls Back: noch offen, wer wirft
-        expect(getPlayerOpenThrows(back, 0, 0)).toEqual(['ballsback', 'onfire']);
-        expect(getPlayerOpenThrows(back, 0, 1)).toEqual(['ballsback']);
-        const run = play([...WARM, hit(0, 2), hit(2, 3), miss(1), miss(2)], config);
+        const run = play([...WARM, hit(0, 2), hit(2, 3)], config);
         expect(getAllowedThrowers(run)).toEqual([0]);
+        // Balls Back: noch offen, wer wirft
+        expect(getPlayerOpenThrows(run, 0, 0)).toEqual(['onfire', 'ballsback']);
+        expect(getPlayerOpenThrows(run, 0, 1)).toEqual(['ballsback']);
+        expect(getAllowedThrowers(play([...WARM, hit(0, 2), hit(2, 3), miss(0)], config))).toHaveLength(count);
     });
 });
 

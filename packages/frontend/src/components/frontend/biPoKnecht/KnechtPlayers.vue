@@ -88,7 +88,7 @@ const playerPoints = computed(() => getFinalPlayerPoints(state.value)[props.team
 
 const nachwurfThrows = computed(() => getNachwurfThrowsLeft(state.value));
 const turnBadge = computed(() => {
-    // On-Fire-Lauf nach Balls Back: genau ein Spieler wirft, nach einem Fang der Faenger
+    // On-Fire-Lauf: genau ein Spieler wirft, nach einem Fang der Faenger
     const { fireRun, current } = state.value.round;
     if (fireRun) return fireRun.open ? `On Fire · ${team.value.players[fireRun.player]?.name}` : `Trickshot · ${team.value.players[current?.lockedPlayer ?? 0]?.name}`;
     if (state.value.nachwurfTeamIndex === props.teamIndex) return 'Nachwurf';

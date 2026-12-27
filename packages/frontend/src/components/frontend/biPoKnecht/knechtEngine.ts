@@ -21,7 +21,7 @@ export const RE_RACK_FORMATIONS: Record<number, number[]> = {
 export const OVERTIME_FORMATION = [0, 1, 2];
 
 // ─── Typen ───
-// rules: Regelversion des Spiels (match.knechtRules). Fehlt sie, gilt die alte Reihenfolge: erst On Fire, dann Balls Back.
+// rules: Regelversion des Spiels (match.knechtRules). Fehlt sie, gilt die alte Reihenfolge: On Fire sofort, noch vor dem Ball des Mitspielers.
 // Laufende und gespeicherte Spiele von frueher muessen damit genau so nachgespielt werden wie damals.
 export type KnechtConfig = {
     playerCounts: [number, number];
@@ -29,7 +29,8 @@ export type KnechtConfig = {
     rules?: number;
 };
 
-// Ab Version 2: erst Balls Back, dann On Fire (bis zum Fehlwurf), dann die Wuerfe aus dem Nachwurf
+// Ab Version 2: erst werfen beide ihren Ball (Bombe moeglich, Becher werden abgeraeumt), dann On Fire bis zum Fehlwurf,
+// dann Balls Back, dann die Wuerfe aus dem Nachwurf
 export const KNECHT_RULES = 2;
 
 // Einstellungen eines Spiels. Die Regelversion nur, wenn das Spiel eine hat
@@ -105,9 +106,9 @@ export type KnechtState = {
     overtimeCount: number;
     streaks: number[][];
     // Nur neue Reihenfolge (rules >= 2): gemerkte On-Fire-Laeufe des Teams am Zug, in der Reihenfolge, in der sie verdient wurden,
-    // und die Wuerfe aus dem Nachwurf, die erst nach diesen Laeufen dran sind
+    // und was erst nach diesen Laeufen dran ist: Balls Back und die Wuerfe aus dem Nachwurf
     fireRuns?: number[];
-    afterFireRuns?: { owners: number[]; throwsLeft: number[] } | null;
+    afterFireRuns?: { ballsBack: boolean; owners: number[]; throwsLeft: number[] } | null;
     status: 'playing' | 'over';
     winnerTeamIndex: number | null;
     endReason: EndReason | null;
@@ -170,8 +171,8 @@ const newRound = (ballsBack = false, fixedOwners: number[] | null = null, throws
     ballCount: fixedOwners?.length ?? BALLS_PER_ROUND, fixedOwners, throwsLeft,
 });
 
-// Neue Reihenfolge: Balls Back vor On Fire
-export const isBallsBackFirst = (config: KnechtConfig) => (config.rules ?? 1) >= KNECHT_RULES;
+// Neue Reihenfolge: On Fire erst, wenn auch der Mitspieler geworfen hat
+export const isPartnerFirst = (config: KnechtConfig) => (config.rules ?? 1) >= KNECHT_RULES;
 
 export const createInitialState = (config: KnechtConfig): KnechtState => ({
     config,
@@ -187,7 +188,7 @@ export const createInitialState = (config: KnechtConfig): KnechtState => ({
     reRacksLeft: [RE_RACKS_PER_TEAM, RE_RACKS_PER_TEAM],
     overtimeCount: 0,
     streaks: config.playerCounts.map(count => Array.from({ length: count }, () => 0)),
-    ...(isBallsBackFirst(config) && { fireRuns: [], afterFireRuns: null }),
+    ...(isPartnerFirst(config) && { fireRuns: [], afterFireRuns: null }),
     elbowCalls: config.playerCounts.map(count => Array.from({ length: count }, () => 0)),
     status: 'playing',
     winnerTeamIndex: null,
@@ -294,7 +295,7 @@ export const previewHit = (state: KnechtState, cup: number, bouncer = false, pla
 
 // Beschriftung eines normalen Treffers (ohne letzten Becher und ohne Bombe)
 const getHitType = (state: KnechtState, bouncer: boolean, player: number): Turn['type'] => {
-    // On-Fire-Lauf: jeder Treffer zaehlt dazu, auch wenn die Serie beim Balls Back davor gerissen ist
+    // On-Fire-Lauf: jeder Treffer zaehlt dazu
     if (state.round.fireRun?.open) return 'onfire';
     // Balls Back und On Fire gelten auch im Nachwurf
     if (isSecondBallFirstThrow(state) && state.round.ballHits[0]) return 'ballsback';
@@ -334,12 +335,11 @@ export const isFireRunOf = (state: KnechtState, teamIndex: number, player: numbe
     if (state.status !== 'playing' || state.activeTeamIndex !== teamIndex) return false;
     const { fireRun, current } = state.round;
     if (fireRun) return fireRun.open && fireRun.player === player;
-    return !isBallsBackFirst(state.config) && current?.lockedPlayer === player && isOnFireEnabled(state, teamIndex)
+    return !isPartnerFirst(state.config) && current?.lockedPlayer === player && isOnFireEnabled(state, teamIndex)
         && (state.streaks[teamIndex][player] ?? 0) >= 3;
 };
 
-// Serie fuer die Anzeige am Namen, auch waehrend das andere Team wirft. Ein gemerkter Lauf bleibt On Fire, auch wenn die
-// Serie beim Balls Back davor gerissen ist
+// Serie fuer die Anzeige am Namen, auch waehrend das andere Team wirft. Ein gemerkter Lauf ist immer On Fire
 export const getFireState = (state: KnechtState, teamIndex: number, player: number): 'on-fire' | 'heating-up' | null => {
     // Alle Becher geraeumt: die Serie bringt nichts mehr, "On Fire" waere irrefuehrend
     if (state.status !== 'playing' || !isOnFireEnabled(state, teamIndex) || state.cleared[teamIndex]) return null;
@@ -381,12 +381,18 @@ export const getPlayerOpenThrows = (state: KnechtState, teamIndex: number, playe
     // 2. gemerkte On-Fire-Laeufe
     add('onfire', state.fireRuns?.filter(entry => entry === player).length ?? 0);
 
-    // 3. weitere Wuerfe aus dem Nachwurf
-    if (state.nachwurfTeamIndex !== null) {
+    // 3. Balls Back und weitere Wuerfe aus dem Nachwurf
+    const ballsBackNext = !!round.fireRun && !!state.afterFireRuns?.ballsBack;
+    if (state.nachwurfTeamIndex === null) add(ballsBackNext ? 'ballsback' : null);
+    else {
         const rest = round.fireRun
             ? { owners: state.afterFireRuns?.owners ?? [], throwsLeft: state.afterFireRuns?.throwsLeft ?? [] }
             : { owners: round.fixedOwners ?? round.owners, throwsLeft: getOpenThrows(round).map((count, ball) => count - (ball >= round.ballsDone ? 1 : 0)) };
-        rest.owners.forEach((owner, ball) => { if (owner === player) add('nachwurf', rest.throwsLeft[ball]); });
+        rest.owners.forEach((owner, ball) => { 
+            if (owner !== player) return;
+            if (ballsBackNext) add('ballsback');
+            add('nachwurf', rest.throwsLeft[ball] - (ballsBackNext ? 1 : 0));
+        });
     }
     return list;
 };
@@ -469,7 +475,7 @@ const resetStreaks = (state: KnechtState) => {
 
 // Gemerkte Laeufe verfallen mit dem Zug: letzter Becher, Nachwurf des Gegners, Verlaengerung, Spielende
 const dropFireRuns = (state: KnechtState) => {
-    if (!isBallsBackFirst(state.config)) return;
+    if (!isPartnerFirst(state.config)) return;
     state.fireRuns = [];
     state.afterFireRuns = null;
 };
@@ -555,25 +561,19 @@ const announceBallsBack = (state: KnechtState) => {
     state.events.push('ballsback');
 };
 
-// Neue Reihenfolge: Balls Back (auch mehrmals hintereinander), dann die gemerkten On-Fire-Laeufe, dann der Rest des Nachwurfs.
+// Neue Reihenfolge: haben beide geworfen, erst die gemerkten On-Fire-Laeufe, dann Balls Back, dann der Rest des Nachwurfs.
 // Jeder Lauf ist eine eigene Runde mit einem Ball. Nach dem letzten Becher verfallen alle offenen Wuerfe.
-const endRoundBallsBackFirst = (state: KnechtState, time: number) => {
+const endRoundPartnerFirst = (state: KnechtState, time: number) => {
     const team = state.activeTeamIndex;
     const { round } = state;
     const nachwurf = state.nachwurfTeamIndex !== null;
     if (state.cleared[team]) return nachwurf ? endNachwurf(state, time) : startNachwurf(state, enemyOf(team), time);
 
-    // Treffer im Lauf bringen keine weiteren Wuerfe, die offenen aus dem Nachwurf liegen schon in afterFireRuns
+    // Treffer im Lauf bringen keine weiteren Wuerfe, die offenen liegen schon in afterFireRuns
     if (!round.fireRun) {
         const open = nachwurf ? getOpenThrows(round) : [];
         const alive = round.owners.map((_, ball) => ball).filter(ball => open[ball] > 0);
-        const rest = { owners: alive.map(ball => round.owners[ball]), throwsLeft: alive.map(ball => open[ball]) };
-        if (isBallsBackRound(round)) {
-            announceBallsBack(state);
-            if (nachwurf) return startRound(state, team, true, rest.owners, rest.throwsLeft);
-            return startRound(state, team, true);
-        }
-        state.afterFireRuns = rest;
+        state.afterFireRuns = { ballsBack: isBallsBackRound(round), owners: alive.map(ball => round.owners[ball]), throwsLeft: alive.map(ball => open[ball]) };
     }
 
     const player = state.fireRuns!.shift();
@@ -585,13 +585,14 @@ const endRoundBallsBackFirst = (state: KnechtState, time: number) => {
 
     const rest = state.afterFireRuns!;
     state.afterFireRuns = null;
-    if (!nachwurf) return startRound(state, enemyOf(team));
+    if (rest.ballsBack) announceBallsBack(state);
+    if (!nachwurf) return startRound(state, rest.ballsBack ? team : enemyOf(team), rest.ballsBack);
     if (!rest.owners.length) return endNachwurf(state, time);
-    startRound(state, team, false, rest.owners, rest.throwsLeft);
+    startRound(state, team, rest.ballsBack, rest.owners, rest.throwsLeft);
 };
 
 const endRound = (state: KnechtState, time: number) => {
-    if (isBallsBackFirst(state.config)) return endRoundBallsBackFirst(state, time);
+    if (isPartnerFirst(state.config)) return endRoundPartnerFirst(state, time);
     const team = state.activeTeamIndex;
 
     // Gentleman's Rule: jeder Treffer bringt einen weiteren Wurf, Balls Back stapelt je einen dazu (Becher werden
@@ -708,7 +709,7 @@ const applyThrow = (state: KnechtState, action: Extract<KnechtAction, { type: 't
         }, action.time, [credit(share.second)]);
         state.banner = 'bomb';
         state.events.push('bomb');
-        if (isBallsBackFirst(state.config) && bankFireRun(state, action.player)) state.events.push('on-fire');
+        if (isPartnerFirst(state.config) && bankFireRun(state, action.player)) state.events.push('on-fire');
         return endBall(state, action.time);
     }
 
@@ -721,10 +722,9 @@ const applyThrow = (state: KnechtState, action: Extract<KnechtAction, { type: 't
         state.decider = { teamIndex: team, cup };
     }
 
-    if (isBallsBackFirst(state.config)) {
+    if (isPartnerFirst(state.config)) {
         const running = !!state.round.fireRun?.open;
         const banked = !running && preview.type !== 'lastCup' && bankFireRun(state, action.player);
-        // Trifft jemand mit gemerktem Lauf weiter (Balls Back), ist das nichts Neues
         const event = preview.type === 'lastCup' ? null : running || banked ? 'on-fire' : onFireEnabled && streakBefore + 1 === 2 ? 'heating-up' : null;
         if (event) {
             state.banner = event;

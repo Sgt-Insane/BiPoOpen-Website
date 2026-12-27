@@ -43,7 +43,7 @@ beforeEach(() => { vi.useFakeTimers({ now: 1_000_000 }); });
 afterEach(() => { app?.unmount(); document.body.innerHTML = ''; vi.useRealTimers(); });
 
 describe('Offene Wuerfe am Spieler', () => {
-    it('zeigt Balls Back und On Fire in Wurfreihenfolge, geworfene verschwinden', async () => {
+    it('zeigt On Fire und Balls Back in Wurfreihenfolge, geworfene verschwinden', async () => {
         const game = createGame([...warm(), hit(0, 2)]);
         mount(game);
         // Bob ist dran, Alice hat ihren Lauf noch vor sich
@@ -53,25 +53,24 @@ describe('Offene Wuerfe am Spieler', () => {
         expect(cards()[0].className).toContain('kn-player--waiting');
         expect(cards()[0].className).not.toContain('kn-player--done');
 
-        game.tapCup(3);     // Bob trifft: Balls Back
+        game.tapCup(3);     // Bob trifft: erst Alices On Fire, dann Balls Back
         await nextTick();
-        expect(labels()).toEqual(['Offene Würfe: Balls Back, dann On Fire', 'Offene Würfe: Balls Back']);
+        expect(labels()).toEqual(['Offene Würfe: On Fire, dann Balls Back', 'Offene Würfe: Balls Back']);
+        // Genau eine Karte ist waehlbar und schon gewaehlt
+        expect(host.querySelector('.kn-turn-badge')!.textContent).toBe('On Fire · Alice');
+        expect(game.selectedPlayer.value).toBe(0);
+        expect(cards().map(card => card.disabled)).toEqual([false, true]);
+        expect(nextSymbols()).toEqual([1, 0]);
+        expect(cards()[0].className).toContain('kn-player--on-fire');
+        game.throwMiss('miss');
+        await nextTick();
+        expect(labels()).toEqual(['Offene Würfe: Balls Back', 'Offene Würfe: Balls Back']);
         expect(nextSymbols()).toEqual([1, 1]);
         expect(host.querySelector('.kn-turn-badge')!.textContent).toBe('Balls Back · Ball 1/2');
         expect(cards().map(card => card.disabled)).toEqual([false, false]);
 
         game.selectPlayer(0);
         game.throwMiss('miss');
-        await nextTick();
-        expect(labels()).toEqual(['Offene Würfe: On Fire', 'Offene Würfe: Balls Back']);
-        game.throwMiss('miss');
-        await nextTick();
-        // Jetzt laeuft Alices On Fire: genau eine Karte ist waehlbar und schon gewaehlt
-        expect(host.querySelector('.kn-turn-badge')!.textContent).toBe('On Fire · Alice');
-        expect(game.selectedPlayer.value).toBe(0);
-        expect(cards().map(card => card.disabled)).toEqual([false, true]);
-        expect(nextSymbols()).toEqual([1, 0]);
-        expect(cards()[0].className).toContain('kn-player--on-fire');
         game.throwMiss('miss');
         await nextTick();
         expect(game.state.value.activeTeamIndex).toBe(1);
@@ -147,7 +146,7 @@ describe('Spielablauf', () => {
 });
 
 describe('Verlauf und Ticker', () => {
-    const actions = () => [...warm(), hit(0, 2), hit(1, 3), miss(0), miss(1), hit(0, 4), hit(0, 5), miss(0)];
+    const actions = () => [...warm(), hit(0, 2), hit(1, 3), hit(0, 4), hit(0, 5), miss(0), miss(0), miss(1)];
 
     it('Becherverlauf stimmt, On Fire steht je Zug einmal in der Grafik', () => {
         const match = createMatch(KNECHT_RULES);
@@ -169,11 +168,11 @@ describe('Verlauf und Ticker', () => {
 
 describe('Regeltexte', () => {
     it('Regelseite und Glossar nennen ueberall dieselbe Reihenfolge', () => {
-        expect(rulesPage).toContain('erst Balls-Back, dann On-Fire, dann die Würfe aus der Gentleman');
-        expect(rulesPage).toContain('erst der Wurf durch Balls-Back, dann On-Fire');
-        expect(rulesPage).not.toMatch(/erst On-Fire/);
-        expect(GLOSSARY.ballsBack.text).toContain('vor On Fire');
-        expect(GLOSSARY.gentleman.text).toContain('Balls Back, On Fire, dann');
-        expect(GLOSSARY.onFire.text).toContain('On Fire bleibt');
+        expect(rulesPage).toContain('On-Fire startet erst, wenn auch der Mitspieler seinen Ball geworfen hat');
+        expect(rulesPage).toContain('dann On-Fire bis zum Fehlwurf, dann Balls-Back');
+        expect(rulesPage).toContain('erst werfen beide, dann On-Fire, bis man verfehlt, dann der Wurf durch Balls-Back');
+        expect(rulesPage).not.toMatch(/Balls-Back, (dann|danach) On-Fire/);
+        expect(GLOSSARY.onFire.text).toContain('wenn auch der Mitspieler geworfen hat');
+        expect(GLOSSARY.gentleman.text).toContain('dann On Fire, Balls Back');
     });
 });

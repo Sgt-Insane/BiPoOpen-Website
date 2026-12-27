@@ -1,5 +1,5 @@
-// Regelversion eines Knecht-Spiels (match.knechtRules). Ab 2: erst Balls Back, dann On Fire, dann Nachwurf. Fehlt sie, gilt die
-// alte Reihenfolge. Alle Handys rechnen den Spielstand selbst aus den Wuerfen aus, sie brauchen also dieselbe Version:
+// Regelversion eines Knecht-Spiels (match.knechtRules). Ab 2: erst werfen beide, dann On Fire, Balls Back, Nachwurf.
+// Fehlt sie, gilt die alte Reihenfolge (On Fire sofort). Alle Handys rechnen den Spielstand selbst aus den Wuerfen aus, sie brauchen also dieselbe Version:
 // die neue gilt nur, wenn jedes Handy im Spiel sie kennt (device.rules, fehlt bei aelteren Seiten).
 
 type RulesDevice = { rules?: number | null };
