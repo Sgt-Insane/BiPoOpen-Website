@@ -98,6 +98,8 @@ export const getMissQuadrants = (match: Pick<Match, 'turns' | 'events'>): Map<nu
         }
         const owner = 1 - getScoringTeam(turn);
         for (const cup of getTurnCupPositions(turn)) {
+            // Restbecher kam schon mit dem Zugwechsel an die Spitze, ohne dass seitdem jemand geworfen hat (eigener Becher)
+            if (cup === 0 && standing[owner]?.size === 1) standing[owner] = new Set([0]);
             if (!standing[owner]?.delete(cup)) return new Map();
             lastFallen[owner] = cup;
         }

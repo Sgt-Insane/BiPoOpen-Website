@@ -63,7 +63,7 @@
 
         <!-- Nullwurf: das Feld (kurz/lang, links/rechts) leuchtet kurz auf -->
         <Teleport v-if="flash" to="body">
-            <div :key="flash.id" class="kn-quadrant" :style="flash.style" aria-hidden="true" @animationend="flash = null">
+            <div :key="flash.id" class="kn-quadrant" :style="flash.style" aria-hidden="true">
                 <span :style="{ transform: flash.turned ? 'rotate(180deg)' : undefined }">{{ flash.label }}</span>
             </div>
         </Teleport>
@@ -264,6 +264,8 @@ const clampToRack = ({ x, y }: Point): Point => {
 const startHold = () => {
     if (!press) return;
     press.timer = null;
+    // Finger ist schon unterwegs: ein langsames Wischen, kein Halten
+    if (Math.hypot(press.at.x - press.start.x, press.at.y - press.start.y) > TAP_SLIP) return cancelPress();
     const field = getGeometry();
     if (!field || !props.isTarget || props.game.pick.value) return;
     geometry.value = field;
@@ -335,6 +337,8 @@ watch(() => props.game.pendingBall.value, refreshGeometry, { flush: 'post' });
 
 // ─── Feld des Nullwurfs ───
 // Synchron: der Tisch liegt dann noch so da wie beim Wurf (danach ist oft das andere Team dran)
+const FLASH_MS = 700;      // so lang wie die Animation kn-quadrant-flash
+let flashTimer: ReturnType<typeof setTimeout> | null = null;
 const flash = shallowRef<{ id: number; label: string; turned: boolean; style: Record<string, string> } | null>(null);
 watch(() => props.game.missFlash.value, miss => {
     if (!miss || props.readonly || miss.rackTeam !== props.teamIndex || !root.value) return;
@@ -348,12 +352,16 @@ watch(() => props.game.missFlash.value, miss => {
     } else if (airball) {
         if (airball.left + airball.right < left + right) bounds.left = airball.right; else bounds.right = airball.left;
     }
+    if (flashTimer) clearTimeout(flashTimer);
+    flash.value = null;
     const rect = field && getQuadrantRect(miss.quadrant, miss.standing, field, bounds);
     if (!rect) return;
     flash.value = {
         id: miss.id, label: QUADRANT_LABELS[miss.quadrant], turned: !!props.rotated,
         style: { left: `${rect.left}px`, top: `${rect.top}px`, width: `${Math.max(0, rect.right - rect.left)}px`, height: `${Math.max(0, rect.bottom - rect.top)}px` },
     };
+    // Eigener Timer: das Ende der Animation meldet der Browser nicht immer (Seite im Hintergrund)
+    flashTimer = setTimeout(() => { flash.value = null; }, FLASH_MS);
 }, { flush: 'sync' });
 
 let observer: ResizeObserver | null = null;
@@ -366,6 +374,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
     cancelPress();
+    if (flashTimer) clearTimeout(flashTimer);
     stopSwallowing();
     window.removeEventListener('resize', refreshGeometry);
     observer?.disconnect();

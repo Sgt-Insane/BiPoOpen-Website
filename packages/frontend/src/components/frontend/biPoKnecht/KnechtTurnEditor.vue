@@ -181,10 +181,12 @@ const buildAction = (): KnechtAction | null => {
     if (current?.type !== 'throw' && current?.type !== 'trickshot') return null;
     // Die Zugzeit gehoert zum Wurf, egal was daraus wurde
     const timing = keepTiming(current.timing, draft.player === current.player);
-    if (draft.outcome === 'trickshot') return { type: 'trickshot', player: draft.player, catcher: draft.catcher, time: current.time, ...timing };
+    // Gefangen: was der Ball vorher beruehrt hat, bleibt
+    const missed = current.type === 'trickshot' || current.outcome === 'miss' ? { ...(current.spot && { spot: current.spot }), ...(current.edge && { edge: current.edge }), ...(current.touches && { touches: current.touches }) } : {};
+    if (draft.outcome === 'trickshot') return { type: 'trickshot', player: draft.player, catcher: draft.catcher, time: current.time, ...missed, ...timing };
     if (draft.outcome !== 'hit') {
         // Landestelle und Kante eines Nullwurfs bleiben beim Korrigieren erhalten
-        const keep = draft.outcome === 'miss' && current.type === 'throw' && current.outcome === 'miss' ? { spot: current.spot, edge: current.edge }
+        const keep = draft.outcome === 'miss' && current.type === 'throw' && current.outcome === 'miss' ? { spot: current.spot, edge: current.edge, touches: current.touches }
             : draft.outcome === 'airball' && current.type === 'throw' && current.outcome === 'airball' ? { side: current.side } : {};
         return { type: 'throw', player: draft.player, outcome: draft.outcome, time: current.time, ...keep, ...timing };
     }
@@ -195,7 +197,7 @@ const buildAction = (): KnechtAction | null => {
     const extraCups = [...kept, ...preview.extraCandidates.filter(cup => !kept.includes(cup))].slice(0, preview.extrasNeeded);
     return { type: 'throw', player: draft.player, outcome: 'hit', cup: draft.cup, bouncer: draft.bouncer, extraCups, time: current.time,
         // Kante und Aufprallstelle gehoeren zum Ball, auch wenn Werfer oder Becher korrigiert werden
-        ...(current.type === 'throw' && current.outcome === 'hit' && { ...(draft.bouncer && current.spot && { spot: current.spot }), ...(current.edge && { edge: current.edge }) }), ...timing };
+        ...(current.type === 'throw' && current.outcome === 'hit' && { ...(draft.bouncer && current.spot && { spot: current.spot }), ...(current.edge && { edge: current.edge }), ...(draft.bouncer && current.touches && { touches: current.touches }) }), ...timing };
 };
 
 const names = (teamIndex: number, playerIndex: number) => getPlayerName(props.game.match, teamIndex, playerIndex);

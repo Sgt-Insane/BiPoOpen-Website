@@ -5,7 +5,9 @@ import { effectScope } from 'vue';
 vi.hoisted(() => { globalThis.localStorage?.setItem('bipo_knecht_muted', 'true'); });
 
 import { AFTER_HOLD_GRACE_MS, AFTER_HOLD_MS, type BallContact } from './knechtBallPath';
+import { animationLevel, setAnimationLevel } from './knechtAnimations';
 import { useBiPoKnecht } from './useBiPoKnecht';
+import { cleanTurns } from '../../../../../backend/src/util/ballDetails';
 
 const team = (...names: string[]): Team => ({ _id: 'placeholder', players: names.map(name => ({ _id: 'placeholder', name, score: 0 })) });
 const createGame = (first = team('Alice', 'Bob'), second = team('Charlie', 'David')) => {
@@ -31,7 +33,6 @@ describe('Wohin danach?', () => {
         expect(game.actions.value).toHaveLength(0);
         vi.advanceTimersByTime(1);
         expect(game.actions.value).toMatchObject([{ player: 1, outcome: 'miss', time: 999_000, edge: { cup: 4, side: 'rechts', count: 1 } }]);
-        expect(game.settledIndex.value).toBe(0);
         vi.advanceTimersByTime(TIMEOUT * 3);
         expect(game.actions.value).toHaveLength(1);
     });
@@ -195,6 +196,70 @@ describe('Wohin danach?', () => {
         game.toggleBouncer();
         game.tapCup(1);
         expect(game.placeBall(rim(2))).toBe(false);
+    });
+
+    it('Kante, Tisch, dieselbe Kante: die ganze Folge steht in der richtigen Reihenfolge am Wurf', () => {
+        const touches = [{ cup: 4, angle: 90 }, { x: .5, y: -1 }, { cup: 4, angle: 10 }];
+        const place = (game: ReturnType<typeof createGame>) => { game.placeBall(rim(4, 90)); game.placeBall(table); game.placeBall(rim(4, 10)); };
+        const lost = createGame();
+        place(lost);
+        vi.advanceTimersByTime(TIMEOUT);
+        expect(lost.state.value.turns[0]).toMatchObject({ type: 'miss', data: { touches, spot: { x: .5, y: -1 }, edge: { cup: 4, count: 2 } } });
+
+        const inside = createGame();
+        place(inside);
+        inside.tapCup(5);
+        inside.tapCup(0);
+        expect(inside.state.value.turns[0]).toMatchObject({ type: 'bouncer', data: { cupIndex1: 5, cupIndex2: 0, touches } });
+        expect(cleanTurns(copy(inside.state.value.turns))).toEqual(copy(inside.state.value.turns));
+        expect(cleanTurns([{ type: 'miss', data: { touches: [{ cup: 12, angle: 0 }] } }])).toEqual([{ type: 'miss', data: {} }]);
+    });
+
+    it('eigene Karte angetippt: der Ball ist sofort weg', () => {
+        const game = createGame();
+        game.placeBall(rim(3));
+        game.takeBall(0);
+        expect(game.actions.value).toMatchObject([{ player: 0, outcome: 'miss' }]);
+        expect(game.selectedPlayer.value).toBe(1);
+    });
+
+    it('nur der letzte Ball des Zugs uebergibt an das andere Team', () => {
+        const game = createGame();
+        game.placeBall(rim(3));
+        expect(game.pendingEndsTurn.value).toBe(false);
+        game.throwMiss('miss');
+        game.placeBall(rim(3));
+        expect(game.pendingEndsTurn.value).toBe(true);
+    });
+
+    it('Animation nach dem Countdown oder dem Wurf eines anderen Handys faengt keinen Tipp ab', () => {
+        const before = animationLevel.value;
+        setAnimationLevel('all');
+        const game = createGame();
+        game.placeBall(rim(3));
+        vi.advanceTimersByTime(TIMEOUT);
+        expect(game.celebration.value).not.toBeNull();
+        expect(game.celebrationGuard.value).toBe(false);
+        game.tapCup(5);
+        expect(game.celebrationGuard.value).toBe(true);
+        const other = createGame();
+        other.syncActions(copy(game.actions.value));
+        expect(other.celebration.value).not.toBeNull();
+        expect(other.celebrationGuard.value).toBe(false);
+        setAnimationLevel(before);
+    });
+
+    it('anderes Handy: Wurf des Mitspielers bricht die eigene Becherwahl nicht ab', () => {
+        const mate = createGame();
+        mate.selectPlayer(1);
+        mate.throwMiss('miss');
+        const game = createGame();
+        game.toggleBouncer();
+        game.tapCup(4);
+        expect(game.syncActions(copy(mate.actions.value))).toBeNull();
+        expect(game.pick.value).toMatchObject({ cup: 4, needed: 1 });
+        game.tapCup(9);
+        expect(game.actions.value).toMatchObject([{ player: 1, outcome: 'miss' }, { player: 0, outcome: 'hit', cup: 4, extraCups: [9] }]);
     });
 
     it('meldet das Feld des Nullwurfs mit den Bechern, die gerade standen', () => {

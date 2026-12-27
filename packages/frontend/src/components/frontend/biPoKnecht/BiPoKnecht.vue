@@ -384,6 +384,8 @@ const { profileName } = useProfile();
 const sheet = ref<'scoreboard' | 'timeline' | 'edit' | 'live' | 'menu' | 'special' | 'trickshot' | 'ownCup' | 'warning' | 'penaltyCup' | null>(null);
 const editTurn = ref<number | null>(null);
 const openTurnEditor = (turnIndex: number) => {
+    // Der Ball auf dem Feld ginge beim Uebernehmen der Korrektur verloren: vorher eintragen
+    game.settlePending();
     editTurn.value = turnIndex;
     sheet.value = 'edit';
 };
@@ -763,8 +765,7 @@ const catchWindow = ref<{ index: number; team: number } | null>(null);
 watch(() => game.actions.value.length, (length, previous) => {
     catchWindow.value = null;
     const last = game.actions.value[length - 1];
-    // Kam der Nullwurf aus "Wohin danach?", konnte man den Fang dort schon eintragen: nicht noch einmal fragen
-    if (!proActive.value || length <= (previous ?? 0) || last?.type !== 'throw' || last.outcome !== 'miss' || game.settledIndex.value === length - 1) return;
+    if (!proActive.value || length <= (previous ?? 0) || last?.type !== 'throw' || last.outcome !== 'miss') return;
     catchWindow.value = { index: length - 1, team: game.getStateAfter(length - 1).activeTeamIndex };
 });
 const roundEndPending = computed(() => {
@@ -786,6 +787,10 @@ watch(sheet, (value, before) => {
     game.replaceActions([...game.actions.value, miss]);
 });
 
+// Landestelle und Kante des gefangenen Nullwurfs bleiben am Trickshot
+const touchedBy = (miss: KnechtAction | null) => miss?.type !== 'throw' ? undefined
+    : { ...(miss.spot && { spot: miss.spot }), ...(miss.edge && { edge: miss.edge }), ...(miss.touches && { touches: miss.touches }) };
+
 let trickshotAt: number | undefined;      // Knopf gedrueckt: Zeitpunkt des Wurfs, auch wenn der Faenger erst danach gewaehlt wird
 const openTrickshot = async (time?: number) => {
     trickshotAt = time;
@@ -801,7 +806,7 @@ const openTrickshot = async (time?: number) => {
         await nextTick();
         game.selectPlayer(miss.player);
         // Ohne Ton: der Nullwurf hatte schon seinen
-        if (activeTeam.value.players.length === 1) return game.trickshot(0, true);
+        if (activeTeam.value.players.length === 1) return game.trickshot(0, true, undefined, touchedBy(miss));
         missBeforeCatch = miss;
         sheet.value = 'trickshot';
         return;
@@ -812,9 +817,9 @@ const openTrickshot = async (time?: number) => {
 };
 
 const catchTrickshot = (catcher: number) => {
-    const fromMiss = !!missBeforeCatch;
+    const miss = missBeforeCatch;
     missBeforeCatch = null;
-    game.trickshot(catcher, fromMiss, trickshotAt);
+    game.trickshot(catcher, !!miss, trickshotAt, touchedBy(miss));
     sheet.value = null;
 };
 

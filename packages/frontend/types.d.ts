@@ -130,10 +130,12 @@ declare global {
     // Zusatzbecher (Bouncer, Bombe) fehlen, wenn sonst der letzte Becher gefallen waere.
     // bouncer: Treffer war zusaetzlich ein Bouncer (z.B. Balls Back per Bouncer).
     // edge (Knecht Pro): der Ball war vorher an der Kante und ist dann doch reingegangen
-    type HitTurn = { cupIndex: number; edge?: EdgeHit };
+    type HitTurn = { cupIndex: number; edge?: EdgeHit; touches?: BallTouch[] };
     // Nullwurf: spot = wo der Ball gelandet ist (Becherdurchmesser, Ursprung Becher 1, x nach rechts, y nach hinten,
     // aus Sicht des Werfers), edge = Ball hat die Kante eines Bechers getroffen
-    type MissTurn = { spot?: { x: number; y: number }; edge?: EdgeHit };
+    // touches: alle Beruehrungen der Reihe nach, wenn der Ball Kanten und Tisch gemischt oder mehrmals den Tisch beruehrt hat (auch bei Treffern und Trickshots)
+    type BallTouch = { cup: number; angle: number } | { x: number; y: number };
+    type MissTurn = { spot?: { x: number; y: number }; edge?: EdgeHit; touches?: BallTouch[] };
     type EdgeSide = 'vorne' | 'vorne-rechts' | 'rechts' | 'hinten-rechts' | 'hinten' | 'hinten-links' | 'links' | 'vorne-links';
     // cup: Becher-Index (0-9), side: grobe Seite aus dem Tipp. Knecht Pro: angle = genaue Stelle am Rand in Grad
     // (0 = vorne zum Werfer, positiv = rechts), second = zweite Kontaktstelle bei einer Doppelkante.
@@ -146,7 +148,7 @@ declare global {
     type AirballTurn = { side?: 'links' | 'rechts' };   // aus Sicht des Werfers, bezogen auf die stehenden Becher (aeltere Eintraege ohne)
     type BombTurn = { cupIndex1: number, cupIndex2?: number, cupIndex3?: number, cupIndex4?: number, bouncer?: boolean };   // cupIndex4 / bouncer: Bombe per Bouncer (4 Becher)
     type BouncerTurn = { cupIndex1: number, cupIndex2?: number };
-    type TrickshotTurn = { catcherIndex?: number; spot?: { x: number; y: number }; edge?: EdgeHit };     // wer den Ball gefangen hat und den Trickshot wirft; spot/edge: was der Ball vorher beruehrt hat
+    type TrickshotTurn = { catcherIndex?: number; spot?: { x: number; y: number }; edge?: EdgeHit; touches?: BallTouch[] };     // wer den Ball gefangen hat und den Trickshot wirft; spot/edge: was der Ball vorher beruehrt hat
     type OnFireTurn = { cupIndex: number, cupIndex2?: number, bouncer?: boolean };
     type BallsBackTurn = { cupIndex1: number, cupIndex2?: number, bouncer?: boolean };
     type LastCupTurn = { cupIndex: number, double?: boolean };   // double: weiterer Ball in den letzten Becher (Sofortsieg)

@@ -61,11 +61,13 @@ const last = computed(() => balls.value[balls.value.length - 1]);
 const ringSize = computed(() => Math.max(props.ballSize * 2.1, 40));
 
 // Pfeil vom Rand des einen Balls zum Rand des naechsten
-const arrows = computed(() => balls.value.slice(1).map((ball, index) => {
+const arrows = computed(() => balls.value.slice(1).flatMap((ball, index) => {
     const from = balls.value[index];
     const dx = ball.x - from.x, dy = ball.y - from.y;
     const length = Math.hypot(dx, dy) || 1;
     const gap = props.ballSize / 2 + 3;
+    // Fast dieselbe Stelle noch einmal: kein Platz fuer einen Pfeil
+    if (length <= gap * 2) return [];
     return {
         x1: from.x + dx / length * gap, y1: from.y + dy / length * gap,
         x2: ball.x - dx / length * gap, y2: ball.y - dy / length * gap,

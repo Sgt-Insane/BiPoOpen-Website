@@ -3,6 +3,7 @@
         class="KnechtPlayers"
         :class="{ 'kn-players--active': isActive, 'kn-players--rotated': rotated, 'kn-players--compact': compact }"
         :style="{ '--kn-team-color': getTeamColor(game.match, teamIndex) }"
+        @click="startNextTurn"
     >
         <div class="kn-players-header">
             <Avatar v-if="team.logo" :name="teamName" :avatarImage="team.logo" shape="square" class="kn-team-logo" />
@@ -98,6 +99,10 @@ const choosePlayer = (playerIndex: number) => {
     markHintSeen();
     props.game.takeBall(playerIndex, pressedAt ?? undefined);
     pressedAt = null;
+};
+// Der letzte Ball des Zugs liegt noch auf dem Feld, das andere Team will schon werfen: sein Feld antippen, der Ball ist weg
+const startNextTurn = () => {
+    if (!props.readonly && !isActive.value && props.game.pendingEndsTurn.value) props.game.settlePending();
 };
 // Zeitpunkt, an dem der Finger die Karte beruehrt (Tastatur: keiner)
 let pressedAt: number | null = null;

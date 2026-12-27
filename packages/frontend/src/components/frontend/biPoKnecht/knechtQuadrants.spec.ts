@@ -25,6 +25,16 @@ describe('Quadranten', () => {
         expect(getMissSpot(null)).toBeNull();
     });
 
+    it('Restbecher an der Spitze umgeworfen, bevor jemand geworfen hat: das Spiel zaehlt trotzdem', () => {
+        const turns = [
+            turn(1, 'miss', { spot: { x: 1, y: 0 } }),
+            ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map(cup => turn(1, 'hit', { cupIndex: cup })),
+            turn(0, 'miss'), turn(0, 'miss'),
+            turn(0, 'owncup', { cups: [0] }),       // Becher 10 steht seit dem Zugwechsel an der Spitze
+        ];
+        expect(getMissQuadrants({ turns }).get(0)).toBe('kurz-rechts');
+    });
+
     it('spielt alte Spiele nach: Treffer, Re-Rack und einzelner Becher an der Spitze', () => {
         const spot = { x: 0.1, y: 2.5 };
         const turns = [

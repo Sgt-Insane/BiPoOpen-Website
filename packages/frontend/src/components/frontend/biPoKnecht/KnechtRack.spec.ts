@@ -64,6 +64,17 @@ describe('KnechtRack: Tippen und Halten', () => {
         expect(game.actions.value).toHaveLength(1);
     });
 
+    it('langsames Wischen ist kein Halten', () => {
+        fire('pointerdown', 40, 380);
+        vi.advanceTimersByTime(100);
+        fire('pointermove', 160, 380);
+        vi.advanceTimersByTime(400);
+        fire('pointerup', 300, 380);
+        click();
+        expect(game.pendingBall.value).toBeNull();
+        expect(game.actions.value).toHaveLength(0);
+    });
+
     it('Halten auf einen Becher: Ball klebt an genau dieser Kante, auch weit daneben', async () => {
         const { x, y } = centerOf(4);
         fire('pointerdown', x + 5, y);
@@ -79,6 +90,15 @@ describe('KnechtRack: Tippen und Halten', () => {
         expect(document.querySelector('.kbp-ring-time--running')).not.toBeNull();
         tap(centerOf(8).x, centerOf(8).y);
         expect(game.actions.value).toMatchObject([{ outcome: 'hit', cup: 8, edge: { cup: 4, angle: 90 } }]);
+    });
+
+    it('Feld des Nullwurfs leuchtet kurz und geht auch ohne Animationsende wieder weg', async () => {
+        tap(40, 380);
+        await nextTick();
+        expect(document.querySelector('.kn-quadrant')?.textContent).toBe('kurz links');
+        vi.advanceTimersByTime(700);
+        await nextTick();
+        expect(document.querySelector('.kn-quadrant')).toBeNull();
     });
 
     it('Halten auf dem Tisch, dann nichts = ein Nullwurf mit Aufprallstelle', () => {

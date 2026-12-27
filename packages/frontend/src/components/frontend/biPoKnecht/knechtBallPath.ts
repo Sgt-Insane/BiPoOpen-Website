@@ -60,12 +60,14 @@ export const contactPoint = (contact: BallContact, geometry: RackGeometry): Poin
     };
 };
 
-// Naechste Stelle. Noch einmal derselbe Becher bzw. noch einmal der Tisch verbessert die letzte Stelle.
-export const addContact = (path: BallContact[], contact: BallContact): BallContact[] => {
-    const last = path[path.length - 1];
-    const corrects = last && last.kind === contact.kind && (last.kind === 'table' || contact.kind === 'table' || last.cup === contact.cup);
-    return [...(corrects ? path.slice(0, -1) : path), contact];
-};
+// Naechste Stelle. Jedes Halten ist eine eigene Beruehrung, auch zweimal derselbe Becher oder zweimal der Tisch.
+export const addContact = (path: BallContact[], contact: BallContact): BallContact[] => [...path, contact];
+
+// Ganze Folge in der richtigen Reihenfolge. Nur noetig, wenn Kanten und Landestelle allein sie nicht zeigen:
+// Tisch vor, zwischen oder nach Kanten oder mehrmals auf dem Tisch.
+export const getPathTouches = (path: BallContact[]): BallTouch[] | undefined =>
+    path.length < 2 || path.every(contact => contact.kind === 'rim') ? undefined
+        : path.map(contact => contact.kind === 'rim' ? { cup: contact.cup, angle: contact.angle } : { x: contact.spot.x, y: contact.spot.y });
 
 // Alle Kanten des Wegs als gespeicherter Eintrag
 export const getPathEdge = (path: BallContact[]): EdgeHit | undefined => {

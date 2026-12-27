@@ -47,10 +47,10 @@ describe('Ball unterwegs: Halten auf Becher und Tisch', () => {
         expect(Math.hypot(front.x - back.x, front.y - back.y)).toBeCloseTo(2 * STEP + 20);
     });
 
-    it('anderer Becher = naechste Kante, derselbe Becher = Stelle verbessern', () => {
+    it('jedes Halten ist eine eigene Beruehrung, auch derselbe Becher', () => {
         expect(addContact([rim(2)], rim(5, 180))).toEqual([rim(2), rim(5, 180)]);
-        expect(addContact([rim(2)], rim(2, 90))).toEqual([rim(2, 90)]);
-        expect(addContact([table()], table(1, 1))).toEqual([table(1, 1)]);
+        expect(addContact([rim(2)], rim(2, 90))).toEqual([rim(2), rim(2, 90)]);
+        expect(addContact([table()], table(1, 1))).toEqual([table(), table(1, 1)]);
         expect(addContact([table()], rim(3))).toEqual([table(), rim(3)]);
     });
 

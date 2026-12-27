@@ -27,6 +27,10 @@ export const isValidEdge = (value: unknown) =>
     && isOptional(value.contacts, contacts => Array.isArray(contacts) && contacts.length <= MAX_CONTACTS && contacts.every(isContact))
     && isOptional(value.count, count => Number.isInteger(count) && (count as number) >= 1 && (count as number) <= MAX_CONTACTS);
 
+// Beruehrungen der Reihe nach: Kante (Becher, Winkel) oder Tisch (Stelle)
+const isValidTouches = (value: unknown) =>
+    Array.isArray(value) && value.length <= MAX_CONTACTS && value.every(touch => isContact(touch) || isValidSpot(touch));
+
 const isValidSide = (value: unknown) => value === 'links' || value === 'rechts';
 
 const MAX_TIMING_MS = 60 * 60 * 1000;
@@ -36,7 +40,7 @@ export const isValidTiming = (value: unknown) =>
     && isOptional(value.hold, isDuration) && isOptional(value.gap, isDuration)
     && isOptional(value.holdEstimated, isFlag) && isOptional(value.gapEstimated, isFlag);
 
-const CHECKS: Record<string, (value: unknown) => boolean> = { spot: isValidSpot, bounceSpot: isValidSpot, edge: isValidEdge, side: isValidSide, timing: isValidTiming };
+const CHECKS: Record<string, (value: unknown) => boolean> = { spot: isValidSpot, bounceSpot: isValidSpot, edge: isValidEdge, touches: isValidTouches, side: isValidSide, timing: isValidTiming };
 
 const cleanDetails = <T>(value: T): T => {
     if (!isObject(value)) return value;
