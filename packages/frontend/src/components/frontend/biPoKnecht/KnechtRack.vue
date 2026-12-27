@@ -180,32 +180,33 @@ const getAirballRect = () => root.value?.querySelector('.kn-zone-airball')?.getB
 const markBall = (kind: 'hit' | 'miss' | 'airball', point: Point, radius: number) => props.game.markBall(kind, point.x, point.y, radius * 2 * BALL_TO_CUP);
 
 // ─── Tippen = fertig ───
-const enterCup = (cup: number, field: RackGeometry) => {
-    if (!props.game.tapCup(cup)) return;
+// time: Finger beruehrt das Feld = Zeitpunkt des Wurfs
+const enterCup = (cup: number, field: RackGeometry, time?: number) => {
+    if (!props.game.tapCup(cup, time)) return;
     markBall('hit', field.centers[cup], field.radius);
     vibrate('hit');
 };
 
 // Airball, bzw. "Wohin danach?": Ball ist ueber den Tisch weg
-const enterAirball = (field: RackGeometry, tap?: Point) => {
+const enterAirball = (field: RackGeometry, tap?: Point, time?: number) => {
     const wasPending = !!props.game.pendingBall.value;
     const side = tap && getAirballSide(getSpot(tap, field), getAimedCups(props.game.state.value));
-    if (!props.game.throwMiss('airball', { side })) return;
+    if (!props.game.throwMiss('airball', { side }, time)) return;
     vibrate(wasPending ? 'table' : 'airball');
     const rect = getAirballRect();
     const point = tap ?? (rect && { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
     if (point) markBall('airball', point, field.radius);
 };
 
-const enterTable = (field: RackGeometry, tap?: Point) => {
+const enterTable = (field: RackGeometry, tap?: Point, time?: number) => {
     const detail: ReturnType<typeof classifyMiss> | undefined = tap && classifyMiss(tap, field);
     const atEdge = !!detail?.edge && !props.game.pendingBall.value;
-    if (!props.game.throwMiss('miss', detail)) return;
+    if (!props.game.throwMiss('miss', detail, time)) return;
     if (tap) markBall('miss', tap, field.radius);
     vibrate(atEdge ? 'edge' : 'table');
 };
 
-const enterTap = (tap: Point) => {
+const enterTap = (tap: Point, time: number) => {
     const field = getGeometry();
     if (!field) return;
     const pick = props.game.pick.value;
@@ -215,12 +216,12 @@ const enterTap = (tap: Point) => {
         if (cup !== null) enterCup(cup, field);
         return;
     }
-    if (contains(getAirballRect(), tap)) return enterAirball(field, tap);
+    if (contains(getAirballRect(), tap)) return enterAirball(field, tap, time);
     // Platz eines abgeraeumten Bechers (oder sonst nicht treffbar): zaehlt wie ein Tipp auf den Tisch
     // Nach dem Halten darf der Tipp etwas neben dem Becher liegen: "rein" ist dann viel wahrscheinlicher als "weg"
     const cup = cupAt(tap, field, props.game.pendingBall.value ? 1.2 : 1);
-    if (cup !== null && props.game.hittableCups.value.has(cup)) return enterCup(cup, field);
-    enterTable(field, tap);
+    if (cup !== null && props.game.hittableCups.value.has(cup)) return enterCup(cup, field, time);
+    enterTable(field, tap, time);
 };
 
 // ─── Tippen oder Halten ───
@@ -302,7 +303,7 @@ const onPointerUp = (event: PointerEvent) => {
     const slip = Math.hypot(event.clientX - start.x, event.clientY - start.y);
     cancelPress();
     if (contact) props.game.placeBall(contact, time);
-    else if (slip <= TAP_SLIP) enterTap(start);
+    else if (slip <= TAP_SLIP) enterTap(start, time);
 };
 
 const onPointerCancel = (event: PointerEvent) => { if (event.pointerId === press?.pointerId) cancelPress(); };

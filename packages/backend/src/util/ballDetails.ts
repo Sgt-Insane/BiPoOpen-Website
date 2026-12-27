@@ -1,4 +1,4 @@
-// Angaben des BiPo Knecht zum Ballweg: Landestelle, Kante und Seite eines Airballs. Nur Statistik, aendern nie den Spielstand.
+// Angaben des BiPo Knecht zum Ballweg (Landestelle, Kante, Seite eines Airballs) und zur Zugzeit. Nur Statistik, aendern nie den Spielstand.
 // Ungueltige Angaben fallen weg, der Wurf selbst bleibt. Gueltige bleiben unveraendert (dasselbe Objekt): die Handys
 // vergleichen ihren Stand mit dem des Servers.
 
@@ -29,7 +29,14 @@ export const isValidEdge = (value: unknown) =>
 
 const isValidSide = (value: unknown) => value === 'links' || value === 'rechts';
 
-const CHECKS: Record<string, (value: unknown) => boolean> = { spot: isValidSpot, bounceSpot: isValidSpot, edge: isValidEdge, side: isValidSide };
+const MAX_TIMING_MS = 60 * 60 * 1000;
+const isDuration = (value: unknown) => isNumber(value, MAX_TIMING_MS) && value >= 0;
+export const isValidTiming = (value: unknown) =>
+    isObject(value) && hasOnly(value, ['hold', 'holdEstimated', 'gap', 'gapEstimated'])
+    && isOptional(value.hold, isDuration) && isOptional(value.gap, isDuration)
+    && isOptional(value.holdEstimated, isFlag) && isOptional(value.gapEstimated, isFlag);
+
+const CHECKS: Record<string, (value: unknown) => boolean> = { spot: isValidSpot, bounceSpot: isValidSpot, edge: isValidEdge, side: isValidSide, timing: isValidTiming };
 
 const cleanDetails = <T>(value: T): T => {
     if (!isObject(value)) return value;
@@ -41,11 +48,13 @@ const cleanDetails = <T>(value: T): T => {
 // Laufendes Spiel: die Angaben stehen direkt an der Aktion
 export const cleanActions = (actions: any[]): any[] => actions.map(cleanDetails);
 
-// Gespeichertes Spiel: die Angaben stehen in data des Eintrags
+// Gespeichertes Spiel: die Angaben stehen in data des Eintrags, die Zugzeit am Eintrag selbst
 export const cleanTurns = (turns: unknown): any => Array.isArray(turns)
     ? turns.map(turn => {
         if (!isObject(turn)) return turn;
         const data = cleanDetails(turn.data);
+        const { timing, ...rest } = turn;
+        if (timing !== undefined && !isValidTiming(timing)) return { ...rest, data };
         return data === turn.data ? turn : { ...turn, data };
     })
     : turns;

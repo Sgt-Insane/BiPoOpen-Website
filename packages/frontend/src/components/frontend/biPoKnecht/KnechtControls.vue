@@ -22,7 +22,8 @@
             :class="{ 'kn-control--armed': trickshotActive || game.trickshotPending.value }"
             :aria-pressed="trickshotActive || game.trickshotPending.value"
             :disabled="!!game.pick.value || trickshotLocked"
-            @click="$emit('trickshot')"
+            @pointerdown="pressedAt = Date.now()"
+            @click="$emit('trickshot', pressedAt ?? Date.now()); pressedAt = null"
         >
             <KnechtIcon name="trickshot" />
             <span>{{ trickshotLabel }}</span>
@@ -31,14 +32,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import KnechtIcon from './KnechtIcon.vue';
 import type { BiPoKnechtGame } from './useBiPoKnecht';
 
 // pro: Knecht Pro. Trickshot erst, wenn der Ball auf den Tisch ging (catchReady), dann heisst Antippen "gefangen".
 // In jedem Modus: liegt der Ball noch auf dem Feld ("Wohin danach?"), heisst Antippen "gefangen".
 const props = defineProps<{ game: BiPoKnechtGame; trickshotActive?: boolean; pro?: boolean; catchReady?: boolean }>();
-defineEmits<{ trickshot: [] }>();
+// time: Finger beruehrt den Knopf (Zeitpunkt des Wurfs, nicht der Auswahl des Faengers)
+defineEmits<{ trickshot: [time: number] }>();
+const pressedAt = ref<number | null>(null);
 
 const trickshotLocked = computed(() => !!props.pro && !props.game.pendingBall.value && !props.catchReady && !props.trickshotActive && !props.game.trickshotPending.value);
 const bouncerLabel = computed(() => props.game.bouncerArmed.value ? 'Bouncer aktiv' : 'Bouncer');

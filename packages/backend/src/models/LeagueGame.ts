@@ -32,6 +32,18 @@ const EventSchema = new Schema(
   { _id: false }
 );
 
+// Zugzeit eines Wurfs in Millisekunden ohne Pausen (fehlt bei Altdaten): hold = Ball in der Hand bis zum Wurf,
+// gap = Abstand zum Wurf davor, ...Estimated = nur geschaetzt. Geprueft in util/ballDetails.ts.
+const TimingSchema = new Schema(
+  {
+    hold: { type: Number, min: 0 },
+    holdEstimated: { type: Boolean },
+    gap: { type: Number, min: 0 },
+    gapEstimated: { type: Boolean }
+  },
+  { _id: false }
+);
+
 // TurnSchema
 const TurnSchema = new Schema(
   {
@@ -58,7 +70,8 @@ const TurnSchema = new Schema(
     // flexibel für alle Turn-Datenstrukturen. Nicht required: Mongoose entfernt leere Objekte ({} bei miss/airball)
     // beim Speichern, sonst liesse sich ein Spiel mit Wuerfen danach nie wieder speichern (z.B. Teamname aendern).
     data: { type: Schema.Types.Mixed },
-    time: { type: Number, required: true }
+    time: { type: Number, required: true },
+    timing: { type: TimingSchema, default: undefined }
   },
   { _id: false }
 );

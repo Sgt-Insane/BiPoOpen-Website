@@ -120,7 +120,12 @@ declare global {
         type: 'hit' | 'miss' | 'airball' | 'bomb' | 'bouncer' | 'trickshot' | 'onfire' | 'ballsback' | 'lastCup' | 'deathcup' | 'owncup' | 'penalty';
         data: HitTurn | MissTurn | AirballTurn | BombTurn | BouncerTurn | TrickshotTurn | OnFireTurn | BallsBackTurn | LastCupTurn | DeathcupTurn | OwnCupTurn | PenaltyTurn;
         time: number; 
+        timing?: ThrowTiming;       // Zugzeit (aeltere Spiele ohne)
     };
+
+    // Zugzeit eines Wurfs in Millisekunden, ohne Pausen. hold: Ball in der Hand bis zum Wurf, gap: Abstand zum Wurf davor.
+    // holdEstimated / gapEstimated: nur geschaetzt (Spieler nicht angetippt, anderes Handy, nachgetragen)
+    type ThrowTiming = { hold?: number; holdEstimated?: boolean; gap?: number; gapEstimated?: boolean };
 
     // Zusatzbecher (Bouncer, Bombe) fehlen, wenn sonst der letzte Becher gefallen waere.
     // bouncer: Treffer war zusaetzlich ein Bouncer (z.B. Balls Back per Bouncer).

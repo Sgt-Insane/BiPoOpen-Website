@@ -2,6 +2,7 @@ import {
     applyAction, getAllowedThrowers, getHittableCups, getStandingCups, getTeamPoints, previewHit, replay,
     type KnechtAction, type KnechtConfig, type KnechtState,
 } from './knechtEngine';
+import { isThrowAction, keepTiming, mergeGap } from './knechtTurnClock';
 
 // Nachbearbeiten: eine Aenderung an einem frueheren Eintrag uebernehmen und die spaeteren Eintraege
 // so wenig wie moeglich anpassen, statt die ganze Aenderung abzulehnen.
@@ -76,7 +77,7 @@ const fixAction = (state: KnechtState, action: KnechtAction, swap: CupSwap, name
         if (allowed.length && !allowed.includes(fixed.player)) {
             const player = allowed[0];
             notes.push(`Werfer ${names(team, fixed.player)} → ${names(team, player)}`);
-            fixed = { ...fixed, player };
+            fixed = { ...fixed, player, ...keepTiming(fixed.timing, false) };
         }
     }
 
@@ -128,6 +129,15 @@ export const planEdit = (
     let errorTime: number | null = null;
 
     const tail = replacement ? [replacement, ...actions.slice(editIndex + 1)] : actions.slice(editIndex + 1);
+    // Geloeschter Wurf: der Abstand des naechsten Wurfs geht jetzt bis zu dem davor
+    const deleted = replacement ? undefined : actions[editIndex];
+    const nextThrow = deleted && isThrowAction(deleted) ? tail.findIndex(isThrowAction) : -1;
+    const follower = tail[nextThrow];
+    if (deleted && isThrowAction(deleted) && follower && isThrowAction(follower) && follower.timing) {
+        const { timing, ...rest } = follower;
+        const merged = mergeGap(deleted.timing, timing);
+        tail[nextThrow] = { ...rest, ...(merged && { timing: merged }) } as KnechtAction;
+    }
     for (let offset = 0; offset < tail.length; offset++) {
         const action = tail[offset];
         const isEdited = replacement !== null && offset === 0;

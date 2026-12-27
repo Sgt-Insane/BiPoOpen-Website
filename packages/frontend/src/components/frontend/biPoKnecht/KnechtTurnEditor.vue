@@ -123,6 +123,7 @@ import { computed, nextTick, reactive, ref, watch } from 'vue';
 import KnechtIcon from './KnechtIcon.vue';
 import { CUP_ROWS, getActionIndexOfTurn, getAllowedThrowers, getHittableCups, getTeamPoints, previewHit, type KnechtAction, type ThrowOutcome } from './knechtEngine';
 import { planEdit } from './knechtEditRepair';
+import { keepTiming } from './knechtTurnClock';
 import { formatPoints, getPlayerName, getTeam, getTeamColor, getTeamName } from './KnechtUtilFunctions';
 import type { BiPoKnechtGame } from './useBiPoKnecht';
 
@@ -178,12 +179,14 @@ watch(action, (current) => {
 const buildAction = (): KnechtAction | null => {
     const current = action.value;
     if (current?.type !== 'throw' && current?.type !== 'trickshot') return null;
-    if (draft.outcome === 'trickshot') return { type: 'trickshot', player: draft.player, catcher: draft.catcher, time: current.time };
+    // Die Zugzeit gehoert zum Wurf, egal was daraus wurde
+    const timing = keepTiming(current.timing, draft.player === current.player);
+    if (draft.outcome === 'trickshot') return { type: 'trickshot', player: draft.player, catcher: draft.catcher, time: current.time, ...timing };
     if (draft.outcome !== 'hit') {
         // Landestelle und Kante eines Nullwurfs bleiben beim Korrigieren erhalten
         const keep = draft.outcome === 'miss' && current.type === 'throw' && current.outcome === 'miss' ? { spot: current.spot, edge: current.edge }
             : draft.outcome === 'airball' && current.type === 'throw' && current.outcome === 'airball' ? { side: current.side } : {};
-        return { type: 'throw', player: draft.player, outcome: draft.outcome, time: current.time, ...keep };
+        return { type: 'throw', player: draft.player, outcome: draft.outcome, time: current.time, ...keep, ...timing };
     }
     if (draft.cup === undefined || !hittable.value.includes(draft.cup)) return null;
 
@@ -192,7 +195,7 @@ const buildAction = (): KnechtAction | null => {
     const extraCups = [...kept, ...preview.extraCandidates.filter(cup => !kept.includes(cup))].slice(0, preview.extrasNeeded);
     return { type: 'throw', player: draft.player, outcome: 'hit', cup: draft.cup, bouncer: draft.bouncer, extraCups, time: current.time,
         // Kante und Aufprallstelle gehoeren zum Ball, auch wenn Werfer oder Becher korrigiert werden
-        ...(current.type === 'throw' && current.outcome === 'hit' && { ...(draft.bouncer && current.spot && { spot: current.spot }), ...(current.edge && { edge: current.edge }) }) };
+        ...(current.type === 'throw' && current.outcome === 'hit' && { ...(draft.bouncer && current.spot && { spot: current.spot }), ...(current.edge && { edge: current.edge }) }), ...timing };
 };
 
 const names = (teamIndex: number, playerIndex: number) => getPlayerName(props.game.match, teamIndex, playerIndex);

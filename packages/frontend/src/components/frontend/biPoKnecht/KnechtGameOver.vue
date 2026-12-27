@@ -43,11 +43,14 @@
                 </template>
 
                 <template v-if="throwTimes">
-                    <div class="kn-over-section-title">Wurfzeit <span class="kn-over-section-hint">netto {{ formatSeconds(throwTimes.netSeconds) }}</span></div>
+                    <div class="kn-over-section-title">Haltezeit <span class="kn-over-section-hint">Ball in der Hand bis zum Wurf</span></div>
                     <div class="kn-over-times">
                         <div v-for="entry in throwTimes.players" :key="`${entry.teamIndex}-${entry.playerIndex}`" class="kn-over-time" :style="{ '--kn-team-color': getTeamColor(match, entry.teamIndex) }">
                             <span>{{ getPlayerName(match, entry.teamIndex, entry.playerIndex) }}</span>
-                            <strong>Ø {{ formatSeconds(entry.average) }}</strong>
+                            <span class="kn-over-time-value">
+                                <strong>{{ entry.average === null ? '–' : `Ø ${formatSeconds(entry.average)}` }}</strong>
+                                <small>{{ entry.count }} gemessen<template v-if="entry.estimated"> · {{ entry.estimated }} geschätzt</template></small>
+                            </span>
                         </div>
                     </div>
                 </template>
@@ -151,7 +154,7 @@ const awardEntries = computed(() => getAwards(stats.value)
     .filter((entry): entry is { award: KnechtAward; index: number } => !!entry.award));
 const duration = computed(() => formatDuration(match.time, state.value.turns.at(-1)?.time));
 const saveLabel = getSaveLabel(match.time ?? 0);
-// Knecht Pro: Wurfzeiten, falls "Zug starten" genutzt wurde
+// Nur gemessene Zeiten (Spieler angetippt) zaehlen in den Schnitt
 const throwTimes = computed(() => getThrowTimes(state.value.turns, state.value.markers));
 
 const reasonText = computed(() => {
@@ -349,6 +352,16 @@ const save = async (rematch: boolean) => {
     border-radius: 10px;
     background: var(--bp-surface);
     font-size: 13px;
+}
+.kn-over-time-value{
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    white-space: nowrap;
+}
+.kn-over-time-value small{
+    font-size: 10px;
+    color: var(--bp-text-muted);
 }
 .kn-referee{
     width: 100%;

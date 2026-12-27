@@ -9,6 +9,7 @@
             :actions="game.actions"
             :refereeUsed="game.refereeUsed"
             :initialPaused="!!game.paused"
+            :initialClock="game.clock"
             :live="isFeatureOn('live') || isFeatureOn('anstossen') || live.binding.value ? liveInfo : null"
             :saveHandler="live.binding.value ? saveShared : undefined"
             :savingText="savingText"
@@ -55,6 +56,7 @@ import router from '@/router.js';
 import BiPoKnecht from './BiPoKnecht.vue';
 import type { KnechtAction } from './knechtEngine';
 import { formatPoints, getResultPath, getTeamColor, getTeamName, normalizeTeams, saveKnechtGame, toRematch } from './KnechtUtilFunctions';
+import type { TurnClock } from './knechtTurnClock';
 import { clearStoredGame, loadStoredGame, storeGame } from './knechtStorage';
 import { useKnechtLaunch } from './useKnechtLaunch';
 import { isDemoMode } from '@/util/demoGames';
@@ -74,6 +76,7 @@ type ActiveGame = {
     refereeUsed: boolean;
     lobby?: string | null;      // PIN der Anstoss-Lobby, aus der das Spiel gestartet wurde
     paused?: boolean;           // pausiert (bleibt beim Fortsetzen pausiert)
+    clock?: TurnClock;          // laufende Uhren der Werfer
 };
 
 const toast = useToast();
@@ -96,6 +99,7 @@ const persist = () => {
         live: live.binding.value,
         lobby: game.value.lobby ?? null,
         paused: !!game.value.paused,
+        clock: game.value.clock,
     });
 };
 
@@ -308,14 +312,14 @@ const newGame = (match: Match) => {
 const resume = () => {
     const stored = loadStoredGame();
     if (!stored) return false;
-    const { match, startTeamIndex, actions, refereeUsed, lobby, paused } = stored;
-    game.value = { key: ++gameKey, match, startTeamIndex, actions, refereeUsed, lobby, paused };
+    const { match, startTeamIndex, actions, refereeUsed, lobby, paused, clock } = stored;
+    game.value = { key: ++gameKey, match, startTeamIndex, actions, refereeUsed, lobby, paused, clock };
     // Bindung aus einer frueheren Version (erstes/zweites Handy) passt nicht mehr: ohne sie weiter, Live startet neu
     if (isCurrentBinding(stored.live)) live.resume(stored.live);
     return true;
 };
 
-const onChange = (progress: { startTeamIndex: number | null; actions: KnechtAction[]; refereeUsed: boolean; paused: boolean }) => {
+const onChange = (progress: { startTeamIndex: number | null; actions: KnechtAction[]; refereeUsed: boolean; paused: boolean; clock?: TurnClock }) => {
     if (!game.value) return;
     Object.assign(game.value, progress);
     persist();

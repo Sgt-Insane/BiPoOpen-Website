@@ -69,7 +69,7 @@
             </button>
         </div>
 
-        <!-- Spieler: zugeklappt Becher (gross), Elo und Titel. Antippen klappt Wuerfe, Quote, Wurfzeit
+        <!-- Spieler: zugeklappt Becher (gross), Elo und Titel. Antippen klappt Wuerfe, Quote, Haltezeit
              und den Link zum Profil auf (immer nur ein Spieler offen). -->
         <div v-if="showNames && tab === 'players'" class="mtl-players">
             <div v-for="team in playerRows" :key="team.teamIndex" class="mtl-players-team" :style="{ '--mtl-team-color': getTeamColor(match, team.teamIndex) }">
@@ -100,7 +100,7 @@
                         <div class="mtl-player-stats">
                             <span><b>{{ row.throws }}</b><small>Würfe</small></span>
                             <span><b>{{ row.accuracy }} %</b><small>Quote</small></span>
-                            <span v-if="row.throwTime !== null"><b>{{ formatSeconds(row.throwTime) }}</b><small>Ø Wurfzeit</small></span>
+                            <span v-if="row.throwTime"><b>{{ formatSeconds(row.throwTime.average) }}</b><small>Ø Haltezeit ({{ row.throwTime.count }} gemessen)</small></span>
                         </div>
                         <button type="button" class="mtl-player-profile" @click="openPlayerProfile(row.name)">
                             Zum Profil von {{ row.shortName }} <i class="pi pi-angle-right" aria-hidden="true"></i>
@@ -409,11 +409,11 @@ const awards = computed(() => props.live ? [] : getAwards(playerStats.value));
 // Elo je Spieler nach diesem Spiel (nicht gewertete Spiele, z.B. Unentschieden, zeigen nichts)
 const { loadEloRatings, getMatchElo, getElo } = useEloRatings();
 loadEloRatings();
-// Aufgeklappter Spieler (Wuerfe, Quote, Wurfzeit, Profil-Link), immer nur einer
+// Aufgeklappter Spieler (Wuerfe, Quote, Haltezeit, Profil-Link), immer nur einer
 const openPlayer = ref<string | null>(null);
 const togglePlayer = (key: string) => { openPlayer.value = openPlayer.value === key ? null : key; };
 
-// Je Spieler: Elo (sobald geladen und das Spiel gewertet ist), Becher, Trefferquote, Titel und Wurfzeit
+// Je Spieler: Elo (sobald geladen und das Spiel gewertet ist), Becher, Trefferquote, Titel und Haltezeit
 const playerRows = computed(() => {
     const sides = getMatchElo(props.match);
     const stats = playerStats.value;
@@ -436,7 +436,7 @@ const playerRows = computed(() => {
                 accuracy: entry ? getAccuracy(entry) : 0,
                 elo: change ? { delta: change.delta, rating: change.rating } : null,
                 award: awards.value[statIndex] ?? null,
-                throwTime: time?.average ?? null,
+                throwTime: time && time.average !== null ? { average: time.average, count: time.count } : null,
             };
         }),
     }));
@@ -821,7 +821,7 @@ onBeforeUnmount(() => resizeObserver?.disconnect());
     font-size: 10px;
     color: var(--bp-text-subtle);
 }
-/* Aufgeklappt: Wuerfe, Quote, Wurfzeit und Link zum Profil, buendig mit dem Namen */
+/* Aufgeklappt: Wuerfe, Quote, Haltezeit und Link zum Profil, buendig mit dem Namen */
 .mtl-player-details{
     display: flex;
     flex-direction: column;

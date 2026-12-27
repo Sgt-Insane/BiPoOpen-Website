@@ -29,13 +29,13 @@ export type KnechtConfig = {
 export type ThrowOutcome = 'hit' | 'miss' | 'airball';
 
 export type KnechtAction =
-    | { type: 'throw'; player: number; outcome: ThrowOutcome; cup?: number; bouncer?: boolean; extraCups?: number[]; time: number; spot?: { x: number; y: number }; edge?: EdgeHit; side?: 'links' | 'rechts' }    // side: Airball
-    | { type: 'trickshot'; player: number; catcher: number; time: number; spot?: { x: number; y: number }; edge?: EdgeHit }   // player hat verfehlt, catcher wirft den Trickshot
+    | { type: 'throw'; player: number; outcome: ThrowOutcome; cup?: number; bouncer?: boolean; extraCups?: number[]; time: number; spot?: { x: number; y: number }; edge?: EdgeHit; side?: 'links' | 'rechts'; timing?: ThrowTiming }    // side: Airball
+    | { type: 'trickshot'; player: number; catcher: number; time: number; spot?: { x: number; y: number }; edge?: EdgeHit; timing?: ThrowTiming }   // player hat verfehlt, catcher wirft den Trickshot
     | { type: 'reRack'; time: number }
-    | { type: 'turnStart'; time: number }
+    | { type: 'turnStart'; time: number }      // frueher in Knecht Pro ("Zug starten"), nur noch in aelteren Spielen
     // Ellenbogen ueber der Tischkante (Schiedsrichter): 1. Call je Person gelb, ab dem 2. rot mit Strafbecher
-    | { type: 'elbow'; team: number; player: number; cups: number[]; time: number; card?: 'yellow' | 'red'; reason?: string }           // Knecht Pro: Werfer haben die Baelle, die Zeit fuer den Zug laeuft
-    | { type: 'deathcup'; player: number; time: number }
+    | { type: 'elbow'; team: number; player: number; cups: number[]; time: number; card?: 'yellow' | 'red'; reason?: string }
+    | { type: 'deathcup'; player: number; time: number; timing?: ThrowTiming }
     | { type: 'ownCup'; team: number; player: number; cups: number[]; time: number };
 
 export type Rack = { hit: number[]; pending: number[] };
@@ -185,6 +185,17 @@ export const getAllowedThrowers = (state: KnechtState): number[] => {
     if (playerCount === 1) return all;
     const free = all.filter(player => !round.owners.includes(player));
     return free.length > 0 ? free : all;
+};
+
+// Wer kann gerade einen Ball in der Hand haben? Alle, die werfen duerfen, und wer seinen Ball dieser Runde noch vor sich
+// hat (2 gegen 2: beide gleichzeitig, auch waehrend der Mitspieler On Fire weiterwirft).
+export const canHoldBall = (state: KnechtState, player: number): boolean => {
+    if (state.status !== 'playing') return false;
+    if (getAllowedThrowers(state).includes(player)) return true;
+    const { round } = state;
+    const opened = round.ballsDone + (round.current ? 1 : 0);
+    if (round.fixedOwners) return round.fixedOwners.slice(opened).includes(player);
+    return opened < round.ballCount && player < state.config.playerCounts[state.activeTeamIndex] && !round.owners.includes(player);
 };
 
 // Spieler, die in dieser Runde schon geworfen haben (fuer das Ausgrauen)
@@ -671,9 +682,9 @@ const applyActionInPlace = (state: KnechtState, action: KnechtAction) => {
     if (state.status !== 'playing') fail('Das Spiel ist bereits vorbei');
     state.banner = null;
     state.events = [];
+    const turnsBefore = state.turns.length;
     switch (action.type) {
         case 'throw': {
-            const turnsBefore = state.turns.length;
             applyThrow(state, action);
             // Knecht Pro: Treffer ueber die Kante - die Kante gehoert zum Treffer (nur Statistik)
             // Bouncer: wo der Ball auf dem Tisch aufkam (bounceSpot)
@@ -693,6 +704,8 @@ const applyActionInPlace = (state: KnechtState, action: KnechtAction) => {
         case 'elbow': applyElbow(state, action); break;
         default: fail('Unbekannte Aktion');
     }
+    // Zugzeit gehoert zum Wurf (nur Statistik)
+    if ('timing' in action && action.timing && state.turns[turnsBefore]) state.turns[turnsBefore].timing = { ...action.timing };
 };
 
 export const applyAction = (state: KnechtState, action: KnechtAction): KnechtState => {

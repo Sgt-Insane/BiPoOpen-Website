@@ -1,47 +1,57 @@
-// Knecht Pro: Wurfzeiten aus "Zug starten". Ab dem Start eines Zugs zaehlt die Zeit bis zum ersten Wurf,
-// danach jeweils bis zum naechsten Wurf desselben Zugs. Das Baelleholen zwischen den Zuegen faellt so heraus.
+import { MAX_HOLD_MS } from './knechtTurnClock';
+
+// Haltezeit je Spieler: Ball in der Hand bis zum Wurf. Nur gemessene Werte zaehlen in den Schnitt, geschaetzte
+// (Spieler nicht angetippt) werden nur gezaehlt.
+// Aeltere Spiele (Knecht Pro) haben statt der Zeiten am Wurf den Marker "Zug starten" (turnStart): ab dort zaehlt die
+// Zeit bis zum ersten Wurf, danach jeweils bis zum naechsten Wurf desselben Zugs.
 
 type TimedEvent = { kind: string; afterTurnIndex: number; time?: number };
 
-export type ThrowTimes = {
-    players: { teamIndex: number; playerIndex: number; average: number; count: number }[];
-    netSeconds: number;         // Summe aller gemessenen Wurfzeiten (Spielzeit ohne Baelleholen)
-};
+export type PlayerThrowTime = { teamIndex: number; playerIndex: number; average: number | null; count: number; estimated: number };
+export type ThrowTimes = { players: PlayerThrowTime[] };
 
+// null: in diesem Spiel wurde nichts gemessen
 export const getThrowTimes = (turns: Turn[], events: TimedEvent[] = []): ThrowTimes | null => {
     const starts = events.filter(event => event.kind === 'turnStart' && event.time);
-    if (!starts.length) return null;
-
-    const sums = new Map<string, { teamIndex: number; playerIndex: number; total: number; count: number }>();
+    const sums = new Map<string, { teamIndex: number; playerIndex: number; total: number; count: number; estimated: number }>();
+    const entryOf = ({ teamIndex, playerIndex }: Turn) => {
+        const key = `${teamIndex}-${playerIndex}`;
+        const entry = sums.get(key) ?? { teamIndex, playerIndex, total: 0, count: 0, estimated: 0 };
+        sums.set(key, entry);
+        return entry;
+    };
+    const measured = (turn: Turn, seconds: number) => {
+        const entry = entryOf(turn);
+        entry.total += seconds;
+        entry.count++;
+    };
     let reference: number | null = null;
     let referenceTeam: number | null = null;
-    let net = 0;
 
     turns.forEach((turn, turnIndex) => {
         const start = starts.filter(event => event.afterTurnIndex === turnIndex).at(-1);
         if (start) { reference = start.time!; referenceTeam = turn.teamIndex; }
         // Eigene Becher und Ellenbogen-Calls sind keine Wuerfe (koennen auch das andere Team betreffen)
         if (turn.type === 'owncup' || turn.type === 'penalty') return;
+        if (turn.timing) {
+            reference = null;
+            const { hold, holdEstimated } = turn.timing;
+            if (hold === undefined) return;
+            if (holdEstimated || hold > MAX_HOLD_MS) entryOf(turn).estimated++;
+            else measured(turn, hold / 1000);
+            return;
+        }
         // Ohne "Zug starten" vor diesem Zug (anderes Team) keine Messung
         if (reference === null || referenceTeam !== turn.teamIndex || !turn.time) {
             reference = null;
             return;
         }
-        const seconds = Math.max(0, (turn.time - reference) / 1000);
+        measured(turn, Math.max(0, (turn.time - reference) / 1000));
         reference = turn.time;
-        net += seconds;
-        const key = `${turn.teamIndex}-${turn.playerIndex}`;
-        const entry = sums.get(key) ?? { teamIndex: turn.teamIndex, playerIndex: turn.playerIndex, total: 0, count: 0 };
-        entry.total += seconds;
-        entry.count++;
-        sums.set(key, entry);
     });
 
-    if (!sums.size) return null;
-    return {
-        players: [...sums.values()].map(entry => ({ teamIndex: entry.teamIndex, playerIndex: entry.playerIndex, average: entry.total / entry.count, count: entry.count })),
-        netSeconds: Math.round(net),
-    };
+    const players = [...sums.values()].map(({ total, ...entry }) => ({ ...entry, average: entry.count ? total / entry.count : null }));
+    return players.some(entry => entry.count) ? { players } : null;
 };
 
 export const formatSeconds = (seconds: number) => seconds < 60

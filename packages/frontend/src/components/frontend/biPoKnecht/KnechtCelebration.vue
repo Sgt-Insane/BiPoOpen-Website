@@ -1,6 +1,6 @@
 <template>
     <transition name="kc">
-        <div v-if="celebration" :key="celebration.id" class="KnechtCelebration" :class="`kc--${celebration.kind}`" :style="{ '--kc-color': look.color, '--kc-dark': look.dark }" aria-live="polite">
+        <div v-if="celebration" :key="celebration.id" class="KnechtCelebration" :class="[`kc--${celebration.kind}`, { 'kc--guard': guard }]" :style="{ '--kc-color': look.color, '--kc-dark': look.dark }" aria-live="polite">
             <div class="kc-stage" :style="{ transform: flipped ? 'rotate(180deg)' : undefined }">
                 <div class="kc-flash"></div>
                 <!-- Effekte hinter dem Titel -->
@@ -42,7 +42,7 @@ import { FORMATION_COLORS } from './knechtFormations';
 import type { KnechtCelebration, KnechtCelebrationKind } from './useBiPoKnecht';
 
 // Grosse Animation nach besonderen Aktionen. Faengt keine Eingaben ab: man kann direkt weiter tippen.
-const props = defineProps<{ celebration: KnechtCelebration | null; flipped?: boolean }>();
+const props = defineProps<{ celebration: KnechtCelebration | null; flipped?: boolean; guard?: boolean }>();     // guard: Tipps abfangen
 
 type ParticleKind = 'debris' | 'flame' | 'ember' | 'spark' | 'confetti' | 'star';
 type Look = {
@@ -152,11 +152,14 @@ const rerackCups = computed(() => {
     inset: 0;
     z-index: 25;
     overflow: hidden;
-    /* Faengt Tipps ab, solange die Animation laeuft: erst ablaufen lassen, dann weiter
-       (Nutzertest: zu schnelles Weitertippen landete im falschen Zug) */
+    /* Laesst Tipps durch: auch waehrend langer Animationen (Heaten Up, Balls Back ...) kann man Spieler waehlen und eintragen */
+    pointer-events: none;
+    container-type: size;
+}
+/* Nur direkt nach einem Eintrag abfangen (Nutzertest: zu schnelles Weitertippen landete im falschen Zug) */
+.kc--guard{
     pointer-events: auto;
     touch-action: none;
-    container-type: size;
 }
 .kc-stage{
     position: absolute;
