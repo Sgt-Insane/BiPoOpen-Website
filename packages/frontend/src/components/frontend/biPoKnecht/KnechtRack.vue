@@ -207,6 +207,12 @@ const enterTable = (field: RackGeometry, tap?: Point, time?: number) => {
     vibrate(atEdge ? 'edge' : 'table');
 };
 
+// Auf niedrigen Bildschirmen ragen die hinteren Becher in die Airball-Zone: der Becher unter dem Finger geht vor
+const isAirball = (point: Point, field: NonNullable<ReturnType<typeof getGeometry>>) => {
+    const cup = cupAt(point, field, 1);
+    return contains(getAirballRect(), point) && !(cup !== null && props.game.hittableCups.value.has(cup));
+};
+
 const enterTap = (tap: Point, time: number) => {
     const field = getGeometry();
     if (!field) return;
@@ -217,7 +223,7 @@ const enterTap = (tap: Point, time: number) => {
         if (cup !== null) enterCup(cup, field);
         return;
     }
-    if (contains(getAirballRect(), tap)) return enterAirball(field, tap, time);
+    if (isAirball(tap, field)) return enterAirball(field, tap, time);
     // Platz eines abgeraeumten Bechers (oder sonst nicht treffbar): zaehlt wie ein Tipp auf den Tisch
     // Nach dem Halten darf der Tipp etwas neben dem Becher liegen: "rein" ist dann viel wahrscheinlicher als "weg"
     const cup = cupAt(tap, field, props.game.pendingBall.value ? 1.2 : 1);
@@ -283,7 +289,8 @@ const onPointerDown = (event: PointerEvent) => {
     if (press && !event.isPrimary) return;
     cancelPress();
     const point = { x: event.clientX, y: event.clientY };
-    const canHold = !props.game.pick.value && !contains(getAirballRect(), point);
+    const field = getGeometry();
+    const canHold = !props.game.pick.value && !(field ? isAirball(point, field) : contains(getAirballRect(), point));
     press = { pointerId: event.pointerId, start: point, at: point, time: Date.now(), timer: canHold ? setTimeout(startHold, HOLD_MS) : null };
     try { root.value?.setPointerCapture(event.pointerId); } catch { /* egal */ }
 };

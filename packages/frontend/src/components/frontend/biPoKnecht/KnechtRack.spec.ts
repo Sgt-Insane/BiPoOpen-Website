@@ -18,6 +18,7 @@ let app: App;
 let game: BiPoKnechtGame;
 let rack: HTMLElement;
 const view = reactive({ isTarget: true });
+let airballHeight = 60;
 
 const fire = (type: string, x: number, y: number, target: Element = rack, pointerId = 1) =>
     target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId, isPrimary: pointerId === 1, button: 0 }));
@@ -30,9 +31,10 @@ beforeEach(() => {
     vi.useFakeTimers({ now: 1_000_000 });
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
         if (this.dataset.cup !== undefined) { const { x, y } = centerOf(Number(this.dataset.cup)); return rect(x - 20, y - 20, 40, 40); }
-        return this.classList.contains('kn-zone-airball') ? rect(0, 0, 400, 60) : rect(0, 0, 400, 400);
+        return this.classList.contains('kn-zone-airball') ? rect(0, 0, 400, airballHeight) : rect(0, 0, 400, 400);
     });
     view.isTarget = true;
+    airballHeight = 60;
     game = useBiPoKnecht({ _id: 'placeholder', team1: team('Alice', 'Bob'), team2: team('Charlie', 'David') });
     game.start(0);
     app = createApp({ render: () => h(KnechtRack, { game, teamIndex: 1, direction: 'up', isTarget: view.isTarget }) });
@@ -55,6 +57,17 @@ describe('KnechtRack: Tippen und Halten', () => {
         tap(60, 30);
         tap(350, 30);
         expect(game.actions.value).toMatchObject([{ outcome: 'airball', side: 'links' }, { outcome: 'airball', side: 'rechts' }]);
+    });
+
+    it('Becher, die auf niedrigen Bildschirmen in die Airball-Zone ragen, bleiben treffbar', () => {
+        const back = centerOf(7);
+        airballHeight = back.y + 10;
+        tap(back.x, back.y);
+        expect(game.actions.value).toMatchObject([{ outcome: 'hit', cup: 7 }]);
+        hold(centerOf(8).x, centerOf(8).y);
+        expect(game.pendingBall.value).not.toBeNull();
+        tap(20, back.y);
+        expect(game.actions.value).toMatchObject([{ outcome: 'hit' }, { outcome: 'miss', offTable: true, edge: { cup: 8 } }]);
     });
 
     it('schneller Tipp mit etwas Rutschen bleibt ein Treffer, ein Wischen zaehlt nicht', () => {

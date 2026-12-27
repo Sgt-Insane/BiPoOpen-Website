@@ -69,6 +69,7 @@ const thrower = computed(() => getPlayerName(props.game.match, props.team, props
     font-size: 12px !important;
 }
 .kn-catch-name{
+    min-width: 0;
     max-width: 78px;
     padding-right: 6px;
     overflow: hidden;

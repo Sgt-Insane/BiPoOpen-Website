@@ -60,6 +60,13 @@ const reRacksLeft = computed(() => props.game.state.value.reRacksLeft[props.game
     flex: none;
     max-width: calc(100cqw - 16px);
 }
+/* Mit Namen: neben den runden Knoepfen am rechten Rand bleiben (sonst traefe der Finger "Sonderaktion"), lange Namen werden gekuerzt */
+.kn-catch-slot > :not(.kn-catch--many){
+    position: relative;
+    left: -24px;
+    max-width: calc(100cqw - 66px);
+}
+:global(.kn-rack--rotated .kn-catch-slot > :not(.kn-catch--many)){ left: 24px !important; }
 .kn-control{
     display: flex;
     align-items: center;
