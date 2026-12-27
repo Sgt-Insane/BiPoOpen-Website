@@ -9,7 +9,7 @@
                 <animateMotion :path="motion.path" :dur="motion.dur" begin=".25s" fill="freeze" />
             </circle>
             <circle v-else-if="'r' in shape" :cx="shape.cx" :cy="shape.cy" :r="shape.r" :class="classes(shape)" />
-            <path v-else :d="shape.d" :class="classes(shape)" />
+            <path v-else :d="shape.d" :class="classes(shape)" :style="shape.tint ? { fill: shape.tint } : undefined" />
         </template>
         <!-- Treffer: Bier spritzt aus dem Becher, wenn der Ball eintaucht -->
         <g v-if="kind === 'hit'" class="kci-splash">
@@ -261,9 +261,8 @@ const classes = (shape: KnechtIconShape) => [
 /* ─── Karten: werden hochgehalten wie vom Schiri ─── */
 .kci--yellow-card .kci-card,
 .kci--red-card .kci-card{ transform-origin: 12px 22px; animation: kci-show .5s cubic-bezier(.3, 1.5, .5, 1) .15s both, kci-wiggle .25s ease-in-out .7s 3 alternate; }
-/* Karte in echter Farbe (der Kreis dahinter ist dunkel, siehe KnechtCelebration) */
-.kci--yellow-card .kci-card.kci-soft{ fill: #F5C518; }
-.kci--red-card .kci-card.kci-soft{ fill: #E5484D; }
+/* Strafbier: danach kommt der Becher dazu */
+.kci--red-card .kci-cup{ transform-origin: 15.8px 21px; animation: kci-land .35s cubic-bezier(.3, 1.5, .5, 1) .6s both; }
 @keyframes kci-show{
     0%{ transform: translateY(14px) rotate(-30deg); opacity: 0; }
     100%{ transform: rotate(-8deg); opacity: 1; }

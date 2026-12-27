@@ -5,7 +5,7 @@ import {
 } from './knechtEngine';
 import { useBiPoSound } from './biPoSound';
 import { findFormation, type KnechtFormation } from './knechtFormations';
-import { animationLevel } from './knechtAnimations';
+import { animationLevel, type AnimationLevel } from './knechtAnimations';
 import { nextActionTime, resetActionTimes } from './serverClock';
 import { AFTER_HOLD_GRACE_MS, AFTER_HOLD_MS, addContact, getPathEdge, getPathSpot, getPathTouches, type BallContact } from './knechtBallPath';
 import { getMissQuadrant, type MissQuadrant } from './knechtQuadrants';
@@ -109,8 +109,9 @@ export const getCelebrations = (before: KnechtState, next: KnechtState, action: 
 
 // Kurze Animationen (laufen oft, sollen beim schnellen Eintragen nicht bremsen)
 const QUICK_KINDS: KnechtCelebrationKind[] = ['hit', 'airball', 'equalizer', 'miss'];
-// Bei "Besondere" nur diese, bei "Alle" jede Aktion
-const SPECIAL_KINDS: KnechtCelebrationKind[] = ['bomb', 'bouncer', 'trickshot-hit', 'ballsback', 'heating-up', 'on-fire', 'formation'];
+// Einstellung im Menue: bei "Besondere" fallen nur die kurzen weg, jede neue Aktion ist also zunaechst besonders
+export const isCelebrationShown = (kind: KnechtCelebrationKind, level: AnimationLevel) =>
+    level === 'all' || (level === 'special' && !QUICK_KINDS.includes(kind));
 
 const BALL_DURATION = 1500;
 
@@ -346,8 +347,7 @@ export const useBiPoKnecht = (match: Match, initialStartTeamIndex: number | null
 
     // guard: kurz Tipps abfangen, nur nach einem Tipp auf diesem Handy (nicht beim Wurf eines anderen Handys oder nach dem Countdown)
     const celebrate = (all: Omit<KnechtCelebration, 'id'>[], guard = true) => {
-        // Einstellung im Menue: alle, nur besondere (ohne normale Treffer und Airballs) oder keine Animationen
-        const list = animationLevel.value === 'off' ? [] : animationLevel.value === 'special' ? all.filter(entry => SPECIAL_KINDS.includes(entry.kind)) : all;
+        const list = all.filter(entry => isCelebrationShown(entry.kind, animationLevel.value));
         if (!list.length) return;
         // Neue Aktion: Animationen der vorigen Aktion nicht mehr nachholen
         if (celebrationTimer) clearTimeout(celebrationTimer);

@@ -57,7 +57,7 @@ export const getCupChartMoments = (match: Match): CupChartMoment[] => {
         if (turn.type === 'owncup') add('owncup', 'Eigener Becher', 7);
         if (turn.type === 'penalty') {
             if (data.card === 'red' || cups) add('penalty', 'Strafbier', 7);
-            else add('penalty', 'Verwarnung', 2);
+            else add('warning', 'Verwarnung', 2);
         }
         if (index === finalLastCup) add('lastCup', 'Letzter Becher', 5);
         // On Fire nur beim Start der Serie, nicht bei jedem weiteren Treffer

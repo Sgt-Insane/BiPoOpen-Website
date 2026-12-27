@@ -28,7 +28,7 @@
                         class="kn-edit-chip"
                         :class="{ 'kn-edit-chip--active': draft.outcome === option.value }"
                         @click="draft.outcome = option.value"
-                    ><KnechtIcon :name="option.value" /> {{ option.label }}</button>
+                    ><KnechtIcon :name="TURN_ICONS[option.value]" /> {{ option.label }}</button>
                 </div>
             </div>
 
@@ -121,6 +121,7 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, watch } from 'vue';
 import KnechtIcon from './KnechtIcon.vue';
+import { TURN_ICONS } from './knechtIcons';
 import { CUP_ROWS, getActionIndexOfTurn, getAllowedThrowers, getHittableCups, getTeamPoints, previewHit, type KnechtAction, type ThrowOutcome } from './knechtEngine';
 import { planEdit } from './knechtEditRepair';
 import { keepTiming } from './knechtTurnClock';

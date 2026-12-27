@@ -1,8 +1,8 @@
 <template>
     <svg class="KnechtIcon" viewBox="0 0 24 24" aria-hidden="true">
         <template v-for="(shape, index) in shapes" :key="index">
-            <circle v-if="'r' in shape" :cx="shape.cx" :cy="shape.cy" :r="shape.r" :class="classes(shape)" />
-            <path v-else :d="shape.d" :class="classes(shape)" />
+            <circle v-if="'r' in shape" :cx="shape.cx" :cy="shape.cy" :r="shape.r" :class="classes(shape)" :style="shape.tint ? { fill: shape.tint } : undefined" />
+            <path v-else :d="shape.d" :class="classes(shape)" :style="shape.tint ? { fill: shape.tint } : undefined" />
         </template>
     </svg>
 </template>

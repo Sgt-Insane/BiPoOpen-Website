@@ -1,10 +1,11 @@
 // Eigene Piktogramme fuer alle Wurfarten (24x24): minimalistische Linien in currentColor, Flaechen mit
 // dezenter Fuellung in derselben Farbe (soft, angelehnt an das Icon-Set der Webseite), der Ball immer weiss. Becher, Ball und Tisch sehen ueberall gleich aus, damit man die Symbole auf einen Blick unterscheidet.
 
+// tint: feste Farbe der Flaeche, wo sie zur Bedeutung gehoert (Karten: gelb und rot), Kontur bleibt currentColor
 // part: Name des Teils fuer die grosse animierte Version (KnechtCelebrationIcon), z.B. 'ball' oder 'flag'
 export type KnechtIconShape =
-    | { d: string; fill?: boolean; soft?: boolean; dashed?: boolean; part?: string }
-    | { cx: number; cy: number; r: number; fill?: boolean; soft?: boolean; ball?: boolean; part?: string };
+    | { d: string; fill?: boolean; soft?: boolean; dashed?: boolean; tint?: string; part?: string }
+    | { cx: number; cy: number; r: number; fill?: boolean; soft?: boolean; ball?: boolean; tint?: string; part?: string };
 
 // Becher: ueberall dieselbe Form, nur skaliert (und beim umgestossenen Becher gedreht).
 // Grundform 13 breit, 11,7 hoch, unten 9,8 breit, mit abgerundeten unteren Ecken.
@@ -34,6 +35,8 @@ export const KNECHT_ICONS = {
     // Treffer: Ball faellt von schraeg rechts oben in die Becheroeffnung, drei Flugstreifen dahinter
     hit: [...CUP, ball(12.6, 6.8), { d: 'M17.4 3l-.8 1.8M15.1 1.3L14 3.7M12.3.7l-.8 1.8', part: 'streaks' }],
     miss: [{ d: TABLE }, ball(7.5, 18.4), { d: 'M14.5 4.5l5.5 5.5M20 4.5l-5.5 5.5' }],
+    // Kante: der Ball prallt vom Becherrand ab
+    edge: [...CUP, ball(18.6, 6.6), { d: 'M14.4 6L12.8 4.8M16 2.9L15.2 1.1M20.4 2.5l.8-1.7', part: 'bump' }],
     airball: [...SMALL_CUP, { d: 'M2 20C4 7 12 3 19 7', dashed: true }, ball(20.5, 8.5, 2.2)],
     bouncer: [{ d: TABLE }, { d: 'M2.5 3.5L7 20.5l4.5-9', dashed: true, part: 'trail' }, ball(12.5, 8.8, 2.3), ...SMALL_CUP],
     trickshot: [{ d: 'M2 19c4 0 8-2 9-6s-3-5-4-2 3 5 7 2 5-6 5-8', dashed: true, part: 'trail' }, ball(19.5, 3.8, 2.1), { d: 'M18 15v5M15.5 17.5h5', part: 'plus' }],
@@ -81,8 +84,16 @@ export const KNECHT_ICONS = {
     reRack: [{ cx: 12, cy: 6.5, r: 2.9, soft: true, part: 'c3' }, { cx: 7.5, cy: 15, r: 2.9, soft: true, part: 'c1' }, { cx: 16.5, cy: 15, r: 2.9, soft: true, part: 'c2' }, { d: TABLE }],
     nachwurf: [{ d: 'M12 4v16M7 20h10' }, { d: 'M5 7h14', part: 'beam' }, { d: 'M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z', soft: true, part: 'beam' }],
     overtime: [{ d: 'M7 3h10M7 21h10', part: 'glass' }, { d: 'M8 3c0 5 4 6 4 9s-4 4-4 9h8c0-5-4-6-4-9s4-4 4-9z', soft: true, part: 'glass' }],
-    // Karte (Ellenbogen-Call)
-    penalty: [{ d: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z', soft: true, part: 'card' }, { d: 'M10 7h4', part: 'card' }],
+    // Verwarnung: gelbe Karte mit Ausrufezeichen
+    warning: [
+        { d: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z', soft: true, tint: '#F5C518', part: 'card' },
+        { d: 'M12 7.5v5.5M12 16.4v.1', part: 'card' },
+    ],
+    // Strafbier: rote Karte, davor der Becher, der dafuer getrunken wird
+    penalty: [
+        { d: 'M4.5 2h7.5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z', soft: true, tint: '#E5484D', part: 'card' },
+        { d: cupPath(15.8, 11.8, 10.5), soft: true, tint: '#FFFFFF', part: 'cup' },
+    ],
     // Formation: drei Becher hinten, einer vorne, dazu ein Funkeln
     formation: [
         { cx: 5, cy: 9, r: 2.6, soft: true }, { cx: 12, cy: 9, r: 2.6, soft: true }, { cx: 19, cy: 9, r: 2.6, soft: true },
@@ -99,7 +110,7 @@ export const TURN_ICONS: Record<Turn['type'], KnechtIconName> = {
     airball: 'airball',
     bomb: 'bomb',
     bouncer: 'bouncer',
-    trickshot: 'trickshot',
+    trickshot: 'catch',      // gefangen, geworfen wird er danach
     onfire: 'onfire',
     ballsback: 'ballsback',
     lastCup: 'lastCup',
@@ -109,9 +120,12 @@ export const TURN_ICONS: Record<Turn['type'], KnechtIconName> = {
 };
 
 // Symbol eines Eintrags, ueberall gleich (Spielverlauf auf der Webseite, Live-Seite, Verlauf im Knecht):
-// das Symbol der Art des Eintrags. Einzige Ausnahme: ein normaler Treffer des Faengers nach einem Trickshot-Fang
-// zeigt den Trickshot. Ausgleich, Fuehrungswechsel und Highlights aendern das Symbol nicht.
+// das Symbol der Art des Eintrags. Ausnahmen: ein normaler Treffer des Faengers nach einem Trickshot-Fang zeigt den
+// Trickshot, ein Nullwurf an die Kante die Kante, eine Verwarnung (kein Becher) die gelbe Karte. Ausgleich, Fuehrungswechsel und Highlights aendern das Symbol nicht.
 export const getTurnIcon = (turn: Turn, previous?: Turn): KnechtIconName => {
+    const data = (turn.data ?? {}) as Record<string, unknown>;
+    if (turn.type === 'miss' && data.edge) return 'edge';
+    if (turn.type === 'penalty' && data.card !== 'red' && !(data.cups as number[] | undefined)?.length) return 'warning';
     const catcher = previous?.type === 'trickshot' && previous.teamIndex === turn.teamIndex
         && ((previous.data ?? {}) as Record<string, unknown>).catcherIndex === turn.playerIndex;
     return turn.type === 'hit' && catcher ? 'trickshot' : TURN_ICONS[turn.type];

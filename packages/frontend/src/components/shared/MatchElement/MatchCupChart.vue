@@ -114,6 +114,7 @@ const iconX = (note: CupChartNote) => note.label || note.clock
 const shapeAttrs = (shape: KnechtIconShape, teamIndex: number) => {
     const color = teamColor(teamIndex);
     if ('ball' in shape && shape.ball) return { fill: '#FFFFFF' };
+    if (shape.tint) return { fill: shape.tint };
     if (shape.fill) return { fill: color, stroke: 'none' };
     return {
         fill: shape.soft ? color : 'none',

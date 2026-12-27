@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { getAllowedThrowers, getStandingCups, replay, type KnechtAction, type KnechtConfig } from './knechtEngine';
 import { findFormation } from './knechtFormations';
-import { getCelebrations } from './useBiPoKnecht';
+import { CELEBRATION_LOOKS } from './knechtCelebrationLooks';
+import { KNECHT_ICONS } from './knechtIcons';
+import { getCelebrations, isCelebrationShown, type KnechtCelebrationKind } from './useBiPoKnecht';
 
 const DUO: KnechtConfig = { playerCounts: [2, 2], startTeamIndex: 0 };
 const hit = (player: number, cup: number, extra: Partial<Extract<KnechtAction, { type: 'throw' }>> = {}): KnechtAction =>
@@ -14,6 +16,34 @@ const celebrationsOf = (actions: KnechtAction[]) => {
     const { throwKinds, formations, followUps } = getCelebrations(before, next, actions.at(-1)!, actions.at(-2));
     return { throwKinds, formations: formations.map(entry => entry.formation.name), followUps };
 };
+
+describe('Aussehen und Auswahl der Animationen', () => {
+    const kinds = Object.keys(CELEBRATION_LOOKS) as KnechtCelebrationKind[];
+
+    it('hat fuer jede Art Titel und ein vorhandenes Symbol', () => {
+        kinds.forEach(kind => {
+            expect(CELEBRATION_LOOKS[kind].title).toBeTruthy();
+            expect(KNECHT_ICONS[CELEBRATION_LOOKS[kind].icon]?.length).toBeGreaterThan(0);
+        });
+        const icons = kinds.map(kind => CELEBRATION_LOOKS[kind].icon);
+        expect(new Set(icons).size).toBe(icons.length);
+    });
+
+    it('blendet bei "Besondere" nur die kurzen aus', () => {
+        expect(kinds.filter(kind => !isCelebrationShown(kind, 'special')).sort()).toEqual(['airball', 'equalizer', 'hit', 'miss']);
+        expect(kinds.every(kind => isCelebrationShown(kind, 'all'))).toBe(true);
+        expect(kinds.some(kind => isCelebrationShown(kind, 'off'))).toBe(false);
+    });
+
+    it('zeigt Deathcup, eigenen Becher, Verwarnung, Strafbier, Re-Rack und Fang', () => {
+        const last = (...actions: unknown[]) => celebrationsOf(actions as KnechtAction[]).throwKinds;
+        expect(last({ type: 'deathcup', player: 0, time: 0 })).toEqual(['deathcup']);
+        expect(last({ type: 'elbow', team: 0, player: 0, cups: [], time: 0 })).toEqual(['yellow-card']);
+        expect(last({ type: 'elbow', team: 0, player: 0, card: 'red', cups: [3], time: 0 })).toEqual(['red-card']);
+        expect(last({ type: 'ownCup', team: 0, player: 0, cups: [3], time: 0 })).toEqual(['owncup']);
+        expect(last({ type: 'trickshot', player: 0, catcher: 1, time: 0 })).toEqual(['trickshot']);
+    });
+});
 
 describe('Reihenfolge der Animationen', () => {
     it('zeigt bei Balls Back zuerst die neue Formation, danach Balls Back', () => {
