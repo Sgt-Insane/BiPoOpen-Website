@@ -50,6 +50,7 @@ export const loadGames = async (
         },
       },
       matchup: { select: { position: true } },
+      recording: { select: { engineVersion: true } },
       sides: {
         orderBy: { side: "asc" },
         select: {
@@ -86,6 +87,7 @@ export const loadGames = async (
         isRanked: competition?.isRanked ?? true,
         hasScores: settings?.hasScores ?? true,
         hasPlayerHits: settings?.trackPlayerShots ?? true,
+        knechtRules: row.recording?.engineVersion,
         sides: row.sides.map(({ teamId, score, players }) => ({
           teamId,
           score,

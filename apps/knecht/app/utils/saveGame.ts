@@ -8,9 +8,6 @@ import {
   type KnechtState,
 } from "@bipo/shared";
 
-// Version der Spielregeln, mit der aufgezeichnet wurde
-const ENGINE_VERSION = 1;
-
 // Das fertige Spiel als Eingabe fuer die API
 export const toGameCreate = (
   {
@@ -48,7 +45,7 @@ export const toGameCreate = (
       })),
     })) as GameCreate["sides"],
     events: getGameEvents(state),
-    recording: { engineVersion: ENGINE_VERSION, actions },
+    recording: { engineVersion: match.rules ?? 1, actions },
   };
 };
 // Das Spiel fuer die Anzeigen der Webseite, noch bevor es eingetragen ist

@@ -2,7 +2,6 @@ import { z } from "zod";
 import { competitionTypeSchema } from "../competition";
 import { locationSchema } from "../location";
 import { playerSchema } from "../player";
-import { MISS_QUADRANTS } from "./quadrants";
 import { RECORD_KEYS } from "./records";
 
 // Eingaben und Antworten der API zu Statistik, Tabellen und Elo. Filter sind optional, Vorgaben setzt die API:
@@ -80,6 +79,20 @@ export const playerStatsQuerySchema = z.object({
   format: z.enum(["1v1", "2v2", "all"]).optional(),
 });
 
+// Ein Wurf auf der Trefferkarte. Stellen aus Sicht des Werfers, in Becherdurchmessern ab Becher 1
+const throwPointSchema = z.object({ x: z.number(), y: z.number() });
+export const throwSpotSchema = z.object({
+  game: z.number(), // 0 = neuestes Spiel
+  result: z.enum(["hit", "miss", "airball"]),
+  kind: z.enum(["direct", "bouncer", "edge"]),
+  standing: z.number().nullable(), // Becher vor dem Wurf, null = alter Verlauf ohne Re-Racks
+  cup: z.number().optional(), // Treffer: der getroffene Becher (0-9), ohne die zusaetzlichen von Bouncer und Bombe
+  spot: throwPointSchema.optional(), // erste Beruehrung: Landestelle des Fehlwurfs oder Aufprall des Bouncers
+  aim: throwPointSchema.optional(), // Fehlwurf: Mitte der Becher, die standen
+  side: z.enum(["links", "rechts"]).optional(), // Airball
+});
+export type ThrowSpot = z.infer<typeof throwSpotSchema>;
+
 export const playerProfileSchema = z.object({
   player: playerSchema,
   // Kopfbereich: immer ueber alle Spiele
@@ -138,12 +151,9 @@ export const playerProfileSchema = z.object({
       deathcups: z.number(),
       ownCups: z.number(),
       bestStreak: z.number(),
-      cupHits: z.array(z.number()), // Treffer je Becher (0-9), aus Sicht des Werfers
-      cupEdges: z.array(z.number()), // Wuerfe an die Kante je Becher
-      missFields: z.record(z.enum(MISS_QUADRANTS), z.number()), // Nullwuerfe je Feld um die stehenden Becher
-      airballSides: z.object({ links: z.number(), rechts: z.number() }),
     })
     .nullable(),
+  throwMap: z.array(throwSpotSchema), // Wuerfe fuer die Trefferkarte
   // Kennzahlen im gewaehlten Zeitraum
   stats: z.object({
     ...tally,

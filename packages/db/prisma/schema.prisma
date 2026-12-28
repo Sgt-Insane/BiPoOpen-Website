@@ -314,7 +314,7 @@ model GameEvent {
 // Rohe Eingaben aus dem Knecht. Daraus lassen sich die Ereignisse spaeter neu berechnen
 model GameRecording {
   gameId        String @id @map("game_id") @db.Uuid
-  engineVersion Int    @map("engine_version")
+  engineVersion Int    @map("engine_version") // Regelversion (KNECHT_RULES)
   actions       Json
 
   game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)

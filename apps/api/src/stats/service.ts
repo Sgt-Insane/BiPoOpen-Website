@@ -8,6 +8,7 @@ import {
   getPlayerStats,
   getPlayerThrows,
   getStandings,
+  getThrowMap,
   type EloMode,
   type Player,
   type PlayerProfile,
@@ -191,6 +192,7 @@ export const getPlayerProfile = (
         }
       : null,
     throws: getPlayerThrows(data.games, data.events, player.id),
+    throwMap: getThrowMap(data.games, data.events, player.id),
     days: getPlayerDays(data.games, player.id),
     competitions: getPlayerCompetitions(data, player.id),
     stats: {

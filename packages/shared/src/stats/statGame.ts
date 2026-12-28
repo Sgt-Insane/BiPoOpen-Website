@@ -22,6 +22,7 @@ export type StatGame = {
   isRanked: boolean; // zaehlt fuer Profile, Elo und Rekorde
   hasScores: boolean; // false: nur der Sieger ist bekannt
   hasPlayerHits: boolean; // false: Treffer je Spieler nicht erfasst
+  knechtRules?: number; // Regelversion des Knechts, fehlt ohne Aufzeichnung
   sides: Pair<StatSide>;
 };
 

@@ -1,12 +1,6 @@
 import type { GameEvent, GameEventType } from "../gameEvent";
 import { splitBomb } from "../knecht/engine";
 import { getCupHistory, getEventCups, getEventScore } from "./cupHistory";
-import { CUP_COUNT } from "./formations";
-import {
-  getMissQuadrants,
-  MISS_QUADRANTS,
-  type MissQuadrant,
-} from "./quadrants";
 import { getPlayerSide, getWinner, type StatGame } from "./statGame";
 
 // Auswertung der Wuerfe aus dem BiPo Knecht
@@ -192,14 +186,6 @@ export const getPlayerThrows = (
   playerId: string,
 ) => {
   const total = createStats();
-  // Becher (0-9, aus Sicht des Werfers), auf die jemand trifft und an deren Kante der Ball landet
-  const cupHits = Array.from({ length: CUP_COUNT }, () => 0);
-  const cupEdges = Array.from({ length: CUP_COUNT }, () => 0);
-  // Wohin Nullwuerfe und Airballs gehen, soweit die Stelle bekannt ist
-  const missFields = Object.fromEntries(
-    MISS_QUADRANTS.map((quadrant) => [quadrant, 0]),
-  ) as Record<MissQuadrant, number>;
-  const airballSides = { links: 0, rechts: 0 };
   let gameCount = 0,
     wins = 0,
     points = 0;
@@ -221,31 +207,6 @@ export const getPlayerThrows = (
       total[key] = MAX_KEYS.includes(key)
         ? Math.max(total[key], stats[key])
         : total[key] + stats[key];
-
-    const isOwn = (event: GameEvent) =>
-      event.side === side &&
-      event.position === position &&
-      !isOwnMistake(event);
-    // Ohne passenden Becherverlauf zaehlt die Position aus dem Wurf
-    const phases = getCupHistory(gameEvents)?.racks[side === 0 ? 1 : 0];
-    const hits = phases
-      ? phases.flatMap(({ falls }) =>
-          [...falls]
-            .filter(([, { event }]) => isOwn(event))
-            .map(([cup]) => cup),
-        )
-      : gameEvents.filter(isOwn).flatMap(getEventCups);
-    for (const cup of hits) cupHits[cup]!++;
-    const quadrants = getMissQuadrants(gameEvents);
-    for (const [index, event] of gameEvents.entries()) {
-      if (!isOwn(event)) continue;
-      if (event.type === "miss" && event.data.edge)
-        cupEdges[event.data.edge.cup]!++;
-      const quadrant = quadrants.get(index);
-      if (quadrant) missFields[quadrant]++;
-      if (event.type === "airball" && event.data.side)
-        airballSides[event.data.side]++;
-    }
   }
   return gameCount
     ? {
@@ -253,10 +214,6 @@ export const getPlayerThrows = (
         wins,
         points,
         ...total,
-        cupHits,
-        cupEdges,
-        missFields,
-        airballSides,
       }
     : null;
 };

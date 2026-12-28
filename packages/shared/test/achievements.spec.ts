@@ -126,7 +126,7 @@ describe("Wuerfe", () => {
     expect(cem).toMatchObject({ throws: 1, airballs: 1 });
   });
 
-  it("fasst die Spiele eines Spielers mit Bechern und Kanten zusammen", () => {
+  it("fasst die Spiele eines Spielers zusammen", () => {
     const events = new Map([
       [
         double.id,
@@ -149,12 +149,8 @@ describe("Wuerfe", () => {
       throws: 4,
       hits: 1,
       ownCups: 1,
-      // Die Kante vorne an Becher 5 liegt links vom Schwerpunkt
-      missFields: { "kurz-links": 2, "kurz-rechts": 0, "lang-links": 0 },
-      airballSides: { links: 0, rechts: 1 },
+      edges: 1,
     });
-    expect(throws.cupHits).toEqual([0, 1, 0, 0, 0, 0, 0, 0, 0, 0]);
-    expect(throws.cupEdges[4]).toBe(1);
     expect(getPlayerThrows([double], new Map(), "anna")).toBeNull();
   });
 });

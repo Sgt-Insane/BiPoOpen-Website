@@ -70,6 +70,11 @@ const isDouble = computed<boolean>((previous) =>
     : format.value === "2v2",
 );
 
+// Nur Airballs: nichts zu zeichnen
+const hasThrowMap = computed(() =>
+  profile.value!.throwMap.some(({ result }) => result !== "airball"),
+);
+
 const isImageOpen = ref(false);
 const reload = () =>
   Promise.all([
@@ -182,6 +187,7 @@ usePageMeta(
         </p>
       </section>
       <PlayerThrows v-if="profile.throws" :throws="profile.throws" />
+      <PlayerThrowMap v-if="hasThrowMap" :throws="profile.throwMap" />
       <PlayerPeers v-if="stats" :stats="stats" :is-double="isDouble" />
       <PlayerPlaces v-if="places" :places="places" />
       <PlayerGames :player-id="player.id" @changed="reload" />
