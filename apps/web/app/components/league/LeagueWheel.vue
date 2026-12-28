@@ -2,7 +2,12 @@
 import { getMediaUrl } from "@bipo/shared";
 import leagueLogo from "../../assets/league/BiPo-League-Logo.webp";
 
-const props = defineProps<{ entries: Team[]; disabled?: boolean }>();
+// weights: Groesse der Felder, gleiche Reihenfolge wie entries
+const props = defineProps<{
+  entries: Team[];
+  weights: number[];
+  disabled?: boolean;
+}>();
 const emit = defineEmits<{ start: []; done: [team: Team] }>();
 
 // Masse im viewBox (500 x 500)
@@ -24,34 +29,34 @@ const isSpinning = ref(false);
 const winnerId = ref<string>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-const angle = computed(() => 360 / Math.max(props.entries.length, 1));
+const slices = computed(() => getWheelSlices(props.weights));
 const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 // So gross, dass das Logo noch in sein Feld passt
-const logoSize = computed(() =>
+const getLogoSize = (size: number) =>
   Math.min(
     MAX_LOGO_SIZE,
-    2 *
-      LOGO_DISTANCE *
-      (props.entries.length > 1 ? Math.sin(toRadians(angle.value / 2)) : 1) *
-      0.8,
-  ),
-);
+    2 * LOGO_DISTANCE * (size < 180 ? Math.sin(toRadians(size / 2)) : 1) * 0.8,
+  );
 const getPoint = (degrees: number) =>
   `${CENTER + RADIUS * Math.cos(toRadians(degrees))} ${CENTER + RADIUS * Math.sin(toRadians(degrees))}`;
 const segments = computed(() =>
-  props.entries.map((team, index) => ({
-    team,
-    fill:
-      props.entries.length > 1 &&
-      props.entries.length % 2 &&
-      index === props.entries.length - 1
-        ? LIGHT_BLUE
-        : index % 2
-          ? BLUE
-          : RED,
-    middle: (index + 0.5) * angle.value,
-    path: `M ${CENTER} ${CENTER} L ${getPoint(index * angle.value)} A ${RADIUS} ${RADIUS} 0 ${angle.value > 180 ? 1 : 0} 1 ${getPoint((index + 1) * angle.value)} Z`,
-  })),
+  props.entries.map((team, index) => {
+    const { start, size } = slices.value[index]!;
+    return {
+      team,
+      fill:
+        props.entries.length > 1 &&
+        props.entries.length % 2 &&
+        index === props.entries.length - 1
+          ? LIGHT_BLUE
+          : index % 2
+            ? BLUE
+            : RED,
+      middle: start + size / 2,
+      logoSize: getLogoSize(size),
+      path: `M ${CENTER} ${CENTER} L ${getPoint(start)} A ${RADIUS} ${RADIUS} 0 ${size > 180 ? 1 : 0} 1 ${getPoint(start + size)} Z`,
+    };
+  }),
 );
 const winnerSegment = computed(() =>
   segments.value.length > 1
@@ -67,16 +72,13 @@ watch(
 
 const spin = () => {
   if (props.disabled || isSpinning.value || !props.entries.length) return;
-  const index = Math.floor(Math.random() * props.entries.length);
+  const index = drawWeighted(props.weights);
   const winner = props.entries[index]!;
-  // Ein zufaelliger Punkt im Feld des Siegers steht am Ende unter dem Zeiger (rechts, 0 Grad)
-  const target = (index + 0.1 + Math.random() * 0.8) * angle.value;
   const turns = 5 + Math.floor(Math.random() * 3);
   winnerId.value = undefined;
   isSpinning.value = true;
   emit("start");
-  rotation.value +=
-    turns * 360 + ((((-target - rotation.value) % 360) + 360) % 360);
+  rotation.value = getSpinRotation(rotation.value, slices.value[index]!, turns);
   timer = setTimeout(() => {
     isSpinning.value = false;
     winnerId.value = winner.id;
@@ -96,7 +98,10 @@ onBeforeUnmount(() => clearTimeout(timer));
         transitionDuration: `${DURATION}ms`,
       }"
     >
-      <g v-for="{ team, fill, middle, path } in segments" :key="team.id">
+      <g
+        v-for="{ team, fill, middle, logoSize, path } in segments"
+        :key="team.id"
+      >
         <circle
           v-if="segments.length === 1"
           :cx="CENTER"

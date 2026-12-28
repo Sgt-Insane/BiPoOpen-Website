@@ -79,6 +79,16 @@ const wheelTeams = computed(() =>
     ? candidates.value
     : getOpponents(drawn.value[0]),
 );
+const wheelWeights = computed(() =>
+  getWheelWeights(
+    wheelTeams.value.map(
+      ({ id }) =>
+        seasonGames.value.filter(({ sides }) =>
+          sides.some(({ team }) => team?.id === id),
+        ).length,
+    ),
+  ),
+);
 const hiddenCount = computed(() =>
   phase.value === "team" && candidates.value.length
     ? available.value.length - candidates.value.length
@@ -273,12 +283,19 @@ const applyPicked = () => {
           <LeagueWheel
             ref="wheel"
             :entries="wheelTeams"
+            :weights="wheelWeights"
             :disabled="isRevealing || phase === 'result'"
             @start="isSpinning = true"
             @done="onDone"
           />
         </div>
-        <p v-if="hiddenCount" class="bp-help hidden-teams">
+        <p
+          v-if="wheelWeights.some((weight) => weight > 1)"
+          class="bp-help note"
+        >
+          Je weniger Spiele ein Team hat, desto größer ist sein Feld.
+        </p>
+        <p v-if="hiddenCount" class="bp-help note">
           {{ hiddenCount === 1 ? "1 Team hat" : `${hiddenCount} Teams haben` }}
           in der {{ roundLabel }} keinen möglichen Gegner mehr und
           {{ hiddenCount === 1 ? "ist" : "sind" }} ausgeblendet.
@@ -397,7 +414,7 @@ const applyPicked = () => {
   width: min(100%, 60dvh);
   margin: 22px auto 0;
 }
-.hidden-teams {
+.note {
   margin-top: 12px;
   text-align: center;
 }
