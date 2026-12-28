@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Verlauf eines gespielten Spiels. Die Wuerfe laedt er erst beim Aufklappen
+// Verlauf eines gespielten Spiels. Die Wuerfe laedt er erst beim Oeffnen der Details
 const props = defineProps<{ gameId: string }>();
 const api = useApi();
 const {

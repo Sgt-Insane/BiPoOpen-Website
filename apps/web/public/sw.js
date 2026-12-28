@@ -89,6 +89,16 @@ self.addEventListener("push", (event) => {
   );
 });
 
+// Fragt die offene Seite, ob sie selbst wechselt. Startet sie gerade erst oder wurde sie schlafen gelegt, antwortet sie nicht
+const ACK_MS = 1000;
+const askToNavigate = (client, url) =>
+  new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => resolve(true);
+    setTimeout(resolve, ACK_MS, false);
+    client.postMessage({ type: "push-navigate", url }, [port2]);
+  });
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const { url = "/", actionUrls = {} } = event.notification.data ?? {};
@@ -102,8 +112,13 @@ self.addEventListener("notificationclick", (event) => {
         (client) => !FOREIGN.test(new URL(client.url).pathname),
       );
       if (!open) return self.clients.openWindow(target);
-      open.postMessage({ type: "push-navigate", url: target });
-      return open.focus();
+      // Zuerst nach vorne holen: Das geht nur direkt nach dem Tipp, und eine schlafende Seite wacht dadurch auf
+      const client = await open.focus().catch(() => open);
+      if (await askToNavigate(client, target)) return;
+      // Sonst bliebe man auf der Seite, die gerade offen war (meist die Startseite)
+      await client
+        .navigate(target)
+        .catch(() => self.clients.openWindow(target));
     })(),
   );
 });

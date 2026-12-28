@@ -13,6 +13,16 @@ export type Match = Pick<
   "competition" | "playedAt" | "location" | "cupColors" | "hasEvents" | "elo"
 > & { id?: string; sides: [MatchSide, MatchSide] };
 
+export const isTeamMatch = ({ sides }: Pick<Match, "sides">) =>
+  sides.some(({ players }) => players.length > 1);
+// Mit dem BiPo Knecht gezaehlt: Es gibt einen Spielverlauf zum Nachladen
+export const hasMatchTimeline = ({ id, hasEvents }: Match) => hasEvents && !!id;
+export const isWinningSide = ({ sides }: Pick<Match, "sides">, side: 0 | 1) => {
+  const own = sides[side].score;
+  const other = sides[side ? 0 : 1].score;
+  return own !== null && other !== null && own > other;
+};
+
 export type Team = CompetitionDetail["teams"][number];
 export type Stage = CompetitionDetail["stages"][number];
 export type Matchup = Stage["matchups"][number];

@@ -133,6 +133,7 @@ it("meldet ein neues Spiel allen, die es sehen wollen, nur nicht dem eintragende
   expect(sent[0]!.message).toMatchObject({
     title: "🍺 Anna gewinnt 10 : 7",
     body: "gegen Ben · Offenes Spiel",
+    url: `/Live/${data!.id}`,
     tag: `game-${data!.id}`,
     image: `/vorschau/spiel/${data!.id}.png`,
   });
@@ -173,6 +174,13 @@ it("meldet ein Live-Spiel mit dem ersten Wurf und ein Live-Video, je Spiel nur e
   const { data: created } = await api.admin.live.post(
     {
       sides: [{ players: [{ name: "Anna" }] }, { players: [{ name: "Ben" }] }],
+      location: {
+        name: "Stammhaus",
+        address: null,
+        lat: 51.83,
+        lng: 8.31,
+        approx: false,
+      },
       state: { ...createLiveState(), startSide: 0 },
       device: { name: null, binding: { side: null, position: null } },
     },
@@ -201,6 +209,8 @@ it("meldet ein Live-Spiel mit dem ersten Wurf und ein Live-Video, je Spiel nur e
     endpoint: device("folgt").endpoint,
     message: {
       title: "🔴 Anna gegen Ben",
+      body: "Spiel läuft · Offenes Spiel\n📍 Stammhaus",
+      actions: [{ title: "Live verfolgen", url: `/Live/${live.id}` }],
       url: `/Live/${live.id}`,
       tag: `live-${live.id}`,
     },
@@ -210,7 +220,11 @@ it("meldet ein Live-Spiel mit dem ersten Wurf und ein Live-Video, je Spiel nur e
   await waitForPush(2);
   expect(sent[1]).toMatchObject({
     endpoint: device("folgt").endpoint,
-    message: { title: "🎥 Anna gegen Ben", tag: `live-${live.id}` },
+    message: {
+      title: "🎥 Anna gegen Ben",
+      body: "Livestream läuft · Offenes Spiel\n📍 Stammhaus",
+      tag: `live-${live.id}`,
+    },
   });
 
   // Neu gestartetes Video und Revanche melden sich nicht nochmal

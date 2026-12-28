@@ -165,3 +165,20 @@ export const gameListSchema = z.object({
 export type Game = z.infer<typeof gameSchema>;
 export type GameDetail = z.infer<typeof gameDetailSchema>;
 export type GameQuery = z.infer<typeof gameQuerySchema>;
+
+// Spielart auf dem Chip: Spielkarten der Webseite und Ergebniskarte im Push
+const GAME_TYPE_LABELS = {
+  open: "Offenes Spiel",
+  league: "Liga",
+  cup: "Cup",
+  tournament: "Turnier",
+};
+export const getGameType = ({ competition }: Pick<Game, "competition">) => {
+  const type: keyof typeof GAME_TYPE_LABELS = competition?.type ?? "open";
+  return {
+    type,
+    label: competition?.slug.includes("bipo-open")
+      ? "BiPo Open"
+      : GAME_TYPE_LABELS[type],
+  };
+};

@@ -99,9 +99,12 @@ export const usePush = () => {
   onMounted(() => {
     // Tipp auf eine Nachricht bei offener Seite: Der Service Worker schickt das Ziel
     if (!isStarted && "serviceWorker" in navigator)
-      navigator.serviceWorker.addEventListener("message", ({ data }) => {
-        if (data?.type === "push-navigate" && typeof data.url === "string")
-          void router.push(data.url);
+      navigator.serviceWorker.addEventListener("message", ({ data, ports }) => {
+        if (data?.type !== "push-navigate" || typeof data.url !== "string")
+          return;
+        // Ohne Antwort laedt der Service Worker das Ziel selbst
+        ports[0]?.postMessage("ok");
+        void router.push(data.url);
       });
     void start();
   });

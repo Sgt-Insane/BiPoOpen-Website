@@ -1,4 +1,9 @@
-import { getPlayerPath, getStagePath, type Game } from "@bipo/shared";
+import {
+  getLivePath,
+  getPlayerPath,
+  getStagePath,
+  type Game,
+} from "@bipo/shared";
 import type { Db } from "@bipo/db";
 import type { GameMessage } from "./service";
 
@@ -9,10 +14,39 @@ type Side = Game["sides"][number];
 const formatScore = (score: number) => String(score).replace(".", ",");
 export const getSideNames = ({ players }: Side) =>
   players.map(({ player }) => player?.name ?? "Unbekannt").join(" & ");
+// In Liga, Cup und Turnier spielen Teams, in offenen Spielen nur Personen
+export const getSideTitle = (side: Side) =>
+  side.team?.name ?? getSideNames(side);
 export const getPlayerIds = ({ sides }: Pick<Game, "sides">) =>
   sides.flatMap(({ players }) =>
     players.flatMap(({ player }) => player?.id ?? []),
   );
+
+// Spielart und Ort: "BiPo League Cup · Halbfinale" und "Stammhaus"
+export const describeGame = async (
+  db: Db,
+  {
+    competition,
+    stage,
+    location,
+  }: Pick<Game, "competition" | "stage" | "location">,
+) => {
+  const details =
+    competition &&
+    (await db.competition.findUniqueOrThrow({
+      where: { id: competition.id },
+      select: { type: true, slug: true, season: true, division: true },
+    }));
+  const kind =
+    !competition || !stage
+      ? "Offenes Spiel"
+      : competition.type === "tournament"
+        ? `${competition.name} · ${stage.name}`
+        : competition.type === "cup"
+          ? `BiPo League Cup · ${stage.name}`
+          : `${details!.division}. Liga · BiPo League`;
+  return { details, kind, place: location?.name };
+};
 
 // Der Gewinner steht immer vorne: "Max & Tim gewinnen 10 : 7" oder mit Teamnamen "Don Promillo 10 : 3 BPC Likör"
 export const createGameMessage = async (
@@ -27,10 +61,17 @@ export const createGameMessage = async (
   const score = `${formatScore(winner.score)} : ${formatScore(loser.score)}`;
   const common = {
     playerIds: getPlayerIds(game),
-    message: { tag: `game-${id}`, image: `/vorschau/spiel/${id}.png` },
+    message: {
+      tag: `game-${id}`,
+      image: `/vorschau/spiel/${id}.png`,
+      url: getLivePath(id),
+    },
   };
 
-  if (!competition || !stage) {
+  const { details, kind, place } = await describeGame(db, game);
+  const text = [kind, place].filter(Boolean).join(" · ");
+
+  if (!competition || !stage || !details) {
     const first = winner.players.find(({ player }) => player)?.player;
     const title = isDraw
       ? `${getSideNames(winner)} ${score} ${getSideNames(loser)}`
@@ -42,11 +83,10 @@ export const createGameMessage = async (
         ...common.message,
         title: `🍺 ${title}`,
         body: isDraw
-          ? "Unentschieden · Offenes Spiel"
-          : `gegen ${getSideNames(loser)} · Offenes Spiel`,
-        url: "/Ergebnisse",
+          ? `Unentschieden · ${text}`
+          : `gegen ${getSideNames(loser)} · ${text}`,
         actions: [
-          { action: "game", title: "Spiel ansehen", url: "/Ergebnisse" },
+          { action: "game", title: "Spiel ansehen", url: getLivePath(id) },
           ...(first
             ? [
                 {
@@ -61,25 +101,15 @@ export const createGameMessage = async (
     };
   }
 
-  const details = await db.competition.findUniqueOrThrow({
-    where: { id: competition.id },
-    select: { type: true, slug: true, season: true, division: true },
-  });
-  const url = getStagePath({ ...details, type: competition.type }, stage);
+  const stagePath = getStagePath({ ...details, type: competition.type }, stage);
   const isTournament = competition.type === "tournament";
-  const name = (side: Side) => side.team?.name ?? getSideNames(side);
   return {
     ...common,
     category: isTournament ? "tournamentResults" : "leagueGames",
     message: {
       ...common.message,
-      title: `${isTournament ? "🔥" : "🏆"} ${name(winner)} ${score} ${name(loser)}`,
-      url,
-      body: isTournament
-        ? `${competition.name} · ${stage.name}`
-        : competition.type === "cup"
-          ? `BiPo League Cup · ${stage.name}`
-          : `${details.division}. Liga · BiPo League`,
+      title: `${isTournament ? "🔥" : "🏆"} ${getSideTitle(winner)} ${score} ${getSideTitle(loser)}`,
+      body: text,
       actions: [
         {
           action: "stage",
@@ -88,7 +118,7 @@ export const createGameMessage = async (
             : competition.type === "cup"
               ? "Pokal ansehen"
               : "Zur Liga",
-          url,
+          url: stagePath,
         },
       ],
     },

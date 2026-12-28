@@ -8,7 +8,7 @@ const props = defineProps<{
   isWinner: boolean;
   isLoser: boolean;
   winColor?: string;
-  isExpanded: boolean;
+  isDetailed?: boolean; // mit Wuerfen je Spieler und Elo-Veraenderung
   showElo?: boolean;
   compact?: boolean;
   nameGroup: FitTextGroup;
@@ -25,7 +25,7 @@ const players = computed(() =>
 );
 // Im 1 gegen 1 gibt es keine eigene Zeile je Spieler, die Veraenderung steht dann beim Team
 const singleDelta = computed(() =>
-  props.isExpanded && props.side.players.length === 1
+  props.isDetailed && props.side.players.length === 1
     ? props.elo?.[0]?.delta
     : undefined,
 );
@@ -90,7 +90,7 @@ const rating = computed(() =>
       </div>
     </div>
 
-    <div v-if="isExpanded && players.length > 1" class="mt-team-players">
+    <div v-if="isDetailed && players.length > 1" class="mt-team-players">
       <div
         v-for="({ player, score, elo: playerElo }, index) in players"
         :key="index"
@@ -217,7 +217,7 @@ const rating = computed(() =>
   font-weight: 700;
 }
 
-/* Aufgeklappte Spieler mit Wuerfen */
+/* Spieler mit Wuerfen in den Details */
 .mt-team-players {
   display: flex;
   flex-direction: column;

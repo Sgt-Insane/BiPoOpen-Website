@@ -26,6 +26,7 @@ export const getStagePath = (
   const group = stage.name.match(/^Gruppe (\w)$/)?.[1];
   return `${getTournamentPath(slug)}/${group ? `Gruppenphase?gruppe=${group}` : "K.o.Phase"}`;
 };
+// Seite eines Spiels: live, danach mit Ergebnis und Spielverlauf unter derselben Kennung
 export const getLivePath = (id: string) => `/Live/${id}`;
 
 export const LOBBY_PATH = "/Mitspielen";

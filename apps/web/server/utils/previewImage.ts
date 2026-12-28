@@ -1,7 +1,7 @@
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference -- die Datei hat keinen Inhalt zum Importieren
 /// <reference path="../wasm.d.ts" />
 import { deflateSync, crc32 } from "node:zlib";
-import { getMediaUrl, type GameDetail } from "@bipo/shared";
+import { getGameType, getMediaUrl, type GameDetail } from "@bipo/shared";
 import decodeWebp, { init as initWebp } from "@jsquash/webp/decode.js";
 import webpWasm from "@jsquash/webp/codec/dec/webp_dec.wasm?module";
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
@@ -447,12 +447,24 @@ export const drawPreview = async (preview: Preview): Promise<Buffer> => {
 
 // ─── Ergebniskarte fuer Benachrichtigungen ───
 const RESULT = { width: 1024, height: 512, column: 340, face: 170 };
+// Farben der Chips aus MatchElement (helles Design)
+const CHIP_COLORS = {
+  open: { backgroundColor: "#eef0f2", color: "#3b4048" },
+  league: { backgroundColor: "#d3f7ff", color: "#1f7f95" },
+  cup: { backgroundColor: "#fde6e8", color: "#b42236" },
+  tournament: { backgroundColor: "#eaf0f8", color: "#1e3a6b" },
+};
+const PIN_ICON = toDataUrl(
+  "image/svg+xml",
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><path d="M12 22s7-6.6 7-12a7 7 0 0 0-14 0c0 5.4 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+);
 
-// Gewinner links, Verlierer abgeblendet. Mit Team das Logo, sonst die Spieler
+// Oben Spielart und Ort, darunter Gewinner links, Verlierer abgeblendet. Mit Team das Logo, sonst die Spieler
 export const drawResult = async ({
   sides,
   competition,
   stage,
+  location,
 }: GameDetail): Promise<Buffer> => {
   const { fonts } = await getAssets();
   const [winner, loser] =
@@ -505,14 +517,33 @@ export const drawResult = async ({
     );
   };
   const format = (score: number) => String(score).replace(".", ",");
-  const title =
-    !competition || !stage
-      ? "Offenes Spiel"
-      : competition.type === "cup"
-        ? "League Cup"
-        : competition.type === "league" && stage.type === "season"
-          ? "BiPo League"
-          : stage.name;
+  const { type, label: typeLabel } = getGameType({ competition });
+  // Runde oder Gruppe. Die Hauptrunde der Liga sagt nichts Neues
+  const stageName = stage?.type === "season" ? undefined : stage?.name;
+  const place = location && clean(location.name);
+  const header = box(
+    {
+      position: "absolute",
+      top: 34,
+      left: 0,
+      width: RESULT.width,
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 20,
+      fontSize: 32,
+      fontWeight: 700,
+    },
+    box(
+      { padding: "8px 20px", borderRadius: 14, ...CHIP_COLORS[type] },
+      typeLabel,
+    ),
+    place &&
+      box(
+        { alignItems: "center", gap: 8 },
+        image(PIN_ICON, 34),
+        place.length > 32 ? `${place.slice(0, 31).trimEnd()}…` : place,
+      ),
+  );
   const hasLongScore = [winner, loser].some(
     ({ score }) => format(score).length > 2,
   );
@@ -520,12 +551,15 @@ export const drawResult = async ({
     {
       width: RESULT.width,
       height: RESULT.height,
+      position: "relative",
+      paddingTop: 70,
       alignItems: "center",
       justifyContent: "center",
       backgroundImage: BACKGROUND,
       color: "#fff",
       fontFamily: FONT,
     },
+    header,
     await drawSide(winner, false),
     box(
       {
@@ -538,16 +572,17 @@ export const drawResult = async ({
         { fontSize: hasLongScore ? 76 : 108, fontWeight: 900, lineHeight: 1 },
         `${format(winner.score)} : ${format(loser.score)}`,
       ),
-      box(
-        {
-          justifyContent: "center",
-          fontSize: 28,
-          fontWeight: 700,
-          opacity: 0.85,
-          textAlign: "center",
-        },
-        title,
-      ),
+      stageName &&
+        box(
+          {
+            justifyContent: "center",
+            fontSize: 28,
+            fontWeight: 700,
+            opacity: 0.85,
+            textAlign: "center",
+          },
+          stageName,
+        ),
     ),
     await drawSide(loser, winner.score !== loser.score),
   );

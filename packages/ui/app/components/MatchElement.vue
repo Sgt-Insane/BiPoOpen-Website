@@ -1,33 +1,28 @@
 <script setup lang="ts">
+import { getGameType } from "@bipo/shared";
+
 // So sehen Spiele ueberall aus. Seiten stellen nur ein, WAS angezeigt wird.
 const props = defineProps<{
   match: Match;
   placeholders?: [string, string]; // solange ein Team noch nicht feststeht
   showChip?: boolean; // Kopfzeile: Spielart
   timestamp?: "date" | "clock"; // 'clock', wenn das Datum schon drumherum steht
-  showElo?: boolean; // Elo nach dem Spiel. Die Veraenderung erst aufgeklappt
-  isLive?: boolean; // laeuft noch: kein Sieger, nichts zum Aufklappen
+  showElo?: boolean; // Elo nach dem Spiel. Die Veraenderung steht in den Details
+  isLive?: boolean; // laeuft noch: kein Sieger, keine Details
   compact?: boolean; // kleinere Logos und Schrift fuer lange Listen
 }>();
 const slots = defineSlots<{ meta?: () => unknown; bottom?: () => unknown }>();
 
-const GAME_TYPE_LABELS = {
-  open: "Offenes Spiel",
-  league: "Liga",
-  cup: "Cup",
-  tournament: "Turnier",
+const isDetailsOpen = ref(false);
+// Erst beim ersten Oeffnen anlegen: In langen Listen haette sonst jedes Spiel sein eigenes Sheet
+const wasDetailsOpened = ref(false);
+const openDetails = () => {
+  isDetailsOpen.value = wasDetailsOpened.value = true;
 };
-
-const isExpanded = ref(false);
 // Beide Teamnamen werden gemeinsam verkleinert, damit sie immer gleich gross sind
 const nameGroup = createFitTextGroup();
 
-const gameType = computed(() => props.match.competition?.type ?? "open");
-const typeLabel = computed(() =>
-  props.match.competition?.slug.includes("bipo-open")
-    ? "BiPo Open"
-    : GAME_TYPE_LABELS[gameType.value],
-);
+const gameType = computed(() => getGameType(props.match));
 const timeLabel = computed(() => {
   const { playedAt, competition } = props.match;
   if (!props.timestamp) return "";
@@ -56,25 +51,24 @@ const { placePath } = useAppConfig();
 const isFinished = computed(
   () => !props.isLive && props.match.sides.every(({ score }) => score !== null),
 );
-const hasTimeline = computed(() => props.match.hasEvents && !!props.match.id);
-const isTeamGame = computed(() =>
-  props.match.sides.some(({ players }) => players.length > 1),
-);
+const hasTimeline = computed(() => hasMatchTimeline(props.match));
 const hasDetails = computed(
-  () => isFinished.value && (isTeamGame.value || hasTimeline.value),
+  () => isFinished.value && (isTeamMatch(props.match) || hasTimeline.value),
 );
 const isWinner = (side: 0 | 1) =>
-  isFinished.value &&
-  props.match.sides[side].score! > props.match.sides[side ? 0 : 1].score!;
+  isFinished.value && isWinningSide(props.match, side);
 </script>
 
 <template>
   <div class="Match" :class="{ 'Match--compact': compact }">
     <div v-if="hasMeta || place" class="mt-header">
       <span v-if="isLive" class="mt-chip mt-chip--live">Live</span>
-      <span v-if="showChip" class="mt-chip" :class="`mt-chip--${gameType}`">{{
-        typeLabel
-      }}</span>
+      <span
+        v-if="showChip"
+        class="mt-chip"
+        :class="`mt-chip--${gameType.type}`"
+        >{{ gameType.label }}</span
+      >
       <span v-if="timeLabel" class="mt-date">{{ timeLabel }}</span>
       <NuxtLink
         v-if="place && placePath"
@@ -99,33 +93,27 @@ const isWinner = (side: 0 | 1) =>
       :win-color="
         match.hasEvents ? getSideColor(match.cupColors, side) : undefined
       "
-      :is-expanded="isExpanded && !(hasTimeline && isTeamGame)"
       :show-elo="showElo && !compact"
       :compact="compact"
       :name-group="nameGroup"
     />
 
-    <!-- Knecht-Spiele zeigen die Spieler im Verlauf, sonst stehen sie oben unter dem Team -->
-    <LazyMatchTimeline v-if="isExpanded && hasTimeline" :game-id="match.id!" />
-
     <div v-if="hasDetails" class="mt-footer">
       <button
         type="button"
-        class="mt-toggle"
-        :aria-expanded="isExpanded"
-        @click="isExpanded = !isExpanded"
+        class="mt-details"
+        aria-haspopup="dialog"
+        @click="openDetails"
       >
-        {{
-          isExpanded
-            ? "Einklappen"
-            : `${hasTimeline ? "Spielverlauf" : "Würfe"} anzeigen`
-        }}
-        <i
-          class="pi"
-          :class="isExpanded ? 'pi-chevron-up' : 'pi-chevron-down'"
-        />
+        {{ hasTimeline ? "Spielverlauf" : "Würfe" }} anzeigen
+        <i class="pi pi-chevron-right" />
       </button>
     </div>
+    <LazyMatchDetailsSheet
+      v-if="wasDetailsOpened"
+      v-model:visible="isDetailsOpen"
+      :match="match"
+    />
 
     <!-- Zusatzinhalt unter dem Spiel, z.B. Aktionen in der Verwaltung -->
     <slot name="bottom" />
@@ -209,7 +197,7 @@ const isWinner = (side: 0 | 1) =>
   align-items: center;
   gap: 10px;
 }
-.mt-toggle {
+.mt-details {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -222,7 +210,7 @@ const isWinner = (side: 0 | 1) =>
   color: var(--bp-text);
   cursor: pointer;
 }
-.mt-toggle .pi {
+.mt-details .pi {
   font-size: 11px;
 }
 
@@ -246,7 +234,7 @@ const isWinner = (side: 0 | 1) =>
 .Match--compact .mt-date {
   font-size: 11px;
 }
-.Match--compact .mt-toggle {
+.Match--compact .mt-details {
   font-size: 12px;
 }
 

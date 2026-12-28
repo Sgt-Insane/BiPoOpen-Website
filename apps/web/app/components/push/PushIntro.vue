@@ -6,9 +6,12 @@ const emit = defineEmits<{ activate: [] }>();
 const EXAMPLES = [
   {
     title: "🍺 Mia & Jonte gewinnen 10 : 9",
-    body: "gegen Emil & Lotta · Offenes Spiel",
+    body: "gegen Emil & Lotta · Offenes Spiel · Stammhaus",
   },
-  { title: "🏆 Don Promillo 10 : 3 BPC Likör", body: "1. Liga · BiPo League" },
+  {
+    title: "🏆 Don Promillo 10 : 3 BPC Likör",
+    body: "1. Liga · BiPo League · Stammhaus",
+  },
 ];
 </script>
 
