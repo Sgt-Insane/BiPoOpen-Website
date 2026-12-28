@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -143,14 +143,13 @@ describe('Datenbank', () => {
 
     it('uebernimmt Bilder und behaelt fruehere Logos', async () => {
         const folder = await mkdtemp(join(tmpdir(), 'bipo-import-'));
-        const [from, to] = [folder, join(folder, 'media')];
+        const to = join(folder, 'media');
         const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
         const [face, unknown, broken, logo, winterLogo] = Array.from({ length: 5 }, () => crypto.randomUUID()) as [string, string, string, string, string];
-        for (const id of [face, unknown, logo, winterLogo]) await writeFile(join(from, id), png);
-        await writeFile(join(from, broken), 'kein Bild');
+        const files = new Map<string, Uint8Array>([...[face, unknown, logo, winterLogo].map((id): [string, Uint8Array] => [id, png]), [broken, Buffer.from('kein Bild')]]);
         const images = { players: { 'anna alt': face, 'Gibt Es Nicht': unknown, 'Ben Bunt': broken }, logos: { [getLeagueLogoRef('Hopfenstreife.webp')]: logo, [getLeagueLogoRef('Lokomotive-Wiedenbrueck-Winter.webp')]: winterLogo } };
 
-        const problems = await loadMedia(db, data, images, from, to);
+        const problems = await loadMedia(db, data, images, files, to);
         expect(problems).toHaveLength(2);
         expect((await db.player.findFirstOrThrow({ where: { name: 'Anna Alt' } })).imageId).toBe(face);
         expect((await db.player.findFirstOrThrow({ where: { name: 'Ben Bunt' } })).imageId).toBeNull();

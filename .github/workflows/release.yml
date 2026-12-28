@@ -1,0 +1,46 @@
+# Ein GitHub-Release mit Tag wie v3.0.0 bringt diesen Stand auf bipoopen.de.
+# Gebaut wird dabei nichts: Prod bekommt genau die Images, die staging.yml fuer denselben Commit gebaut hat.
+# Zurueck zu einer aelteren Version: ihren Lauf unter "Actions" noch einmal starten (Re-run all jobs).
+# Das nimmt nur den Code zurueck, Aenderungen an der Datenbank bleiben.
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    env:
+      SOURCE: sha-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Nur Commits von main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::Der Tag $GITHUB_REF_NAME liegt nicht auf main"; exit 1; }
+
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Images fuer Prod freigeben
+        run: bash infra/scripts/promote-images.sh "$SOURCE" "$GITHUB_REF_NAME" prod
+
+  deploy:
+    needs: images
+    if: vars.DEPLOY_HOST != ''
+    uses: ./.github/workflows/deploy.yml
+    with:
+      stage: prod
+      url: https://bipoopen.de
+    secrets: inherit

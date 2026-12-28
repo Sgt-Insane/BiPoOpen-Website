@@ -1,16 +1,14 @@
 // Baut alle Pakete und legt alles, was der lokale Stack braucht, nach dist/
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { APPS, COMPOSE_FILE, ENV_FILE, pnpm, root, target } from './paths.mjs';
 
 const run = args => new Promise(resolve => pnpm(args).on('close', resolve));
 
-// Ohne Netz geht es mit dem letzten Abzug der Live-Daten weiter
-const [buildCode, pullCode] = await Promise.all([run('-r run build'), run('--filter @bipo/db run pull-live')]);
-if (buildCode) process.exit(buildCode);
-if (pullCode) console.warn('Live-Daten konnten nicht geholt werden, es bleibt beim letzten Abzug');
+const code = await run('-r run build');
+if (code) process.exit(code);
 
-const [apps, db, infra] = [join(root, 'apps'), join(root, 'packages/db'), join(root, 'infra')];
+const [apps, infra] = [join(root, 'apps'), join(root, 'infra')];
 
 // Nur den Inhalt ersetzen: Laufende Container behalten so ihre eingebundenen Ordner
 const replaceFolder = (from, to) => {
@@ -22,12 +20,6 @@ const replaceFolder = (from, to) => {
 
 for (const app of Object.keys(APPS)) replaceFolder(join(apps, app, '.output'), join(target, 'apps', app));
 replaceFolder(join(apps, 'api/dist'), join(target, 'apps/api'));
-replaceFolder(join(db, 'dist'), join(target, 'apps/db'));
-
-mkdirSync(join(target, 'seed'), { recursive: true });
-const live = join(db, 'live');
-for (const file of ['live.json', 'images.json']) if (existsSync(join(live, file))) cpSync(join(live, file), join(target, 'seed', file));
-if (existsSync(join(live, 'media'))) replaceFolder(join(live, 'media'), join(target, 'seed/media'));
 
 mkdirSync(join(target, 'proxy'), { recursive: true });
 cpSync(join(infra, 'proxy/default.conf.template'), join(target, 'proxy/default.conf.template'));

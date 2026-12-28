@@ -1,0 +1,32 @@
+# Prueft jeden Push auf einen Branch. Fuer main ruft staging.yml diese Pruefungen auf
+name: Pruefen
+
+on:
+  push:
+    branches-ignore: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.task }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [lint, 'format:check', typecheck, test]
+    steps:
+      - uses: actions/checkout@v7
+      # Version aus "packageManager" in package.json
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: mise.toml
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Den Prisma-Client brauchen auch die anderen Pakete
+      - run: pnpm --filter @bipo/db run generate
+      - run: pnpm run ${{ matrix.task }}

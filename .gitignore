@@ -32,7 +32,7 @@ dev-dist
 
 # Zugangsdaten der Server. .env.local enthaelt nur Standardwerte fuer die Entwicklung
 .env.staging
-.env.deploy
+.env.prod
 !/infra/.env.local
 
 # Build-Ergebnis von "pnpm build:local"
@@ -40,5 +40,5 @@ dev-dist
 
 # Prisma-Client, entsteht bei "prisma generate"
 /packages/db/src/generated
-# Abzug der Live-Daten
+# Alter Abzug der Live-Daten, wird nicht mehr angelegt
 /packages/db/live

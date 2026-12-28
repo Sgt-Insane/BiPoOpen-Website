@@ -1,4 +1,4 @@
-# Testumgebung auf dem Server, Images vom Branch dev aus der GitHub-Registry
+# Testumgebung auf dem Server, immer der Stand von main
 # Laeuft auf dem Server neben .env.staging: docker compose -f docker-compose-staging.yml --env-file .env.staging up -d
 name: bipoopen-staging
 
@@ -44,25 +44,23 @@ services:
     image: ${REGISTRY}/api:${TAG}
     environment:
       DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD:?fehlt in .env.staging}@db:5432/bipo
-      MEDIA_DIR: /media
+      MEDIA_DIR: /data
+      # Fuellt eine leere Datenbank beim Start mit den Daten der Live-Seite. Gibt es in prod absichtlich nicht
+      SEED_FROM_LIVE: 'true'
+      # Erstes Admin-Konto, wirkt nur bei leerer Datenbank
+      ADMIN_NAME: ${ADMIN_NAME}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?fehlt in .env.staging}
       # Leer: Es gibt keine Benachrichtigungen
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-}
-    volumes: ['media:/media']
-    depends_on:
-      db-setup:
-        condition: service_completed_successfully
-
-  # Laeuft bei jedem Hochfahren einmal: Migrationen einspielen, beim ersten Mal das Admin-Konto anlegen
-  db-setup:
-    image: ${REGISTRY}/db-setup:${TAG}
-    environment:
-      DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD:?fehlt in .env.staging}@db:5432/bipo
-      MEDIA_DIR: /media
-      ADMIN_NAME: ${ADMIN_NAME}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?fehlt in .env.staging}
-    volumes: ['media:/media']
+    volumes: ['media:/data']
+    # Beim ersten Start laedt sie erst die Live-Daten
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://localhost:3000/api/health').then(({ ok }) => process.exit(ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      start_period: 2m
+      start_interval: 1s
     depends_on:
       db:
         condition: service_healthy

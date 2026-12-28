@@ -2,6 +2,7 @@ import { createDb } from '@bipo/db';
 import { createApp } from './app';
 import { startAnnouncements } from './push/announcements';
 import { createPush } from './push/service';
+import { setup } from './tasks/setup';
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) throw new Error('DATABASE_URL fehlt');
@@ -14,10 +15,11 @@ const { VAPID_PUBLIC_KEY: publicKey, VAPID_PRIVATE_KEY: privateKey, VAPID_SUBJEC
 const vapid = publicKey && privateKey && subject ? { publicKey, privateKey, subject } : undefined;
 if (!vapid) console.warn('VAPID-Schluessel fehlen, es gibt keine Benachrichtigungen');
 
+// Ohne Handler ignoriert Node als erster Prozess im Container das Stoppen, und Docker wartet 10 Sekunden
+for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => process.exit(0));
+
 const db = createDb(connectionString);
+await setup(db, connectionString, mediaFolder);
 createApp({ db, mediaFolder, vapid }).listen({ port, hostname: '0.0.0.0' });
 startAnnouncements(createPush(db, vapid));
 console.log(`API laeuft auf Port ${port}`);
-
-// Ohne Handler ignoriert Node als erster Prozess im Container das Stoppen, und Docker wartet 10 Sekunden
-for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => process.exit(0));

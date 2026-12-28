@@ -1,0 +1,19 @@
+# Nur was der Bau braucht. Abzuege der Live-Daten und Zugangsdaten duerfen nie in ein Image
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!apps
+!packages/shared
+!packages/db
+!packages/ui
+!packages/frontend/src/releases.json
+!packages/frontend/src/assets/league/teams
+!infra/proxy
+packages/db/live
+packages/db/src/generated
+**/node_modules
+**/.nuxt
+**/.output
+**/dist
+**/.env*

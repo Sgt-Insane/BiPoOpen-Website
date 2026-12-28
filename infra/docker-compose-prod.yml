@@ -1,6 +1,6 @@
-# Live-Seite, Images vom Branch main aus der GitHub-Registry
-# Laeuft auf dem Server neben .env.deploy: docker compose -f docker-compose-deploy.yml --env-file .env.deploy up -d
-name: bipoopen-deploy
+# Live-Seite, immer das letzte Release (Tag wie v3.0.0)
+# Laeuft auf dem Server neben .env.prod: docker compose -f docker-compose-prod.yml --env-file .env.prod up -d
+name: bipoopen-prod
 
 x-service: &service
   restart: unless-stopped
@@ -43,26 +43,21 @@ services:
     <<: *service
     image: ${REGISTRY}/api:${TAG}
     environment:
-      DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD:?fehlt in .env.deploy}@db:5432/bipo
-      MEDIA_DIR: /media
+      DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD:?fehlt in .env.prod}@db:5432/bipo
+      MEDIA_DIR: /data
+      # Erstes Admin-Konto, wirkt nur bei leerer Datenbank
+      ADMIN_NAME: ${ADMIN_NAME}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?fehlt in .env.prod}
       # Leer: Es gibt keine Benachrichtigungen
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-}
-    volumes: ['media:/media']
-    depends_on:
-      db-setup:
-        condition: service_completed_successfully
-
-  # Laeuft bei jedem Hochfahren einmal: Migrationen einspielen, beim ersten Mal das Admin-Konto anlegen
-  db-setup:
-    image: ${REGISTRY}/db-setup:${TAG}
-    environment:
-      DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD:?fehlt in .env.deploy}@db:5432/bipo
-      MEDIA_DIR: /media
-      ADMIN_NAME: ${ADMIN_NAME}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?fehlt in .env.deploy}
-    volumes: ['media:/media']
+    volumes: ['media:/data']
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://localhost:3000/api/health').then(({ ok }) => process.exit(ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      start_period: 2m
+      start_interval: 1s
     depends_on:
       db:
         condition: service_healthy
@@ -73,7 +68,7 @@ services:
     image: postgres:18-alpine
     environment:
       POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?fehlt in .env.deploy}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?fehlt in .env.prod}
       POSTGRES_DB: bipo
     volumes:
       - db:/var/lib/postgresql

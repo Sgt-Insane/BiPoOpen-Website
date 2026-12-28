@@ -3,14 +3,13 @@
     "version": "0.0.0",
     "private": true,
     "type": "module",
-    "exports": { ".": "./src/index.ts", "./testing": "./src/testing.ts" },
+    "exports": { ".": "./src/index.ts", "./migrate": "./src/migrate.ts", "./seed": "./src/import/seed.ts", "./testing": "./src/testing.ts" },
     "scripts": {
         "generate": "prisma generate",
-        "build": "prisma generate && node build.mjs",
+        "build": "prisma generate",
         "typecheck": "prisma generate && tsc --noEmit",
         "test": "prisma generate && vitest run",
-        "db:migration": "prisma migrate dev --name",
-        "pull-live": "tsx src/import/pull.ts"
+        "db:migration": "prisma migrate dev --name"
     },
     "dependencies": {
         "@bipo/shared": "workspace:*",
@@ -24,9 +23,7 @@
         "@electric-sql/pglite-socket": "0.3.5",
         "@types/node": "catalog:",
         "@types/pg": "^8.0.0",
-        "esbuild": "^0.28.2",
         "prisma": "7.10.1",
-        "tsx": "^4.23.16",
         "typescript": "catalog:",
         "vitest": "^5.1.2"
     }

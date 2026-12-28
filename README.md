@@ -11,8 +11,8 @@ Voraussetzungen: [mise](https://mise.jdx.dev) und Docker.
 ```sh
 mise install        # Node und pnpm in der richtigen Version
 pnpm install
-pnpm build:local    # baut alles nach dist/ und holt die Live-Daten
-pnpm stack:up       # http://localhost:8080
+pnpm build:local    # baut alles nach dist/
+pnpm stack:up       # http://localhost:8080, füllt eine leere Datenbank mit den Live-Daten
 ```
 
 Danach je nach Arbeit `pnpm build:watch:frontend`, `:knecht`, `:admin` oder `:api`.

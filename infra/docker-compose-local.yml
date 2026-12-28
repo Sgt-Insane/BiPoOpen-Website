@@ -51,30 +51,22 @@ services:
     environment:
       DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/bipo
       MEDIA_DIR: /media
+      # Fuellt eine leere Datenbank beim Start mit den Daten der Live-Seite. Gibt es in prod absichtlich nicht
+      SEED_FROM_LIVE: 'true'
+      # Erstes Admin-Konto, wirkt nur bei leerer Datenbank
+      ADMIN_NAME: ${ADMIN_NAME}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
       # Leer: Es gibt keine Benachrichtigungen
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-}
     volumes: ['./apps/api:/app:ro', 'media:/media']
-    depends_on:
-      db-setup:
-        condition: service_completed_successfully
-
-  # Laeuft bei jedem Hochfahren einmal: Migrationen einspielen, eine leere Datenbank mit den Live-Daten fuellen
-  db-setup:
-    image: node:26-alpine
-    working_dir: /app
-    command: node setup.mjs
-    environment:
-      DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/bipo
-      SEED_FILE: /seed/live.json
-      MEDIA_DIR: /media
-      ADMIN_NAME: ${ADMIN_NAME}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
-    volumes:
-      - ./apps/db:/app:ro
-      - ./seed:/seed:ro
-      - media:/media
+    # Beim ersten Start laedt sie erst die Live-Daten
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://localhost:3000/api/health').then(({ ok }) => process.exit(ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      start_period: 2m
+      start_interval: 1s
     depends_on:
       db:
         condition: service_healthy

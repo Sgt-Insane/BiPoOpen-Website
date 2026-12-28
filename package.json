@@ -10,6 +10,7 @@
         "dev:backend": "npm run dev --workspace=bipoopen-backend",
         "build": "npm run build --workspace=bipoopen-frontend",
         "build:local": "node infra/scripts/build-local.mjs",
+        "build:images": "docker buildx bake -f infra/docker-bake.hcl --load",
         "build:watch:frontend": "node infra/scripts/watch-app.mjs web",
         "build:watch:knecht": "node infra/scripts/watch-app.mjs knecht",
         "build:watch:admin": "node infra/scripts/watch-app.mjs admin",
@@ -19,7 +20,6 @@
         "stack:down": "pnpm stack down",
         "typecheck": "pnpm -r --parallel run typecheck",
         "stack:reset": "pnpm stack down --volumes",
-        "db:pull-live": "pnpm --filter @bipo/db run pull-live",
         "test": "pnpm -r run test"
     },
     "packageManager": "pnpm@12.31.0"

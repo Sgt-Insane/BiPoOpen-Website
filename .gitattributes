@@ -1,0 +1,2 @@
+# Ueberall LF, sonst meldet Prettier unter Windows jede Datei
+* text=auto eol=lf

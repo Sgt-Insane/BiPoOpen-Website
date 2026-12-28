@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { getPlayerKey } from '@bipo/shared';
 import { readImageInfo, type Db } from '../index';
@@ -7,7 +7,7 @@ import type { LegacyData } from './legacy';
 import { stableId } from './stableId';
 import { getTeamId, SKIPPED_TOURNAMENTS } from './transform';
 
-// Geschrieben von pull.ts. Die Werte sind die ids der Bilder, so heissen auch ihre Dateien
+// Aus fetchLive.ts. Die Werte sind die ids der Bilder, so heissen auch ihre Dateien
 export type LegacyImages = { players: Record<string, string>; logos: Record<string, string> };
 
 export type LeagueTeam = { teamName: string; playerName: string; logo: string; winterLogo?: string };
@@ -29,15 +29,16 @@ const getLogos = (data: LegacyData, images: LegacyImages) => [
 ].filter((entry): entry is typeof entry & { logoId: string } => !!entry.logoId);
 
 // Uebernimmt Spielerbilder und Logos. Liefert, was sich nicht zuordnen liess
-export const loadMedia = async (db: Db, data: LegacyData, images: LegacyImages, from: string, to: string): Promise<string[]> => {
+export const loadMedia = async (db: Db, data: LegacyData, images: LegacyImages, files: Map<string, Uint8Array>, to: string): Promise<string[]> => {
     const problems: string[] = [];
     await mkdir(to, { recursive: true });
     const media = new Map<string, { id: string; mime: string; width: number; height: number }>();
     for (const id of new Set([...Object.values(images.players), ...Object.values(images.logos)])) {
-        const info = await readFile(join(from, id)).then(readImageInfo, () => null);
+        const bytes = files.get(id);
+        const info = bytes && readImageInfo(bytes);
         if (!info) problems.push(`Bild ${id} fehlt oder ist ungueltig`);
         else {
-            await copyFile(join(from, id), join(to, id));
+            await writeFile(join(to, id), bytes);
             media.set(id, { id, ...info });
         }
     }
