@@ -6,7 +6,7 @@ usePageMeta(
 );
 </script>
 
-<!-- ENTWURF: <mark> markiert Angaben, die vor dem Start noch fehlen. Kommt eine Funktion oder ein fremder Dienst dazu, muss er hier hinein. -->
+<!-- Kommt eine Funktion oder ein fremder Dienst dazu, muss er hier hinein. -->
 <template>
   <LegalPage title="Datenschutz">
     <p>
@@ -62,8 +62,15 @@ usePageMeta(
       Cloudflare, Inc. (101 Townsend St, San Francisco, CA 94107, USA), das die
       Verbindung verschlüsselt und Angriffe abwehrt. Dort liegen auch unsere
       verschlüsselten Sicherungen. Cloudflare verarbeitet die Daten in unserem
-      Auftrag (Art. 28 DSGVO).
-      <mark>offen: Vertrag und Grundlage für die USA prüfen</mark>
+      Auftrag (<a
+        href="https://www.cloudflare.com/cloudflare-customer-dpa/"
+        target="_blank"
+        rel="noopener"
+        >Vertrag nach Art. 28 DSGVO</a
+      >). Dabei können Daten in die USA gelangen. Cloudflare ist nach dem
+      EU-U.S. Data Privacy Framework zertifiziert, für das die EU-Kommission ein
+      angemessenes Schutzniveau festgestellt hat (Art. 45 DSGVO). Fällt diese
+      Grundlage weg, gelten die Standardvertragsklauseln der EU (Art. 46 DSGVO).
     </p>
 
     <h2>Schutz vor Spam</h2>
