@@ -1,6 +1,7 @@
 import type { GameEvent } from "@bipo/shared";
 import { expect, it } from "vitest";
 import {
+  getCoverCrop,
   getStoryData,
   type StoryGame,
 } from "../../../packages/ui/app/utils/story";
@@ -79,5 +80,26 @@ it("kommt ohne Sieger, Zeit und Elo aus", () => {
     result: "Unentschieden",
     date: "",
     sides: [{ score: "1,5" }, {}],
+  });
+});
+
+it("schneidet ein Foto mittig auf das Story-Format zu", () => {
+  expect(getCoverCrop(4000, 1920)).toEqual({
+    x: 1460,
+    y: 0,
+    width: 1080,
+    height: 1920,
+  });
+  expect(getCoverCrop(540, 1960)).toEqual({
+    x: 0,
+    y: 500,
+    width: 540,
+    height: 960,
+  });
+  expect(getCoverCrop(2160, 3840)).toEqual({
+    x: 0,
+    y: 0,
+    width: 2160,
+    height: 3840,
   });
 });

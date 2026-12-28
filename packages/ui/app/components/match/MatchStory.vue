@@ -15,6 +15,11 @@ const POSITIONS = [
   { value: "bottom" as const, label: "Unten" },
 ];
 
+const PHOTO_OPTIONS = [
+  { value: "with" as const, label: "Mit Foto" },
+  { value: "without" as const, label: "Nur Statistik" },
+];
+
 const theme = ref<StoryTheme>("light");
 const position = ref<StoryPosition>("bottom");
 const data = computed(() => getStoryData(props.game));
@@ -93,14 +98,35 @@ const onScroll = () => {
   shown.value = Math.round(track.value!.scrollLeft / track.value!.clientWidth);
 };
 
-// Eigenes Foto nur als Hintergrund der Vorschau. Es bleibt auf dem Handy und kommt nicht mit ins Bild
-const photoUrl = ref("");
-const forgetPhoto = () => URL.revokeObjectURL(photoUrl.value);
-const onPhoto = (event: Event) => {
-  const file = (event.target as HTMLInputElement).files?.[0];
+// Eigenes Foto: Hintergrund der Vorschau, auf Wunsch fest im geteilten Bild. Hochgeladen wird es nirgends
+const hasCamera = window.matchMedia("(pointer: coarse)").matches;
+const photo = shallowRef<HTMLImageElement | null>(null);
+const photoMode = ref<"with" | "without">("with");
+const sharedPhoto = computed(() =>
+  photoMode.value === "with" ? photo.value : null,
+);
+const forgetPhoto = () => {
+  if (photo.value) URL.revokeObjectURL(photo.value.src);
+};
+const onPhoto = async (event: Event) => {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  // Sonst loest dasselbe Foto kein zweites Mal aus
+  input.value = "";
   if (!file) return;
+  message.value = "";
+  const image = new Image();
+  image.src = URL.createObjectURL(file);
+  try {
+    await image.decode();
+  } catch {
+    URL.revokeObjectURL(image.src);
+    message.value =
+      "Dieses Foto kann der Browser nicht anzeigen. Nimm ein JPG oder PNG.";
+    return;
+  }
   forgetPhoto();
-  photoUrl.value = URL.createObjectURL(file);
+  photo.value = image;
 };
 onBeforeUnmount(forgetPhoto);
 
@@ -113,7 +139,10 @@ const canShare = !!navigator.canShare?.({
 const canCopy =
   !!navigator.clipboard?.write && typeof ClipboardItem !== "undefined";
 const getFile = async () => {
-  const { canvas, key } = slides.value[shown.value]!;
+  const { canvas: story, key } = slides.value[shown.value]!;
+  const canvas = sharedPhoto.value
+    ? withPhoto(story, sharedPhoto.value)
+    : story;
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, "image/png"),
   );
@@ -143,7 +172,9 @@ const copy = () =>
     await navigator.clipboard.write([
       new ClipboardItem({ "image/png": getFile() }),
     ]);
-    return "Kopiert. In der Story lange tippen, einfügen und auf volle Größe ziehen.";
+    return sharedPhoto.value
+      ? "Kopiert."
+      : "Kopiert. In der Story lange tippen, einfügen und auf volle Größe ziehen.";
   });
 const download = () =>
   attempt(async () => {
@@ -178,9 +209,7 @@ const download = () =>
         <div
           class="preview"
           :class="`is-${theme}`"
-          :style="
-            photoUrl ? { backgroundImage: `url(${photoUrl})` } : undefined
-          "
+          :style="photo ? { backgroundImage: `url(${photo.src})` } : undefined"
         >
           <img :src="url" :alt="label" />
         </div>
@@ -197,13 +226,25 @@ const download = () =>
 
     <SegmentTabs v-model="theme" :options="THEMES" label="Schriftfarbe" />
     <SegmentTabs v-model="position" :options="POSITIONS" label="Position" />
-    <label class="photo"
-      ><i class="pi pi-image" />{{
-        photoUrl
-          ? "Anderes Foto für die Vorschau"
-          : "Eigenes Foto für die Vorschau"
-      }}<input type="file" accept="image/*" @change="onPhoto"
-    /></label>
+    <div class="photos">
+      <label v-if="hasCamera" class="photo"
+        ><i class="pi pi-camera" />Foto aufnehmen<input
+          type="file"
+          accept="image/*"
+          capture="environment"
+          @change="onPhoto"
+      /></label>
+      <label class="photo"
+        ><i class="pi pi-image" />{{ photo ? "Anderes Foto" : "Foto wählen"
+        }}<input type="file" accept="image/*" @change="onPhoto"
+      /></label>
+    </div>
+    <SegmentTabs
+      v-if="photo"
+      v-model="photoMode"
+      :options="PHOTO_OPTIONS"
+      label="Was wird geteilt?"
+    />
 
     <div class="actions">
       <button
@@ -237,7 +278,9 @@ const download = () =>
     <p aria-live="polite">
       {{
         message ||
-        "Bis auf die Statistik ist das Bild durchsichtig: in der Story über dein Foto legen und auf volle Größe ziehen."
+        (sharedPhoto
+          ? "Foto und Statistik werden zusammen als ein Bild geteilt."
+          : "Bis auf die Statistik ist das Bild durchsichtig: in der Story über dein Foto legen und auf volle Größe ziehen.")
       }}
     </p>
   </div>
@@ -326,9 +369,14 @@ figcaption {
 .dots .is-shown {
   background: var(--main-color);
 }
+.photos {
+  display: flex;
+  gap: 8px;
+}
 .photo {
   position: relative;
   display: flex;
+  flex: 1;
   align-items: center;
   justify-content: center;
   gap: 8px;

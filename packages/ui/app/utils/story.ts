@@ -391,6 +391,52 @@ export const drawStory = (
   return canvas;
 };
 
+// ─── Eigenes Foto ───
+// Ausschnitt, der das Story-Format fuellt (mittig, wie background-size: cover)
+export const getCoverCrop = (width: number, height: number) => {
+  const scale = Math.max(WIDTH / width, HEIGHT / height);
+  const [cropWidth, cropHeight] = [WIDTH / scale, HEIGHT / scale];
+  return {
+    x: (width - cropWidth) / 2,
+    y: (height - cropHeight) / 2,
+    width: cropWidth,
+    height: cropHeight,
+  };
+};
+const drawPhoto = (
+  context: CanvasRenderingContext2D,
+  photo: HTMLImageElement,
+  width: number,
+  height: number,
+) => {
+  const crop = getCoverCrop(photo.naturalWidth, photo.naturalHeight);
+  context.drawImage(
+    photo,
+    crop.x,
+    crop.y,
+    crop.width,
+    crop.height,
+    0,
+    0,
+    width,
+    height,
+  );
+};
+
+// Statistik fest auf dem Foto
+export const withPhoto = (
+  story: HTMLCanvasElement,
+  photo: HTMLImageElement,
+) => {
+  const canvas = document.createElement("canvas");
+  canvas.width = WIDTH;
+  canvas.height = HEIGHT;
+  const context = canvas.getContext("2d")!;
+  drawPhoto(context, photo, WIDTH, HEIGHT);
+  context.drawImage(story, 0, 0);
+  return canvas;
+};
+
 // ─── Becherverlauf als Bild ───
 const CHART_SCALE = 2.5;
 const CHART_MARGIN = 4; // Punkte am Rand ragen etwas ueber das Diagramm hinaus
