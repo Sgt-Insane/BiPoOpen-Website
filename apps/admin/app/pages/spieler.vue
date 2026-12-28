@@ -32,8 +32,9 @@ const reload = async () => {
                 <PlayerAvatar :name="player.name" :imageId="player.imageId" />
                 <span class="bp-row-main">
                     <span class="bp-row-title">{{ player.name }}</span>
-                    <span class="bp-row-text">{{ player.gameCount === 1 ? '1 Spiel' : `${player.gameCount} Spiele` }}{{ player.elo ? ` · ${player.elo.rating} Elo` : '' }}</span>
+                    <span class="bp-row-text">{{ player.gameCount === 1 ? '1 Spiel' : `${player.gameCount} Spiele` }}</span>
                 </span>
+                <EloChip v-if="player.elo" :rating="player.elo.rating" />
                 <i class="pi pi-chevron-right" />
             </button>
         </div>

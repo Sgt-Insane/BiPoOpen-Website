@@ -29,7 +29,7 @@ const openFirst = async () => {
                 <NuxtLink v-for="player in results" :key="player.id" :to="getPlayerPath(player)" class="row" @click="emit('done')">
                     <PlayerAvatar :name="player.name" :imageId="player.imageId" />
                     <span v-fit-text class="name">{{ player.name }}</span>
-                    <span v-if="player.elo" class="bp-tag">{{ player.elo.rating }}</span>
+                    <EloChip v-if="player.elo" :rating="player.elo.rating" />
                     <span class="count">{{ formatGameCount(player.gameCount) }}</span>
                     <i class="pi pi-angle-right" />
                 </NuxtLink>

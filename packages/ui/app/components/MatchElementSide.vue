@@ -41,8 +41,7 @@ const rating = computed(() => (props.elo?.length ? Math.round(props.elo.reduce((
                     <div class="mt-team-score">{{ side.score === null ? '–' : formatScore(side.score) }}</div>
                 </div>
                 <div v-if="rating && (showElo || singleDelta !== undefined)" class="mt-team-elo">
-                    <i class="pi pi-chart-line mt-elo-icon" aria-hidden="true" />{{ elo!.length > 1 ? 'Ø ' : '' }}{{ rating.toLocaleString('de-DE') }} Elo
-                    <span v-if="singleDelta !== undefined" class="mt-team-elo-delta" :class="{ 'is-up': singleDelta > 0, 'is-down': singleDelta < 0 }">{{ formatDelta(singleDelta) }}</span>
+                    <EloChip :rating="rating" :delta="singleDelta" :isAverage="elo!.length > 1" />
                 </div>
             </div>
         </div>
@@ -52,10 +51,7 @@ const rating = computed(() => (props.elo?.length ? Math.round(props.elo.reduce((
                 <PlayerAvatar class="mt-player-avatar" :name="player?.name ?? '?'" :imageId="player?.imageId" :grayscale="isLoser" />
                 <div class="mt-team-player-name">
                     {{ player?.name ?? UNKNOWN_PLAYER }}
-                    <span v-if="playerElo" class="mt-team-player-elo">
-                        <i class="pi pi-chart-line mt-elo-icon" aria-hidden="true" />{{ playerElo.rating.toLocaleString('de-DE') }} Elo
-                        <span class="mt-team-elo-delta" :class="{ 'is-up': playerElo.delta > 0, 'is-down': playerElo.delta < 0 }">{{ formatDelta(playerElo.delta) }}</span>
-                    </span>
+                    <EloChip v-if="playerElo" class="mt-team-player-elo" :rating="playerElo.rating" :delta="playerElo.delta" />
                 </div>
                 <div class="mt-team-player-score">{{ score === null ? '–' : formatScore(score) }}</div>
             </div>
@@ -69,7 +65,6 @@ const rating = computed(() => (props.elo?.length ? Math.round(props.elo.reduce((
     --mt-font: clamp(13.5px, 3.9vw, 17px);
     --mt-avatar: clamp(26px, 8.6vw, 38px);
     --mt-player-avatar: clamp(22px, 6.4vw, 28px);
-    --mt-elo-font: clamp(10.5px, 2.75vw, 12px);
     --mt-score-font: clamp(15px, 4.2vw, 18px);
     --mt-score-height: clamp(26px, 7.4vw, 31px);
     --mt-gap: clamp(8px, 2.8vw, 12px);
@@ -82,7 +77,6 @@ const rating = computed(() => (props.elo?.length ? Math.round(props.elo.reduce((
     --mt-font: 14px;
     --mt-avatar: 24px;
     --mt-player-avatar: 20px;
-    --mt-elo-font: 10.5px;
     --mt-score-font: 13px;
     --mt-score-height: 22px;
     --mt-gap: 8px;
@@ -129,30 +123,10 @@ const rating = computed(() => (props.elo?.length ? Math.round(props.elo.reduce((
     white-space: nowrap;
     line-height: 1.25;
 }
-/* Elo bewusst zurueckhaltend, der Name bleibt im Vordergrund.
-   Rueckt in den Leerraum unter dem Namen, den die hoehere Score-Box laesst. */
+/* Rueckt in den Leerraum unter dem Namen, den die hoehere Score-Box laesst */
 .mt-team-elo{
-    margin-top: min(0px, calc((var(--mt-font) * 1.25 - var(--mt-score-height)) / 2 + 1px));
-    font-size: var(--mt-elo-font);
-    line-height: 1.3;
-    color: var(--bp-text-faint);
-    font-variant-numeric: tabular-nums;
-}
-/* Elo-Symbol vor jeder Elo-Zahl */
-.mt-elo-icon{
-    margin-right: 3px;
-    font-size: 0.85em;
-    vertical-align: -0.05em;
-}
-.mt-team-elo-delta{
-    margin-left: 2px;
-    font-weight: 700;
-}
-.mt-team-elo-delta.is-up{
-    color: var(--bp-success);
-}
-.mt-team-elo-delta.is-down{
-    color: var(--bp-danger);
+    display: flex;
+    margin-top: min(0px, calc((var(--mt-font) * 1.25 - var(--mt-score-height)) / 2 + 3px));
 }
 .mt-team-win .mt-team-name{
     font-weight: 700;
@@ -203,10 +177,7 @@ const rating = computed(() => (props.elo?.length ? Math.round(props.elo.reduce((
 }
 .mt-team-player-elo{
     margin-left: 4px;
-    font-size: var(--mt-elo-font);
-    color: var(--bp-text-faint);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+    vertical-align: middle;
 }
 .mt-team-player-score{
     min-width: calc(var(--mt-score-height) + 4px);

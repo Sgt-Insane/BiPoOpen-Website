@@ -13,7 +13,6 @@ const PERIODS = [{ label: '3 M', text: 'letzte 3 Monate', days: 90 }, { label: '
 const rankLabel = computed(() => (props.elo.rank !== null ? 'Weltrangliste' : props.elo.isInactive ? 'inaktiv' : `ab ${ELO_MIN_GAMES} Spielen`));
 const formatRating = (rating: number) => rating.toLocaleString('de-DE');
 const formatDate = (time: number) => new Date(time).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' });
-const getClass = (value: number) => ({ 'is-up': value > 0, 'is-down': value < 0 });
 
 const period = ref(PERIODS[0]!);
 const active = ref<Point>();
@@ -50,8 +49,7 @@ const onPointer = (event: PointerEvent) => {
             </NuxtLink>
             <div class="main">
                 <div class="rating">
-                    <b>{{ formatRating(active?.rating ?? elo.rating) }}</b><span>Elo</span>
-                    <span class="delta" :class="getClass(active?.delta ?? change)">{{ formatDelta(active?.delta ?? change) }}</span>
+                    <EloChip :rating="active?.rating ?? elo.rating" :delta="active?.delta ?? change" /><span>Elo</span>
                 </div>
                 <div class="caption">{{ active ? `${formatDate(active.time)} · ${active.won ? 'Sieg' : 'Niederlage'}` : `${period.text} · Bestwert ${formatRating(elo.peak)}` }}</div>
             </div>
@@ -125,23 +123,20 @@ const onPointer = (event: PointerEvent) => {
     min-width: 0;
 }
 .rating{
+    --elo-chip-size: 20px;
+    --bp-fill: rgba(255, 255, 255, .12);
+    --bp-text: white;
+    --bp-text-subtle: var(--elo-muted);
+    --bp-text-muted: var(--elo-muted);
+    --bp-success: #4ade80;
+    --bp-danger: #f87171;
+
     display: flex;
     align-items: baseline;
     gap: 6px;
     color: var(--elo-muted);
     font-size: 13px;
 }
-.rating b{
-    color: white;
-    font-size: 24px;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-}
-.delta{
-    font-weight: 700;
-}
-.delta.is-up{ color: #4ade80; }
-.delta.is-down{ color: #f87171; }
 .chart{
     display: block;
     width: 100%;

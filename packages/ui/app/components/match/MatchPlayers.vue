@@ -37,7 +37,7 @@ const teams = computed(() => {
                     <PlayerAvatar :name="name" :imageId="player?.imageId" class="avatar" />
                     <span class="main">
                         <span class="name">{{ name }}</span>
-                        <span v-if="elo" class="elo"><i class="pi pi-chart-line" />{{ formatScore(elo.rating) }} <b :class="{ 'is-up': elo.delta > 0, 'is-down': elo.delta < 0 }">{{ formatDelta(elo.delta) }}</b></span>
+                        <EloChip v-if="elo" :rating="elo.rating" :delta="elo.delta" />
                         <span v-if="award" class="award"><b><span aria-hidden="true">{{ award.icon }}</span> {{ award.title }}</b><span v-fit-text class="detail">{{ award.detail }}</span></span>
                     </span>
                     <span class="cups"><b>{{ formatScore(points) }}</b><small>Becher</small></span>
@@ -104,19 +104,6 @@ const teams = computed(() => {
     line-height: 1.2;
     color: var(--bp-text-strong);
     overflow-wrap: anywhere;
-}
-.elo{
-    font-variant-numeric: tabular-nums;
-}
-.elo .pi{
-    margin-right: 4px;
-    font-size: 11px;
-}
-.is-up{
-    color: var(--bp-success);
-}
-.is-down{
-    color: var(--bp-danger);
 }
 .award{
     display: flex;

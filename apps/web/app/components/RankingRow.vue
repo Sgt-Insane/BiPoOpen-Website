@@ -44,7 +44,7 @@ const formatTrend = (trend: number) => (trend > 0 ? `▲${trend}` : trend < 0 ? 
                     <span class="elo-meta">{{ entry.games }} Spiele · zuletzt {{ formatDate(entry.lastPlayedAt) }}</span>
                 </span>
                 <span class="elo-col-rating">
-                    <span class="elo-rating">{{ formatRating(entry.rating) }}</span>
+                    <EloChip :rating="entry.rating" />
                     <span class="elo-delta" :class="getClass(entry.ratingChange)">{{ formatDelta(entry.ratingChange) }}</span>
                 </span>
             </component>
@@ -140,7 +140,6 @@ const formatTrend = (trend: number) => (trend > 0 ? `▲${trend}` : trend < 0 ? 
 .elo-trend,
 .elo-name,
 .elo-meta,
-.elo-rating,
 .elo-delta {
     display: block;
 }
@@ -204,12 +203,8 @@ const formatTrend = (trend: number) => (trend > 0 ? `▲${trend}` : trend < 0 ? 
     flex-shrink: 0;
     text-align: right;
 }
-.elo-rating {
-    font-size: 18px;
-    font-weight: 800;
-    line-height: 1.15;
-}
 .elo-delta {
+    margin-top: 2px;
     font-size: 12px;
     font-weight: 700;
 }

@@ -9,8 +9,7 @@ const isExplanationOpen = ref(false);
         <header><span>Elo nach diesem Spiel</span><button type="button" aria-label="Elo erklärt" @click="isExplanationOpen = true"><i class="pi pi-info" /></button></header>
         <div v-for="{ name, before, delta } in changes" :key="name" class="row">
             <span v-fit-text class="name">{{ name }}</span>
-            <span class="rating">{{ formatScore(before) }} → <b>{{ formatScore(before + delta) }}</b></span>
-            <span class="delta" :class="{ 'is-up': delta > 0, 'is-down': delta < 0 }">{{ formatDelta(delta) }}</span>
+            <span class="rating">{{ formatScore(before) }} → <EloChip :rating="before + delta" :delta="delta" /></span>
         </div>
         <EloExplainedSheet v-model:visible="isExplanationOpen" />
     </div>
@@ -64,16 +63,5 @@ button{
     color: var(--bp-text-muted);
     font-size: 14px;
     font-variant-numeric: tabular-nums;
-}
-.delta{
-    min-width: 36px;
-    font-weight: 700;
-    text-align: right;
-}
-.is-up{
-    color: var(--bp-success);
-}
-.is-down{
-    color: var(--bp-danger);
 }
 </style>

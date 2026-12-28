@@ -33,7 +33,8 @@ const rows = computed(() => ranking.value.top.map((row) => {
             <WrappedAvatar :name="row.player.name" :imageId="row.player.imageId" :size="34" :ring="row.rank === 1 ? '#F3CF6B' : 'rgba(255,255,255,0.6)'" />
             <span class="sr-name">
                 <b v-fit-text>{{ row.player.name }}</b>
-                <span>{{ formatNumber(row.rating) }} Elo<br>Januar: {{ row.januaryRank ? `Platz ${row.januaryRank}` : '–' }}</span>
+                <EloChip :rating="row.rating" />
+                <span class="sr-january">Januar: {{ row.januaryRank ? `Platz ${row.januaryRank}` : '–' }}</span>
             </span>
             <svg width="80" height="34" viewBox="0 0 80 34" class="sr-spark" aria-hidden="true">
                 <path d="M3 4 H77" stroke="rgba(255,255,255,0.15)" stroke-dasharray="2 3" />
@@ -101,13 +102,21 @@ const rows = computed(() => ranking.value.top.map((row) => {
     text-align: center;
 }
 .sr-name{
+    --bp-fill: rgba(255, 255, 255, .12);
+    --bp-text: white;
+    --bp-text-subtle: rgba(255, 255, 255, .65);
+
     display: flex;
     flex: 1;
     flex-direction: column;
     min-width: 0;
 
     b{ font-size: 14px; white-space: nowrap; }
-    span{ font-size: 11.5px; line-height: 1.3; opacity: .7; }
+}
+.sr-january{
+    font-size: 11.5px;
+    line-height: 1.3;
+    opacity: .7;
 }
 .sr-spark{
     flex-shrink: 0;
