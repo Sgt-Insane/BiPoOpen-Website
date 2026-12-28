@@ -1,6 +1,6 @@
 import {
   LOBBY_DEVICE_HEADER,
-  lobbyCodeSchema,
+  pinSchema,
   lobbyDeviceSchema,
   lobbyGuestSchema,
   lobbyKindSchema,
@@ -18,7 +18,7 @@ import type { LiveService } from "../live/service";
 import type { Stats } from "../stats/store";
 import { createLobbies } from "./service";
 
-const params = z.object({ code: lobbyCodeSchema });
+const params = z.object({ code: pinSchema });
 
 // Jede Anfrage traegt die Kennung des Handys. Eine Lobby sieht nur, wer dabei ist
 export const lobbyRoutes = (db: Db, stats: Stats, live: LiveService) => {

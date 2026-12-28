@@ -2,7 +2,7 @@ import {
   LIVE_TOKEN_HEADER,
   PUSH_ENDPOINT_HEADER,
   liveBindingSchema,
-  liveCodeSchema,
+  pinSchema,
   liveCreateSchema,
   liveDeviceInputSchema,
   liveGameSchema,
@@ -103,7 +103,7 @@ export const liveRoutes = (db: Db, live: LiveService, push: LivePush) => {
         },
         {
           permission: null,
-          body: z.object({ code: liveCodeSchema }),
+          body: z.object({ code: pinSchema }),
           response: liveGameSchema,
         },
       )
@@ -116,7 +116,7 @@ export const liveRoutes = (db: Db, live: LiveService, push: LivePush) => {
         {
           permission: "game.create",
           body: z.object({
-            code: liveCodeSchema,
+            code: pinSchema,
             device: liveDeviceInputSchema,
           }),
           response: joinedSchema,

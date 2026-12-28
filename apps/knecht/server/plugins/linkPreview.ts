@@ -1,10 +1,10 @@
-import { liveCodeSchema } from "@bipo/shared";
+import { pinSchema } from "@bipo/shared";
 
 // Vorschau beim Teilen. Der Knecht laeuft nur im Browser, WhatsApp und Co. lesen aber kein JavaScript.
 // Das Bild zeichnet die Webseite (apps/web/server/routes/vorschau/knecht.png.get.ts)
 export default defineNitroPlugin(({ hooks }) =>
   hooks.hook("render:html", ({ head }, { event }) => {
-    const code = liveCodeSchema.safeParse(getQuery(event).join).data;
+    const code = pinSchema.safeParse(getQuery(event).join).data;
     const { origin } = getRequestURL(event);
     const title = code ? "Spiel mit uns BiPo!" : "BiPo Knecht";
     const description = code

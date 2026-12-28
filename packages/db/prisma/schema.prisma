@@ -391,7 +391,7 @@ model Media {
 
 model LiveGame {
   id             String    @id @default(uuid(7)) @db.Uuid
-  code           String    @unique
+  code           String?   @unique // PIN, dieselbe wie in der Lobby. leer: an die Revanche weitergegeben oder abgebrochen
   game           Json // Teams, Spieler und Ort beim Start (gameSchema)
   state          Json // Aktionen, Anwurf und Pause (LiveState in packages/shared/src/knecht/live.ts)
   version        Int       @default(0) // waechst mit jeder Aenderung, verhindert gleichzeitiges Ueberschreiben

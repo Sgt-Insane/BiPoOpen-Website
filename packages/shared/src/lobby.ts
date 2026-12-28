@@ -9,10 +9,6 @@ export const MAX_LOBBY_SIDE = 3;
 export const LOBBY_DEVICE_HEADER = "x-device-id";
 export const lobbyDeviceSchema = z.string().min(16).max(64);
 
-export const lobbyCodeSchema = z
-  .string()
-  .trim()
-  .regex(/^\d{4}$/, "Diese PIN gibt es nicht");
 export const lobbyNameSchema = z.object({
   name: z.string().trim().min(1).max(60),
 });

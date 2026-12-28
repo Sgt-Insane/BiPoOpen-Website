@@ -24,6 +24,7 @@ usePageMeta(
   { icon: "phones" },
 );
 
+const api = useApi();
 const toast = useToast();
 const { isBusy, run } = useAction();
 const { name } = useProfile();
@@ -86,10 +87,19 @@ const {
 // ─── Beitreten ───
 const enter = async (pin: string) => {
   if (!name.value) return;
-  if (pin.length > 4)
-    return window.location.assign(getKnechtJoinPath({ code: pin }));
   await run(async () => {
-    if (!(await resume(pin))) await join(pin);
+    if (await resume(pin)) return;
+    try {
+      await join(pin);
+    } catch (error) {
+      // Ohne Lobby gestartetes Spiel: Der Knecht fragt dort, wer man ist
+      const isGame =
+        error instanceof ApiRequestError &&
+        error.status === 404 &&
+        (await unwrap(api.live.peek.post({ code: pin })).catch(() => null));
+      if (!isGame) throw error;
+      window.location.assign(getKnechtJoinPath({ code: pin }));
+    }
   });
 };
 const enterFromRoute = async () => {

@@ -122,16 +122,11 @@ export const liveSyncSchema = z.object({
   state: liveStateSchema,
 });
 export const LIVE_TOKEN_HEADER = "x-live-token";
-export const LIVE_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // ohne 0/O und 1/I
-export const LIVE_CODE_LENGTH = 5;
-export const liveCodeSchema = z
+// Eine PIN fuer Lobby und laufendes Spiel
+export const pinSchema = z
   .string()
   .trim()
-  .toUpperCase()
-  .regex(
-    new RegExp(`^[${LIVE_CODE_CHARS}]{${LIVE_CODE_LENGTH}}$`),
-    "Diesen Code gibt es nicht",
-  );
+  .regex(/^\d{4}$/, "Diese PIN gibt es nicht");
 
 export const liveGameSchema = z.object({
   // Dieselbe Kennung bekommt spaeter das eingetragene Spiel, der Link bleibt also gueltig

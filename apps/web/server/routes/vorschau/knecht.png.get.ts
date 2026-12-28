@@ -1,9 +1,9 @@
-import { liveCodeSchema } from "@bipo/shared";
+import { pinSchema } from "@bipo/shared";
 
 // Vorschaubild des BiPo Knecht, mit PIN als Einladung (apps/knecht/server/plugins/linkPreview.ts).
 // Nur eine gueltige PIN kommt ins Bild, sonst koennte jeder eigenen Text hineinschreiben
 export default defineEventHandler((event) => {
-  const code = liveCodeSchema.safeParse(getQuery(event).pin).data;
+  const code = pinSchema.safeParse(getQuery(event).pin).data;
   const id = addPreview(
     code
       ? {

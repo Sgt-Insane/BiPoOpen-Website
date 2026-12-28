@@ -2,8 +2,6 @@ import { createHash, randomBytes } from "node:crypto";
 import {
   createLiveState,
   isBindingTaken,
-  LIVE_CODE_CHARS,
-  LIVE_CODE_LENGTH,
   withJoinedDevice,
   type Game,
   type LiveCreate,
@@ -15,6 +13,7 @@ import type { Db, Prisma } from "@bipo/db";
 import { ApiError } from "../errors";
 import { createWaiting } from "../waiting";
 import { createLiveGameView } from "./game";
+import { getFreePin } from "./pin";
 import { createStreams } from "./streams";
 
 const MINUTE_MS = 60 * 1000;
@@ -47,7 +46,7 @@ const toBinding = ({ side, position }: DeviceRow) => ({
   position,
 });
 
-// Ohne Code und Schreibrechte: Zuschauen darf jeder
+// Ohne PIN und Schreibrechte: Zuschauen darf jeder
 const toView = (row: LiveRow, stream: LiveGame["stream"]): LiveGame => {
   const game = row.game as unknown as Game;
   const state = row.state as unknown as LiveState;
@@ -177,15 +176,6 @@ export const createLive = (db: Db) => {
       },
     };
   };
-  const getFreeCode = async (tx: Tx) => {
-    for (;;) {
-      const code = Array.from(
-        randomBytes(LIVE_CODE_LENGTH),
-        (byte) => LIVE_CODE_CHARS[byte % LIVE_CODE_CHARS.length],
-      ).join("");
-      if (!(await tx.liveGame.count({ where: { code } }))) return code;
-    }
-  };
 
   const insert = async (
     tx: Tx,
@@ -194,8 +184,11 @@ export const createLive = (db: Db) => {
       state,
       ...input
     }: Omit<LiveCreate, "device"> & Partial<Pick<LiveCreate, "device">>,
+    // Aus einer Lobby oder als Revanche: Die PIN bleibt
+    pin?: string | null,
     pushed?: Pick<LiveRow, "livePushedAt" | "streamPushedAt">,
   ) => {
+    const code = pin ?? (await getFreePin(tx));
     const id = crypto.randomUUID();
     const game = await createLiveGameView(tx, id, input);
     if (device) checkBinding(device.binding, { game });
@@ -203,7 +196,7 @@ export const createLive = (db: Db) => {
     const row = await tx.liveGame.create({
       data: {
         id,
-        code: await getFreeCode(tx),
+        code,
         game: toJson(game),
         state: toJson(state),
         livePushedAt: pushed?.livePushedAt,
@@ -212,7 +205,7 @@ export const createLive = (db: Db) => {
       },
       include: liveInclude,
     });
-    return { row, created };
+    return { row, code, created };
   };
 
   // Zuschauer und Handys am Tisch erfahren mit dem naechsten Stand vom Live-Video. updatedAt bleibt: Es ist kein Wurf
@@ -226,7 +219,7 @@ export const createLive = (db: Db) => {
   };
 
   return {
-    // Bewusst ohne Code: Ein laufendes Spiel filmen darf jeder am Tisch
+    // Bewusst ohne PIN: Ein laufendes Spiel filmen darf jeder am Tisch
     startStream: async (id: string, hasAudio: boolean) => {
       const row = await find(id);
       if (!isRunning(row))
@@ -242,10 +235,10 @@ export const createLive = (db: Db) => {
     streams,
     create: async (input: LiveCreate) => {
       await cleanUp();
-      const { row, created } = await insert(db, input);
+      const { row, code, created } = await insert(db, input);
       return {
         live: toLiveGame(row),
-        code: row.code,
+        code,
         token: created!.token,
         deviceId: created!.data.id,
       };
@@ -289,7 +282,8 @@ export const createLive = (db: Db) => {
             players: players.map(({ player }) => ({ name: player!.name })),
           })) as LiveCreate["sides"],
         };
-        const { row } = await insert(tx, input, old);
+        await tx.liveGame.update({ where: { id }, data: { code: null } });
+        const { row } = await insert(tx, input, old.code, old);
         await tx.liveDevice.updateMany({
           where: { liveGameId: id },
           data: { liveGameId: row.id },
@@ -314,7 +308,7 @@ export const createLive = (db: Db) => {
         };
       });
       if (isNew) waiting.notify(id);
-      return { live: toLiveGame(next), code: next.code, token, deviceId };
+      return { live: toLiveGame(next), code: next.code!, token, deviceId };
     },
     // Vor dem ersten Wurf zurueck in die Lobby. Nach der Transaktion muss notify folgen
     abortUnstarted: async (tx: Tx, id: string, endedBy: string) => {
@@ -323,20 +317,29 @@ export const createLive = (db: Db) => {
         throw new ApiError(409, "Das Spiel läuft schon");
       await tx.liveGame.updateMany({
         where: { id, status: "live" },
-        data: { status: "aborted", endedBy, version: { increment: 1 } },
+        // Die Lobby gibt ihre PIN dem naechsten Spiel
+        data: {
+          status: "aborted",
+          endedBy,
+          code: null,
+          version: { increment: 1 },
+        },
       });
     },
     notify: waiting.notify,
     // Aus einer Lobby: Die Handys treten danach selbst bei
-    createEmpty: async (tx: Tx, input: Omit<LiveCreate, "device">) =>
-      (await insert(tx, input)).row.id,
-    // Code eines laufenden Spiels, null wenn es vorbei ist
+    createEmpty: async (
+      tx: Tx,
+      input: Omit<LiveCreate, "device">,
+      pin: string,
+    ) => (await insert(tx, input, pin)).row.id,
+    // PIN eines laufenden Spiels, null wenn es vorbei ist
     getRunning: async (tx: Tx, id: string) => {
       const row = await tx.liveGame.findUnique({
         where: { id },
         include: liveInclude,
       });
-      return row && isRunning(row)
+      return row?.code && isRunning(row)
         ? { code: row.code, game: toLiveGame(row).game }
         : null;
     },
@@ -362,14 +365,14 @@ export const createLive = (db: Db) => {
         if (row.version !== since) return toLiveGame(row);
         return isRunning(row) ? undefined : null;
       }),
-    // Zum Code: Teams und belegte Plaetze, bevor man beitritt
+    // Zur PIN: Teams und belegte Plaetze, bevor man beitritt
     peek: async (code: string) => {
       const row = await db.liveGame.findUnique({
         where: { code },
         include: liveInclude,
       });
       if (!row || !isRunning(row))
-        throw new ApiError(404, "Zu diesem Code läuft gerade kein Spiel");
+        throw new ApiError(404, "Zu dieser PIN läuft gerade kein Spiel");
       return toLiveGame(row);
     },
     join: async (
@@ -380,7 +383,7 @@ export const createLive = (db: Db) => {
       const { token, data } = createDevice(name, binding);
       const { live } = await update({ code }, async (row, tx) => {
         if (!isRunning(row))
-          throw new ApiError(404, "Zu diesem Code läuft gerade kein Spiel");
+          throw new ApiError(404, "Zu dieser PIN läuft gerade kein Spiel");
         checkBinding(binding, row);
         const devices = row.devices.map((device) => ({
           id: device.id,

@@ -121,12 +121,11 @@ it("meldet Aenderungen sofort an alle, die warten", async () => {
 it("teilt den Tisch auf mehrere Handys auf", async () => {
   const { code, token, route, deviceId } = await create();
   expect(
-    (await api.guest.live.peek.post({ code: code.toLowerCase() })).data
-      ?.devices,
+    (await api.guest.live.peek.post({ code: ` ${code} ` })).data?.devices,
   ).toHaveLength(1);
-  expect(
-    (await api.guest.live.peek.post({ code: "AAAAA" })).error?.status,
-  ).toBe(404);
+  expect((await api.guest.live.peek.post({ code: "0000" })).error?.status).toBe(
+    404,
+  );
   const joins = await Promise.all(
     [1, 2].map(() => api.guest.live.join.post({ code, device: second })),
   );
@@ -243,6 +242,7 @@ it("spielt die Revanche mit denselben Handys", async () => {
     },
   });
   expect(next!.live.id).not.toBe(live.id);
+  expect(next!.code).toBe(code);
   expect(
     next!.live.game.sides[1].players.map(({ player }) => player?.name),
   ).toEqual(["Cem Blau", "Neu Ling"]);

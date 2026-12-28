@@ -1,4 +1,3 @@
-import { randomInt } from "node:crypto";
 import {
   createLiveState,
   getPlayerKey,
@@ -11,6 +10,7 @@ import {
 } from "@bipo/shared";
 import { Prisma, type Db } from "@bipo/db";
 import { ApiError } from "../errors";
+import { getFreePin } from "../live/pin";
 import type { LiveService } from "../live/service";
 import { findPlayer } from "../players/service";
 import type { Stats, StatsData } from "../stats/store";
@@ -110,13 +110,17 @@ export const createLobbies = (db: Db, stats: Stats, live: LiveService) => {
       teamId: teamIds?.[side],
       players: names.map((name) => ({ name })),
     })) as LiveCreate["sides"];
-    return live.createEmpty(tx, {
-      stageId,
-      matchupId,
-      sides,
-      location: lobby.location as LocationInput | null,
-      state: createLiveState(),
-    });
+    return live.createEmpty(
+      tx,
+      {
+        stageId,
+        matchupId,
+        sides,
+        location: lobby.location as LocationInput | null,
+        state: createLiveState(),
+      },
+      lobby.code,
+    );
   };
 
   // Aendert eine Lobby, waehrend kein anderer es kann. Danach gilt fuer jede Aenderung: Passt die Spielart nicht mehr,
@@ -215,7 +219,7 @@ export const createLobbies = (db: Db, stats: Stats, live: LiveService) => {
     for (const { deviceId } of devices) await leaveOther(deviceId);
     const names = await Promise.all(devices.map(({ name }) => getName(name)));
     for (;;) {
-      const code = String(randomInt(1000, 10_000));
+      const code = await getFreePin(db);
       try {
         await db.lobby.create({
           data: {
@@ -231,7 +235,7 @@ export const createLobbies = (db: Db, stats: Stats, live: LiveService) => {
         });
         return code;
       } catch (error) {
-        // PIN vergeben: naechster Versuch
+        // Inzwischen vergeben: naechster Versuch
         if (!(
           error instanceof Prisma.PrismaClientKnownRequestError &&
           error.code === "P2002"

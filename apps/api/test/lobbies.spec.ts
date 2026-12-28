@@ -168,8 +168,10 @@ it("startet das Live-Spiel, sobald alle bereit sind", async () => {
     [0, 1],
   ]);
 
+  // Lobby und Spiel haben dieselbe PIN
+  expect(a!.live!.code).toBe(code);
   const { data: joined } = await api.guest.live.join.post({
-    code: a!.live!.code,
+    code,
     device: { name: "Anna", binding: { side: 0, position: 0 } },
   });
   expect(joined!.live).toMatchObject({
@@ -307,7 +309,9 @@ it("kommt vor dem ersten Wurf zurueck in die Lobby", async () => {
 
   // Sobald ein Wurf gefallen ist, geht es nicht mehr
   await anna.ready(code);
-  const id = (await ben.ready(code)).data!.live!.id;
+  const again = (await ben.ready(code)).data!.live!;
+  expect(again.code).toBe(code);
+  const { id } = again;
   const { state } = await api.db.liveGame.findUniqueOrThrow({ where: { id } });
   await api.db.liveGame.update({
     where: { id },

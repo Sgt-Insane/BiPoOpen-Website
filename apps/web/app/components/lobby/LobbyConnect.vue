@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { LiveGame } from "@bipo/shared";
+import { pinSchema, type LiveGame } from "@bipo/shared";
 
 // Zusammenfinden: Handys aneinanderstossen oder PIN eingeben
 export type BumpState = "idle" | "searching" | "none";
@@ -21,15 +21,12 @@ const emit = defineEmits<{
 const SLOSH_MS = 1100;
 const { name, player } = useProfile();
 
-// 4 Ziffern: Lobby. 5 Zeichen: Spiel, das schon laeuft
+// Dieselbe PIN fuer Lobby und laufendes Spiel
 const code = ref("");
-const isCode = computed(() => /^(\d{4}|[A-Z0-9]{5})$/.test(code.value));
+const isCode = computed(() => pinSchema.safeParse(code.value).success);
 const clean = (event: Event) => {
   const input = event.target as HTMLInputElement;
-  input.value = code.value = input.value
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, "")
-    .slice(0, 5);
+  input.value = code.value = input.value.replace(/\D/g, "").slice(0, 4);
 };
 
 const side = useState<LiveGame["devices"][number]["side"]>("lobby-cup", () =>
@@ -118,7 +115,7 @@ const text = computed(() => {
       <input
         :value="code"
         class="bp-input"
-        autocapitalize="characters"
+        inputmode="numeric"
         autocomplete="off"
         placeholder="PIN"
         aria-label="PIN"
