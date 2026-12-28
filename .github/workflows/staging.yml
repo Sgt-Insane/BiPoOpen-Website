@@ -4,7 +4,8 @@ name: Staging
 
 on:
   push:
-    branches: [main]
+    # Vor dem ersten Merge nach main einmal zum Testen, danach wieder entfernen
+    branches: [main, restructure/nuxt-docker]
 
 permissions:
   contents: read
