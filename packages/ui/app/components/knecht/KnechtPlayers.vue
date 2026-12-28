@@ -25,6 +25,10 @@
           {{ nachwurfThrows === 1 ? "Wurf" : "Würfe" }}</template
         ><template v-else>{{ turnBadge }}</template></span
       >
+      <!-- Der letzte Ball des anderen Teams liegt noch auf dem Feld: nicht warten, antippen und weiter -->
+      <button v-if="canStartTurn" type="button" class="kn-next-pill">
+        ▶&#xFE0E; {{ ownPhone ? "Zug abgeben" : "Schon dran · tippen" }}
+      </button>
       <!-- Airballs bis zum naechsten Shot -->
       <span
         v-if="airballsTowardsShot > 0"
@@ -86,9 +90,35 @@
               ><KnechtIcon name="heating"
             /></span>
           </span>
-          <span v-fit-text class="kn-player-stats">{{
-            getPlayerLine(playerIndex)
-          }}</span>
+          <!-- Offene Wuerfe in Wurfreihenfolge, der naechste ist hervorgehoben -->
+          <span
+            v-if="openThrows[playerIndex]!.length"
+            class="kn-open-throws"
+            role="img"
+            :aria-label="getOpenLabel(playerIndex)"
+            :title="getOpenLabel(playerIndex)"
+          >
+            <span
+              v-for="(entry, index) in openThrows[playerIndex]"
+              :key="index"
+              class="kn-open-throw"
+              :class="[
+                `kn-open-throw--${entry.kind}`,
+                { 'kn-open-throw--next': index === 0 && isNext(playerIndex) },
+              ]"
+              ><KnechtIcon :name="entry.kind" /><template v-if="entry.count > 1"
+                >×{{ entry.count }}</template
+              ></span
+            >
+          </span>
+          <span
+            v-fit-text
+            class="kn-player-stats"
+            :class="{
+              'kn-player-stats--extra': openThrows[playerIndex]!.length,
+            }"
+            >{{ getPlayerLine(playerIndex) }}</span
+          >
         </span>
         <!-- Antippen = Ball in der Hand: die Uhr laeuft bis zum Wurf -->
         <KnechtBallClock
@@ -117,8 +147,10 @@ import {
   getFinalPlayerPoints,
   getNachwurfThrowsLeft,
   getTeamPoints,
-  isOnFireEnabled,
   type TeamIndex,
+  getFireState,
+  getPlayerOpenThrows,
+  type OpenThrow,
 } from "@bipo/shared";
 
 const props = defineProps<{
@@ -126,6 +158,7 @@ const props = defineProps<{
   teamIndex: TeamIndex;
   rotated?: boolean;
   compact?: boolean;
+  ownPhone?: boolean; // mehrere Handys: das andere Team hat ein eigenes
   readonly?: boolean; // nur zuschauen (Live-Seite)
 }>();
 
@@ -145,6 +178,12 @@ const playerPoints = computed(
 
 const nachwurfThrows = computed(() => getNachwurfThrowsLeft(state.value));
 const turnBadge = computed(() => {
+  // On-Fire-Lauf: genau ein Spieler wirft, nach einem Fang der Faenger
+  const { fireRun, current } = state.value.round;
+  if (fireRun)
+    return fireRun.open
+      ? `On Fire · ${team.value.players[fireRun.player]?.name}`
+      : `Trickshot · ${team.value.players[current?.lockedPlayer ?? 0]?.name}`;
   if (state.value.nachwurfTeamIndex === props.teamIndex) return "Nachwurf";
   // Letzter Becher getroffen, der Zug laeuft noch: der naechste Ball darf nur noch in diesen Becher (beide drin = Sofortsieg)
   if (state.value.decider?.teamIndex === props.teamIndex)
@@ -189,9 +228,11 @@ const choosePlayer = (playerIndex: number) => {
   pressedAt = null;
 };
 // Der letzte Ball des Zugs liegt noch auf dem Feld, das andere Team will schon werfen: sein Feld antippen, der Ball ist weg
+const canStartTurn = computed(
+  () => !props.readonly && !isActive.value && props.game.pendingEndsTurn.value,
+);
 const startNextTurn = () => {
-  if (!props.readonly && !isActive.value && props.game.pendingEndsTurn.value)
-    props.game.settlePending();
+  if (canStartTurn.value) props.game.settlePending();
 };
 // Zeitpunkt, an dem der Finger die Karte beruehrt (Tastatur: keiner)
 let pressedAt: number | null = null;
@@ -204,16 +245,35 @@ const getBall = (playerIndex: number) =>
     ? props.game.heldBalls.value.find((ball) => ball.player === playerIndex)
     : undefined;
 
-const getFire = (playerIndex: number) => {
-  // Alle Becher geraeumt: die Serie bringt nichts mehr, "On Fire" waere irrefuehrend
-  if (
-    !isOnFireEnabled(state.value, props.teamIndex) ||
-    state.value.cleared[props.teamIndex]
-  )
-    return "normal";
-  const streak = state.value.streaks[props.teamIndex][playerIndex] ?? 0;
-  return streak >= 3 ? "on-fire" : streak === 2 ? "heating-up" : "normal";
+const getFire = (playerIndex: number) =>
+  getFireState(state.value, props.teamIndex, playerIndex) ?? "normal";
+
+// ─── Offene Wuerfe ───
+const OPEN_LABELS: Record<OpenThrow, string> = {
+  trickshot: "Trickshot",
+  ballsback: "Balls Back",
+  onfire: "On Fire",
+  nachwurf: "Nachwurf",
 };
+// Gleiche Wuerfe hintereinander als ein Symbol mit Anzahl, sonst reicht der Platz auf dem Handy nicht
+const openThrows = computed(() =>
+  team.value.players.map((_, playerIndex) => {
+    const list: { kind: OpenThrow; count: number }[] = [];
+    if (!isActive.value) return list;
+    getPlayerOpenThrows(state.value, props.teamIndex, playerIndex).forEach(
+      (kind) => {
+        const last = list.at(-1);
+        if (last && last.kind === kind) last.count++;
+        else list.push({ kind, count: 1 });
+      },
+    );
+    return list;
+  }),
+);
+const isNext = (playerIndex: number) =>
+  props.game.allowedThrowers.value.includes(playerIndex);
+const getOpenLabel = (playerIndex: number) =>
+  `Offene Würfe: ${openThrows.value[playerIndex]!.map(({ kind, count }) => (count > 1 ? `${count}× ${OPEN_LABELS[kind]}` : OPEN_LABELS[kind])).join(", dann ")}`;
 
 const airballsTowardsShot = computed(
   () => countAirballs(state.value.turns, props.teamIndex) % 3,
@@ -240,8 +300,20 @@ const getPlayerClass = (playerIndex: number) => {
   return {
     "kn-player--selected": isThrower(playerIndex),
     "kn-player--done":
-      isActive.value && props.game.playersDone.value.includes(playerIndex),
-    "kn-player--locked": isActive.value && !allowed && !canTake(playerIndex),
+      isActive.value &&
+      props.game.playersDone.value.includes(playerIndex) &&
+      !openThrows.value[playerIndex]!.length,
+    "kn-player--locked":
+      isActive.value &&
+      !allowed &&
+      !canTake(playerIndex) &&
+      !openThrows.value[playerIndex]!.length,
+    // Noch nicht dran, hat aber noch Wuerfe offen
+    "kn-player--waiting":
+      isActive.value &&
+      !allowed &&
+      !canTake(playerIndex) &&
+      openThrows.value[playerIndex]!.length > 0,
     "kn-player--heating-up": getFire(playerIndex) === "heating-up",
     "kn-player--on-fire": getFire(playerIndex) === "on-fire",
   };
@@ -253,7 +325,11 @@ const getPlayerLine = (playerIndex: number) => {
   const parts = [`${points} getroffen`];
   if (streak > 0) parts.push(`Serie ${streak}`);
   if (isActive.value && props.game.playersDone.value.includes(playerIndex))
-    parts.push("hat geworfen");
+    parts.push(
+      openThrows.value[playerIndex]!.length
+        ? "wirft gleich noch"
+        : "hat geworfen",
+    );
   // Nur einer darf (z.B. der Mitspieler hat schon geworfen, On Fire): sagen, sonst wirkt der andere wie blockiert
   else if (isThrower(playerIndex))
     parts.push(
@@ -284,13 +360,27 @@ const getPlayerLine = (playerIndex: number) => {
 }
 .KnechtPlayers:not(.kn-players--active)
   .kn-players-header
-  > :not(.kn-fire-pill):not(.kn-shot-pill),
+  > :not(.kn-fire-pill):not(.kn-shot-pill):not(.kn-next-pill),
 .KnechtPlayers:not(.kn-players--active) .kn-player-list {
   opacity: 0.5;
   filter: grayscale(0.8);
 }
 
 /* Heaten Up / On Fire: auch beim wartenden Team gut sichtbar */
+.kn-next-pill {
+  flex-shrink: 0;
+  margin: -3px 0;
+  padding: 4px 10px;
+  border: none;
+  border-radius: 999px;
+  background: var(--kn-team-color);
+  color: white;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
 .kn-shot-pill {
   padding: 2px 7px;
   border-radius: 999px;
@@ -476,6 +566,41 @@ const getPlayerLine = (playerIndex: number) => {
 .kn-player--locked {
   opacity: 0.4;
 }
+.kn-player--waiting {
+  background: var(--bp-surface);
+  opacity: 0.85;
+}
+.kn-open-throws {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 2px;
+}
+.kn-open-throw {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 3px;
+  border: 1.5px solid currentColor;
+  border-radius: 6px;
+  color: var(--bp-text-muted);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.kn-open-throw--next {
+  border-color: transparent;
+  background: var(--kn-open-color, var(--kn-team-color));
+  color: white;
+}
+.kn-open-throw--onfire {
+  --kn-open-color: #d9480f;
+}
+.kn-open-throw--ballsback {
+  --kn-open-color: #1f7a99;
+}
+.kn-open-throw--nachwurf {
+  --kn-open-color: #1f8a70;
+}
 .kn-player-avatar {
   --avatar-size: 30px;
 }
@@ -491,7 +616,10 @@ const getPlayerLine = (playerIndex: number) => {
   font-weight: 700;
   color: var(--bp-text-strong);
 }
+/* inline-flex: Symbole neben dem Namen, sonst stehen sie untereinander und die Karte wird hoeher */
 .kn-fire {
+  display: inline-flex;
+  vertical-align: -0.2em;
   font-size: 13px;
   color: #f76b15;
 }
@@ -550,8 +678,22 @@ const getPlayerLine = (playerIndex: number) => {
   .kn-player-name {
     font-size: 13px;
   }
+  /* Eine Flamme reicht (Rahmen und Symbole zeigen es auch), sonst rutscht sie neben der Uhr unter den Namen */
+  .kn-fire {
+    font-size: 1em;
+  }
+  .kn-fire .KnechtIcon + .KnechtIcon {
+    display: none;
+  }
   .kn-player-stats {
     font-size: 10px;
+  }
+  /* Symbole statt Zahlen: sonst wird die Karte hoeher und das Feld kleiner */
+  .kn-player-stats--extra {
+    display: none;
+  }
+  .kn-open-throws {
+    margin-top: 0;
   }
   .kn-thrower-hint {
     display: none;

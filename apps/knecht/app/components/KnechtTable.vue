@@ -26,6 +26,7 @@
         <KnechtPlayers
           :game="game"
           :team-index="topTeam"
+          :own-phone="twoPhone"
           :rotated="!twoPhone && !uprightField"
           :compact="!isThrowing(topTeam)"
         />
@@ -34,20 +35,27 @@
             :game="game"
             :team-index="topTeam"
             direction="up"
-            :is-target="isTarget(topTeam) && !waitingForOther"
+            :is-target="takesInput(topTeam)"
             :owners="cupOwners.racks[topTeam]"
             :show-drinkers="!twoPhone"
           >
             <template #front
               ><KnechtControls
-                v-if="isTarget(topTeam) && !waitingForOther"
+                v-if="takesInput(topTeam)"
                 :game="game"
-                :trickshot-active="sheet === 'trickshot'"
-                :pro="proActive"
-                :catch-ready="catchWindow?.team === getEnemy(topTeam)"
-                @trickshot="openTrickshot"
+                catch-slot
+                :catch-team="catchTeam === getEnemy(topTeam) ? catchTeam : null"
+                @catch="catchBall"
             /></template>
           </KnechtRack>
+          <!-- Letzter Ball des Zugs verfehlt: das andere Team kann schon werfen, die Gesichter stehen am wartenden Tisch (nie ueber Bechern) -->
+          <div v-if="isCatchStrip(topTeam)" class="kn-catch-strip">
+            <KnechtCatch
+              :game="game"
+              :team="getEnemy(topTeam)"
+              @catch="catchBall"
+            />
+          </div>
         </div>
         <div
           class="kn-end"
@@ -60,29 +68,42 @@
           <transition name="kn-myturn">
             <div v-if="showMyTurn" class="kn-myturn">🎯 Du bist dran!</div>
           </transition>
+          <div
+            v-if="isCatchStrip(bottomTeam)"
+            class="kn-catch-strip"
+            :class="{ 'kn-catch-strip--turned': flipsForThrower }"
+          >
+            <KnechtCatch
+              :game="game"
+              :team="getEnemy(bottomTeam)"
+              @catch="catchBall"
+            />
+          </div>
           <KnechtRack
             :game="game"
             :team-index="bottomTeam"
             :direction="isTarget(bottomTeam) && flipsForThrower ? 'up' : 'down'"
-            :is-target="isTarget(bottomTeam) && !waitingForOther"
+            :is-target="takesInput(bottomTeam)"
             :rotated="isTarget(bottomTeam) && flipsForThrower"
             :owners="cupOwners.racks[bottomTeam]"
             show-drinkers
           >
             <template #front
               ><KnechtControls
-                v-if="isTarget(bottomTeam) && !waitingForOther"
+                v-if="takesInput(bottomTeam)"
                 :game="game"
-                :trickshot-active="sheet === 'trickshot'"
-                :pro="proActive"
-                :catch-ready="catchWindow?.team === getEnemy(bottomTeam)"
-                @trickshot="openTrickshot"
+                catch-slot
+                :catch-team="
+                  catchTeam === getEnemy(bottomTeam) ? catchTeam : null
+                "
+                @catch="catchBall"
             /></template>
           </KnechtRack>
         </div>
         <KnechtPlayers
           :game="game"
           :team-index="bottomTeam"
+          :own-phone="twoPhone"
           :class="{ 'kn-players--ready': waitingForOther && canTakeAny }"
           :compact="!isThrowing(bottomTeam)"
         />
@@ -127,7 +148,7 @@
               :owners="cupOwners.racks[teamIndex]"
               show-drinkers
             />
-            <!-- Re-Rack, Bouncer, Trickshot beim werfenden Team, am Rand zum Ziel-Tisch (ueber dem ausgegrauten Dreieck):
+            <!-- Re-Rack und Bouncer beim werfenden Team, am Rand zum Ziel-Tisch (ueber dem ausgegrauten Dreieck):
                              das Ziel-Dreieck bleibt gross -->
             <div
               v-if="isTarget(getEnemy(teamIndex))"
@@ -138,14 +159,16 @@
                   : 'kn-end-controls--left'
               "
             >
-              <KnechtControls
-                :game="game"
-                :trickshot-active="sheet === 'trickshot'"
-                :pro="proActive"
-                :catch-ready="catchWindow?.team === teamIndex"
-                @trickshot="openTrickshot"
-              />
+              <KnechtControls :game="game" />
             </div>
+            <!-- "Gefangen?" immer unten am wartenden Tisch, unter den Bechern: im Zug und nach dem letzten Ball -->
+            <KnechtCatch
+              v-if="catchTeam !== null && isTarget(getEnemy(teamIndex))"
+              class="kn-catch--side"
+              :game="game"
+              :team="catchTeam"
+              @catch="catchBall"
+            />
           </div>
           <KnechtPlayers
             :game="game"
@@ -161,42 +184,6 @@
         :guard="game.celebrationGuard.value"
         :flipped="celebrationFlipped"
       />
-
-      <!-- Knecht Pro: der letzte Ball des Zugs war ein Nullwurf und wurde vielleicht gefangen. Blockiert nichts:
-                 der Knopf liegt auf dem wartenden Tisch und verschwindet mit dem naechsten Eintrag -->
-      <button
-        v-if="
-          roundEndPending &&
-          !game.pendingBall.value &&
-          !game.pick.value &&
-          !edgePrompt &&
-          sheet !== 'trickshot'
-        "
-        type="button"
-        class="kn-late-catch"
-        :class="lateCatchPlace"
-        @click="openTrickshot()"
-      >
-        <KnechtIcon name="trickshot" /> Gefangen? Trickshot
-      </button>
-
-      <!-- Knecht Pro: Details zur Kante, freiwillig, verschwindet von selbst -->
-      <transition name="kn-edge">
-        <div v-if="edgePrompt" class="kn-edge-overlay">
-          <KnechtEdgeZoom
-            :edge="edgePrompt.edge"
-            :standing="edgePrompt.standing"
-            :can-hit="edgeCanHit"
-            :style="{
-              transform: edgePrompt.flipped ? 'rotate(180deg)' : undefined,
-            }"
-            @update="setEdge"
-            @inside="edgeIntoCup"
-            @activity="restartEdgeTimer"
-            @close="edgePrompt = null"
-          />
-        </div>
-      </transition>
 
       <!-- Airball-Shots: je 3 Airballs eines Teams trinkt jede Person dieses Teams einen Shot -->
       <transition name="kn-confirm">
@@ -419,26 +406,6 @@
         />
       </KnechtSheet>
 
-      <KnechtSheet
-        :visible="sheet === 'trickshot'"
-        title="Trickshot"
-        :subtitle="`${throwerName} hat verfehlt – wer hat den Ball gefangen?`"
-        :flipped="sheetFlipped"
-        @update:visible="sheet = null"
-      >
-        <div class="kn-menu-list">
-          <button
-            v-for="(player, playerIndex) in activeTeam.players"
-            :key="playerIndex"
-            type="button"
-            class="kn-menu-button"
-            @click="catchTrickshot(playerIndex)"
-          >
-            <KnechtIcon name="trickshot" /> {{ player.name }} hat gefangen
-          </button>
-        </div>
-      </KnechtSheet>
-
       <!-- Sonderaktionen: alles, was man im Spiel eintragen muss, direkt vom Spielfeld (Knopf mit der Fahne) -->
       <KnechtSheet
         :visible="sheet === 'special'"
@@ -635,24 +602,6 @@
                   : "Keine großen Animationen"
             }}
           </div>
-          <button
-            v-if="proAvailable"
-            type="button"
-            role="switch"
-            class="kn-menu-toggle"
-            :aria-checked="proEnabled"
-            @click="toggleProMode"
-          >
-            <KnechtIcon name="miss" />
-            <span class="kn-menu-toggle-text"
-              >Knecht Pro
-              <small
-                >Tipp knapp neben einen Becher: Nahansicht der Kante · Trickshot
-                erst nach einem Nullwurf</small
-              ></span
-            >
-            <span class="kn-menu-switch" aria-hidden="true"></span>
-          </button>
 
           <div class="kn-menu-label">Tisch</div>
           <!-- Becherfarben gehoeren zum Spiel: gelten auf allen Handys -->
@@ -768,6 +717,8 @@
       :undo-allowed="lastEntryIsMine"
       :locked-text="savingText"
       :save="save"
+      :catch-team="catchTeam"
+      @catch="catchBall"
     />
   </div>
 </template>
@@ -776,12 +727,10 @@
 import {
   canDeviceEnter,
   countAirballs,
-  getHittableCups,
   getTeamDevice,
   getTeamPoints,
   getTrackerDevice,
   isBindingTaken,
-  type EdgeHit,
   type KnechtAction,
   type LiveDeviceBinding,
   type LiveState,
@@ -871,7 +820,6 @@ const sheet = ref<
   | "live"
   | "menu"
   | "special"
-  | "trickshot"
   | "ownCup"
   | "warning"
   | "penaltyCup"
@@ -890,7 +838,7 @@ const setMode = (value: ModeSetting) => {
   writeSetting(MODE_KEY, value);
   // Keine Sperre mehr: Schiri geht quer und hochkant (hochkant: Feld oben/unten, nichts gedreht)
   unlockOrientation();
-  // Menue bleibt offen: Schalter wie Knecht Pro (nur Schiri) erscheinen sofort sichtbar
+  // Menue bleibt offen: Schalter erscheinen sofort sichtbar
 };
 
 // ─── Vollbild (z.B. zwischendurch verlassen, um Nachrichten zu schreiben) ───
@@ -1055,9 +1003,6 @@ const isTarget = (teamIndex: TeamIndex) =>
   state.value.status === "playing" &&
   state.value.activeTeamIndex !== teamIndex;
 
-const activeTeam = computed(
-  () => game.match.sides[state.value.activeTeamIndex],
-);
 const throwerName = computed(() =>
   getPlayerName(
     game.match,
@@ -1108,8 +1053,33 @@ const waitingForOther = computed(
 );
 // Der Mitspieler wirft an seinem Handy noch weiter (On Fire): den eigenen Ball kann man schon in der Hand haben
 const canTakeAny = computed(() =>
-  activeTeam.value.players.some((_, player) => game.canTakeBall(player)),
+  game.match.sides[state.value.activeTeamIndex].players.some((_, player) =>
+    game.canTakeBall(player),
+  ),
 );
+// Auf diese Becher wird geworfen und dieses Handy traegt es ein
+const takesInput = (teamIndex: TeamIndex) =>
+  isTarget(teamIndex) && !waitingForOther.value;
+
+// ─── Gefangen? (siehe useKnechtGame.ts, catchOffer) ───
+// Mehrere Handys: nur beim Team, das geworfen hat (oder wer fuer den Werfer eintraegt)
+const catchTeam = computed(() => {
+  const offer = game.catchOffer.value;
+  if (!offer) return null;
+  const isOurs =
+    !twoPhone.value ||
+    canEnter(offer.team, offer.player) ||
+    (phoneSide.value === offer.team && !otherTracker.value);
+  return isOurs ? offer.team : null;
+});
+// Sonst stehen die Gesichter bei den Knoepfen des werfenden Teams
+const isCatchStrip = (rackTeam: TeamIndex) =>
+  !game.isOver.value &&
+  catchTeam.value === getEnemy(rackTeam) &&
+  !takesInput(rackTeam);
+const catchBall = (catcher: number) => {
+  game.catchBall(catcher);
+};
 const waitText = computed(() => {
   if (otherTracker.value)
     return `🎯 ${getDeviceName(otherTracker.value)} trägt gerade für alle ein`;
@@ -1138,6 +1108,13 @@ const lastEntryIsMine = computed(() => {
   if (!twoPhone.value || !last) return true;
   const before = game.getStateAfter(actions.length - 1);
   const team = "team" in last ? last.team : before.activeTeamIndex;
+  // Den Fang kann jedes Handy des Teams eintragen, also auch zuruecknehmen
+  if (
+    last.type === "trickshot" &&
+    team === phoneSide.value &&
+    !otherTracker.value
+  )
+    return true;
   const players =
     "player" in last
       ? [last.player]
@@ -1272,157 +1249,7 @@ const showsShot = (team: number) =>
   !multiDevice.value ||
   getTeamDevice(devices.value, team)?.id === myDevice.value?.id;
 
-// ─── Knecht Pro: genaue Kanten nach einem Kanten-Nullwurf ───
-// Je Modus und Handy eingestellt (wie die Animationen): in beiden Modi standardmaessig aus.
-// Nur wenn dieses Handy den ganzen Tisch eintraegt (ein Handy, oder "fuer alle eintragen").
-const PRO_KEYS: Record<KnechtMode, string> = {
-  referee: "bipo_knecht_pro",
-  player: "bipo_knecht_pro_player",
-};
-// Gespeichert wird nur ein eigener Schalter-Tipp. Ohne gespeicherten Wert gilt "aus", auch fuer Schiris, die Pro frueher nur per Voreinstellung hatten
-const proSettings = ref<Record<KnechtMode, boolean>>({
-  referee: readSetting(PRO_KEYS.referee) === "on",
-  player: readSetting(PRO_KEYS.player) === "on",
-});
-const proAvailable = computed(() => !twoPhone.value);
-const proEnabled = computed(() => proSettings.value[mode.value]);
-const proActive = computed(() => proEnabled.value && proAvailable.value);
-const toggleProMode = () => {
-  const current = mode.value;
-  proSettings.value = {
-    ...proSettings.value,
-    [current]: !proSettings.value[current],
-  };
-  writeSetting(PRO_KEYS[current], proSettings.value[current] ? "on" : "off");
-};
 const vibrationSupported = isVibrationSupported();
-
-// Nahansicht bleibt offen, solange getippt wird; ohne Eingabe schliesst sie von selbst
-const EDGE_PROMPT_DURATION = 6000;
-// flipped: Spielermodus, der Werfer steht am oberen Tischende - die Nahansicht zeigt zu ihm
-const edgePrompt = ref<{
-  index: number;
-  edge: EdgeHit;
-  standing: number[];
-  flipped: boolean;
-} | null>(null);
-let edgeTimer: ReturnType<typeof setTimeout> | null = null;
-const restartEdgeTimer = () => {
-  if (edgeTimer) clearTimeout(edgeTimer);
-  edgeTimer = setTimeout(() => {
-    edgePrompt.value = null;
-  }, EDGE_PROMPT_DURATION);
-};
-watch(
-  () => game.actions.value.length,
-  (length, previous) => {
-    const last = game.actions.value[length - 1];
-    // Halten bringt die Kontaktstellen schon mit: dann keine Nahansicht
-    if (
-      !proActive.value ||
-      length <= (previous ?? 0) ||
-      last?.type !== "throw" ||
-      !last.edge ||
-      last.edge.contacts?.length
-    ) {
-      // Naechster Wurf oder zurueckgenommen: die Nahansicht gehoert nicht mehr dazu
-      if (length !== previous) edgePrompt.value = null;
-      return;
-    }
-    // Becher, die zum Zeitpunkt des Wurfs noch standen (Ziel war das Rack des Gegners)
-    const before = game.getStateAfter(length - 1);
-    const hit = new Set(before.racks[getEnemy(before.activeTeamIndex)].hit);
-    const flipped =
-      !twoPhone.value &&
-      mode.value === "player" &&
-      before.activeTeamIndex === topTeam.value;
-    edgePrompt.value = {
-      index: length - 1,
-      edge: last.edge,
-      standing: Array.from({ length: 10 }, (_, cup) => cup).filter(
-        (cup) => !hit.has(cup),
-      ),
-      flipped,
-    };
-    restartEdgeTimer();
-  },
-);
-// Genaue Kante aus der Nahansicht in den gespeicherten Wurf uebernehmen
-// Kante als reine Kopie in den Wurf (die Engine klont den Spielstand, reaktive Objekte darin liessen jeden weiteren Wurf scheitern)
-const plainEdge = (edge: EdgeHit): EdgeHit => JSON.parse(JSON.stringify(edge));
-const setEdge = (value: EdgeHit) => {
-  const edge = plainEdge(value);
-  const prompt = edgePrompt.value;
-  const action = prompt ? game.actions.value[prompt.index] : undefined;
-  if (!prompt || action?.type !== "throw" || action.outcome !== "miss") return;
-  const actions = [...game.actions.value];
-  actions[prompt.index] = { ...action, edge };
-  game.replaceActions(actions);
-  edgePrompt.value = { ...prompt, edge };
-  restartEdgeTimer();
-};
-
-// Nach der Kante doch rein: der Fehlwurf wird zum Treffer auf diesen Becher (nur solange er der letzte Eintrag ist).
-// Der Treffer laeuft wie ein normales Antippen (Animation, Bombe/Bouncer-Auswahl), die Kante kommt danach dazu.
-const edgeCanHit = computed(() => {
-  const prompt = edgePrompt.value;
-  if (
-    !prompt ||
-    prompt.index !== game.actions.value.length - 1 ||
-    prompt.edge.spinOut
-  )
-    return false;
-  return getHittableCups(game.getStateAfter(prompt.index)).includes(
-    prompt.edge.cup,
-  );
-});
-let pendingHitEdge: { index: number; cup: number; edge: EdgeHit } | null = null;
-const edgeIntoCup = async (cup: number) => {
-  const prompt = edgePrompt.value;
-  const action = prompt ? game.actions.value[prompt.index] : undefined;
-  if (!prompt || !edgeCanHit.value || action?.type !== "throw") return;
-  if (!getHittableCups(game.getStateAfter(prompt.index)).includes(cup)) return;
-  const { spinOut: _spinOut, ...edge } = plainEdge(prompt.edge);
-  edgePrompt.value = null;
-  if (edgeTimer) clearTimeout(edgeTimer);
-  game.undo(true);
-  await nextTick();
-  game.selectPlayer(action.player);
-  pendingHitEdge = { index: prompt.index, cup, edge };
-  game.tapCup(cup);
-};
-// Treffer eingetragen (sofort oder nach der Becherauswahl): Kante anhaengen
-watch(
-  () => game.actions.value.length,
-  (length) => {
-    const pending = pendingHitEdge;
-    if (!pending) return;
-    const last = game.actions.value[length - 1];
-    if (
-      length === pending.index + 1 &&
-      last?.type === "throw" &&
-      last.outcome === "hit" &&
-      last.cup === pending.cup
-    ) {
-      const actions = [...game.actions.value];
-      actions[pending.index] = { ...last, edge: pending.edge };
-      game.replaceActions(actions);
-    }
-    pendingHitEdge = null;
-  },
-);
-// Becherauswahl abgebrochen: keine Kante mehr anhaengen
-watch(
-  () => game.pick.value,
-  (pick, before) => {
-    if (
-      before &&
-      !pick &&
-      game.actions.value.length <= (pendingHitEdge?.index ?? -1)
-    )
-      pendingHitEdge = null;
-  },
-);
 
 // ─── Airball-Shots (nur Anzeige im Spiel, die Bestaetigung merkt sich nur dieses Handy) ───
 const SHOT_EVERY_AIRBALLS = 3;
@@ -1504,110 +1331,6 @@ type ConfirmDialog = {
 const confirmDialog = ref<ConfirmDialog | null>(null);
 
 // ─── Aktionen ───
-// ─── Knecht Pro: Trickshot erst nach einem Nullwurf ───
-// Der Ball ging auf den Tisch (Nullwurf eingetragen), dann wurde er gefangen: der Trickshot-Knopf ist frei, bis etwas
-// anderes eingetragen wird. Antippen macht aus dem Nullwurf den Fang. Airball: der Ball ist weg, kein Fang.
-// War es der letzte Ball des Zugs, ist schon das andere Team dran: Der Knopf "Gefangen?" blockiert es nicht.
-const catchWindow = ref<{ index: number; team: TeamIndex } | null>(null);
-watch(
-  () => game.actions.value.length,
-  (length, previous) => {
-    catchWindow.value = null;
-    const last = game.actions.value[length - 1];
-    if (
-      !proActive.value ||
-      length <= (previous ?? 0) ||
-      last?.type !== "throw" ||
-      last.outcome !== "miss"
-    )
-      return;
-    catchWindow.value = {
-      index: length - 1,
-      team: game.getStateAfter(length - 1).activeTeamIndex,
-    };
-  },
-);
-const roundEndPending = computed(() => {
-  const window = catchWindow.value;
-  return (
-    !!window &&
-    proActive.value &&
-    game.state.value.status === "playing" &&
-    game.state.value.activeTeamIndex !== window.team
-  );
-});
-// Auf dem Tisch, auf den gerade geworfen wurde (wartet jetzt), im Spielermodus zum Team gedreht, das geworfen hat
-const lateCatchPlace = computed(() => {
-  const team = catchWindow.value?.team;
-  if (mode.value === "referee" && !uprightField.value)
-    return team === leftTeam.value
-      ? "kn-late-catch--right"
-      : "kn-late-catch--left";
-  return team === topTeam.value
-    ? [
-        "kn-late-catch--bottom",
-        { "kn-late-catch--flipped": !uprightField.value },
-      ]
-    : "kn-late-catch--top";
-});
-// Fang-Auswahl abgebrochen: der Nullwurf kommt zurueck
-let missBeforeCatch: KnechtAction | null = null;
-watch(sheet, (value, before) => {
-  if (before !== "trickshot" || value === "trickshot" || !missBeforeCatch)
-    return;
-  const miss = missBeforeCatch;
-  missBeforeCatch = null;
-  game.replaceActions([...game.actions.value, miss]);
-});
-
-// Landestelle und Kante des gefangenen Nullwurfs bleiben am Trickshot
-const touchedBy = (miss: KnechtAction | null) =>
-  miss?.type !== "throw"
-    ? undefined
-    : {
-        ...(miss.spot && { spot: miss.spot }),
-        ...(miss.edge && { edge: miss.edge }),
-        ...(miss.touches && { touches: miss.touches }),
-      };
-
-let trickshotAt: number | undefined; // Knopf gedrueckt: Zeitpunkt des Wurfs, auch wenn der Faenger erst danach gewaehlt wird
-const openTrickshot = async (time?: number) => {
-  trickshotAt = time;
-  // Umschalter: ein noch nicht geworfener Trickshot wird beim erneuten Tippen zurueckgenommen
-  if (game.trickshotPending.value) return game.undo();
-  const window = catchWindow.value;
-  const miss = window ? game.actions.value[window.index] : undefined;
-  if (proActive.value && !game.pendingBall.value) {
-    if (
-      !window ||
-      window.index !== game.actions.value.length - 1 ||
-      miss?.type !== "throw"
-    )
-      return;
-    // Nullwurf zuruecknehmen, der Ball ist gefangen: gleicher Werfer, dann wie bisher
-    edgePrompt.value = null;
-    game.undo(true);
-    await nextTick();
-    game.selectPlayer(miss.player);
-    // Ohne Ton: der Nullwurf hatte schon seinen
-    if (activeTeam.value.players.length === 1)
-      return game.trickshot(0, true, undefined, touchedBy(miss));
-    missBeforeCatch = miss;
-    sheet.value = "trickshot";
-    return;
-  }
-  // Im 1 gegen 1 faengt nur einer: kein Auswahl-Sheet
-  if (activeTeam.value.players.length === 1) game.trickshot(0, false, time);
-  else sheet.value = "trickshot";
-};
-
-const catchTrickshot = (catcher: number) => {
-  const miss = missBeforeCatch;
-  missBeforeCatch = null;
-  game.trickshot(catcher, !!miss, trickshotAt, touchedBy(miss));
-  sheet.value = null;
-};
-
 // Zeitpunkt des Deathcups: Sonderaktionen geoeffnet, nicht die Bestaetigung danach
 let specialOpenedAt = 0;
 watch(sheet, (value) => {
@@ -1658,6 +1381,7 @@ const onRpsDone = () => {
 
 // ─── Zweites Handy / Live: aktueller Stand und Stand vom anderen Handy uebernehmen ───
 const getState = (): LiveState => ({
+  rules: game.match.rules,
   startSide: game.startTeamIndex.value,
   startedAt:
     game.startTeamIndex.value !== null && game.match.startedAt
@@ -1716,7 +1440,6 @@ watch(
     paused.value ||
     !!sheet.value ||
     !!confirmDialog.value ||
-    !!edgePrompt.value ||
     (shotTeam.value !== null && showsShot(shotTeam.value)),
   (covered) => game.holdPending("overlay", covered),
   { immediate: true, flush: "sync" },
@@ -2115,43 +1838,26 @@ onUnmounted(() => {
 .kn-menu-button {
   justify-content: center;
 }
-/* ─── Knecht Pro: letzter Ball des Zugs gefangen? Liegt auf dem wartenden Tisch ─── */
-.kn-late-catch {
-  position: absolute;
-  left: 50%;
-  z-index: 5;
+/* ─── Gefangen?: Streifen am wartenden Tisch, nimmt nur ihm Platz weg (der Ziel-Tisch verschiebt sich nicht) ─── */
+.kn-catch-strip {
+  position: relative;
+  z-index: 21; /* ueber der grauen Sperre (kn-wait) */
   display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 16px;
-  border: none;
-  border-radius: 999px;
-  background: var(--bp-text-strong);
-  color: var(--bp-surface);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-  transform: translate(-50%, -50%);
+  flex: none;
+  justify-content: center;
+  padding: 3px 8px;
 }
-.kn-late-catch--top {
-  top: 22%;
+.kn-catch-strip--turned {
+  transform: rotate(180deg);
 }
-.kn-late-catch--bottom {
-  top: 78%;
-}
-.kn-late-catch--flipped {
-  transform: translate(-50%, -50%) rotate(180deg);
-}
-.kn-late-catch--left {
-  left: 20%;
-  top: 80%;
-}
-.kn-late-catch--right {
-  left: 80%;
-  top: 80%;
+/* Schiri quer: unter dem Dreieck des wartenden Tischs */
+.kn-catch--side {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  z-index: 3;
+  max-width: calc(100% - 12px);
+  transform: translateX(-50%);
 }
 /* Mehrere Handys: Mitspieler wirft noch, der eigene Name bleibt ueber der Sperre antippbar */
 .kn-players--ready {
@@ -2176,29 +1882,6 @@ onUnmounted(() => {
   gap: 8px;
 }
 
-/* ─── Knecht Pro: Nahansicht der Kante ─── */
-.kn-edge-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 26;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  /* Blockiert den naechsten Wurf nicht: nur die Karte selbst nimmt Tipps an */
-  pointer-events: none;
-}
-.kn-edge-overlay > * {
-  pointer-events: auto;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
-}
-.kn-edge-enter-active,
-.kn-edge-leave-active {
-  transition: opacity 0.2s ease;
-}
-.kn-edge-enter-from,
-.kn-edge-leave-to {
-  opacity: 0;
-}
 /* Mehrere Handys: selbst dran. Sitzt im eigenen Tischende (dort wird gerade nicht getippt) */
 .kn-end--own {
   position: relative;

@@ -1,5 +1,6 @@
 import {
   isHitTurnType,
+  isOffTable,
   isTrickshotAirball,
   isTrickshotThrow,
   type Turn,
@@ -58,8 +59,16 @@ export const getTurnLabel = (
       ? `Verfehlt · ${catcher} fängt (Trickshot)`
       : "Verfehlt · Trickshot-Fang";
   }
-  if (turn.type === "miss" && data.edge)
-    return `Verfehlt · ${formatEdge(data.edge)}`;
+  if (turn.type === "miss" && (data.edge || isOffTable(turn)))
+    return [
+      isTrickshotThrow(turn, previous) && isOffTable(turn)
+        ? "Trickshot verfehlt"
+        : "Verfehlt",
+      !!data.edge && formatEdge(data.edge),
+      isOffTable(turn) && "vom Tisch",
+    ]
+      .filter(Boolean)
+      .join(" · ");
   if (isTrickshotAirball(turn, previous))
     return "Airball beim Trickshot (zählt nicht)";
   if (turn.type === "penalty")

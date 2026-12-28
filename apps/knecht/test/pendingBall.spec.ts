@@ -121,19 +121,20 @@ describe("Wohin danach?", () => {
     ]);
   });
 
-  it("Airball-Zone danach = Ball weg, aber kein Airball", () => {
+  it('Airball-Zone danach = "Vom Tisch", kein Airball', () => {
     const game = createGame();
     game.placeBall(rim(2));
     game.throwMiss("airball", { side: "links" });
     expect(game.actions.value).toMatchObject([
-      { outcome: "miss", edge: { cup: 2 } },
+      { outcome: "miss", offTable: true, edge: { cup: 2 } },
     ]);
+    expect(game.catchOffer.value).toBeNull();
   });
 
   it("Trickshot = gefangen, nur ein Eintrag", () => {
     const game = createGame();
     game.placeBall(table);
-    game.trickshot(1);
+    game.catchBall(1);
     vi.advanceTimersByTime(TIMEOUT * 2);
     expect(game.state.value.turns).toMatchObject([
       {

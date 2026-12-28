@@ -64,6 +64,7 @@ const createStats = () => ({
   throws: 0,
   hits: 0,
   airballs: 0,
+  offTables: 0, // Nullwuerfe "Vom Tisch"
   bouncers: 0,
   bombs: 0,
   ballsBacks: 0,
@@ -131,6 +132,7 @@ export const getThrowStats = (
         );
       } else miss(side, position);
       if (type === "miss" && data.edge) entry.edges++;
+      if (type === "miss" && data.offTable) entry.offTables++;
       if (type === "airball") entry.airballs++;
       if (type === "bouncer" || ("bouncer" in data && data.bouncer))
         entry.bouncers++;

@@ -10,6 +10,7 @@ const toSide = (names: string[]): KnechtSide => ({
 export const createMatch = (
   first: string[],
   second: string[],
+  rules?: number,
 ): KnechtMatch => ({
   id: "0b0e4a5e-6e0f-4b57-9d43-0d6a4c1f7a11",
   stageId: null,
@@ -18,4 +19,5 @@ export const createMatch = (
   cupColors: [],
   startedAt: 1_000_000,
   sides: [toSide(first), toSide(second)],
+  rules,
 });

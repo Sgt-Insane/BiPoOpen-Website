@@ -8,7 +8,12 @@ const props = defineProps<{ live: LiveGame }>();
 const emit = defineEmits<{ reset: [] }>();
 
 animationMode.value = "player";
-const match = reactive(toKnechtMatch(props.live.game));
+const { cupColors, rules } = props.live.state;
+const match = reactive({
+  ...toKnechtMatch(props.live.game),
+  cupColors,
+  rules,
+});
 const field = useKnechtGame(
   match,
   props.live.state.startSide,
@@ -27,7 +32,6 @@ watch(
       emit("reset");
   },
 );
-match.cupColors = props.live.state.cupColors;
 
 const owners = computed(() => getCupOwners(field.state.value));
 // Name bleibt stehen, solange die Becher so stehen

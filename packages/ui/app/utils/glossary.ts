@@ -11,7 +11,7 @@ export const GLOSSARY = {
   },
   ballsBack: {
     term: "Balls Back",
-    text: "Beide Bälle einer Runde treffen: Das Team bekommt beide Bälle zurück und wirft noch einmal.",
+    text: "Beide Bälle einer Runde treffen: Das Team bekommt beide Bälle zurück und wirft noch einmal. Ein On Fire wird vorher ausgespielt.",
   },
   bombe: {
     term: "Bombe",
@@ -19,7 +19,7 @@ export const GLOSSARY = {
   },
   onFire: {
     term: "On Fire",
-    text: "Ab dem 3. Treffer in Folge darf man weiterwerfen, bis man verfehlt.",
+    text: "Ab dem 3. Treffer in Folge darf man weiterwerfen, bis man verfehlt. Los geht es erst, wenn auch der Mitspieler geworfen hat: Er kann noch eine Bombe treffen. Danach kommt ein mögliches Balls Back.",
   },
   trickshot: {
     term: "Trickshot",
@@ -55,7 +55,7 @@ export const GLOSSARY = {
   },
   gentleman: {
     term: "Gentleman’s Rule / Nachwurf",
-    text: "Ist der letzte Becher gefallen, wirft das andere Team abwechselnd weiter: Jeder Treffer bringt einen weiteren Wurf, Balls Back je Ball noch einen dazu. Trifft es alle, geht es in die Verlängerung.",
+    text: "Ist der letzte Becher gefallen, wirft das andere Team abwechselnd weiter: Jeder Treffer bringt einen weiteren Wurf, Balls Back je Ball noch einen dazu. Reihenfolge: beide werfen, dann On Fire, Balls Back und die übrigen Würfe. Trifft es alle, geht es in die Verlängerung.",
   },
   liga: {
     term: "Liga & Cup",

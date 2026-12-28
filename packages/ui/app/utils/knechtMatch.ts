@@ -1,4 +1,9 @@
-import type { Game, LocationInput, TeamIndex } from "@bipo/shared";
+import {
+  KNECHT_RULES,
+  type Game,
+  type LocationInput,
+  type TeamIndex,
+} from "@bipo/shared";
 import { formatScore } from "./format";
 import type { EntrySide, GameEntry } from "./gameEntry";
 import { getSideColor } from "./gameThrows";
@@ -16,6 +21,7 @@ export type KnechtMatch = {
   sides: [KnechtSide, KnechtSide];
   cupColors: string[];
   startedAt: number | null;
+  rules?: number; // Regelversion (KNECHT_RULES). leer: Spiel mit der alten Wurfreihenfolge
 };
 
 export const toKnechtMatch = ({
@@ -63,6 +69,7 @@ export const createKnechtMatch = (
   location,
   cupColors: [],
   startedAt: null,
+  rules: KNECHT_RULES,
   stageId: detail && stage ? stage.id : null,
   matchupId: matchup?.id ?? null,
   sides: sides.map(({ teamId, players: names }) => {

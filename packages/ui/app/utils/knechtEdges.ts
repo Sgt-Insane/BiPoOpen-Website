@@ -100,7 +100,7 @@ export const getEdgeContacts = (edge: EdgeHit) =>
     ...(edge.second ? [edge.second] : []),
   ];
 
-// Weitere Kontaktstelle (Knecht Pro): die erste legt Becher und Seite fest, ab der zweiten ist es eine Doppel-/Mehrfachkante
+// Weitere Kontaktstelle: die erste legt Becher und Seite fest, ab der zweiten ist es eine Doppel-/Mehrfachkante
 export const addEdgeContact = (
   edge: EdgeHit,
   contact: { cup: number; angle: number },
@@ -119,13 +119,6 @@ export const addEdgeContact = (
     second,
   };
 };
-
-// Kontakte loeschen: nur noch Becher und grobe Seite aus dem ersten Tipp
-export const resetEdge = (edge: EdgeHit): EdgeHit => ({
-  cup: edge.cup,
-  side: edge.side,
-  ...(edge.spinOut && { spinOut: true }),
-});
 
 export const getEdgeName = (edge: EdgeHit) => {
   const count = getEdgeCount(edge);

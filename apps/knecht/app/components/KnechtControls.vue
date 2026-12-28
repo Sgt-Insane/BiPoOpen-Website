@@ -25,58 +25,35 @@
       <span>{{ bouncerLabel }}</span>
     </button>
 
-    <button
-      type="button"
-      class="kn-control kn-control-trickshot"
-      :class="{
-        'kn-control--armed': trickshotActive || game.trickshotPending.value,
-      }"
-      :aria-pressed="trickshotActive || game.trickshotPending.value"
-      :disabled="!!game.pick.value || trickshotLocked"
-      @pointerdown="pressedAt = Date.now()"
-      @click="
-        $emit('trickshot', pressedAt ?? Date.now());
-        pressedAt = null;
-      "
-    >
-      <KnechtIcon name="trickshot" />
-      <span>{{ trickshotLabel }}</span>
-    </button>
+    <!-- Nach einem Nullwurf: "Gefangen?". Der Platz bleibt immer frei, damit die Becher nicht verrutschen (leer = Tisch) -->
+    <div v-if="catchSlot" class="kn-catch-slot">
+      <KnechtCatch
+        v-if="catchTeam !== null"
+        :game="game"
+        :team="catchTeam"
+        @catch="$emit('catch', $event)"
+      />
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-// pro: Knecht Pro. Trickshot erst, wenn der Ball auf den Tisch ging (catchReady), dann heisst Antippen "gefangen".
-// In jedem Modus: liegt der Ball noch auf dem Feld ("Wohin danach?"), heisst Antippen "gefangen".
-const props = defineProps<{
-  game: KnechtGame;
-  trickshotActive?: boolean;
-  pro?: boolean;
-  catchReady?: boolean;
-}>();
-// time: Finger beruehrt den Knopf (Zeitpunkt des Wurfs, nicht der Auswahl des Faengers)
-defineEmits<{ trickshot: [time: number] }>();
-const pressedAt = ref<number | null>(null);
+import type { TeamIndex } from "@bipo/shared";
 
-const trickshotLocked = computed(
-  () =>
-    !!props.pro &&
-    !props.game.pendingBall.value &&
-    !props.catchReady &&
-    !props.trickshotActive &&
-    !props.game.trickshotPending.value,
+// catchSlot: Platz fuer die Gesichter des werfenden Teams (Schiri quer: die liegen woanders). catchTeam: gerade zu sehen
+const props = withDefaults(
+  defineProps<{
+    game: KnechtGame;
+    catchSlot?: boolean;
+    catchTeam?: TeamIndex | null;
+  }>(),
+  { catchTeam: null },
 );
+defineEmits<{ catch: [player: number] }>();
+
 const bouncerLabel = computed(() =>
   props.game.bouncerArmed.value ? "Bouncer aktiv" : "Bouncer",
 );
-
-const trickshotLabel = computed(() => {
-  if (props.trickshotActive) return "Trickshot: Fänger wählen";
-  if (props.game.pendingBall.value) return "Gefangen? Trickshot";
-  if (props.pro && props.catchReady && !props.game.trickshotPending.value)
-    return "Gefangen? Trickshot";
-  return props.game.trickshotPending.value ? "Trickshot aktiv" : "Trickshot";
-});
 
 const reRacksLeft = computed(
   () =>
@@ -91,6 +68,29 @@ const reRacksLeft = computed(
   align-items: stretch;
   gap: 6px;
   width: min(240px, 100%);
+  /* Zwischen den Knoepfen liegt der Tisch */
+  pointer-events: none;
+}
+.kn-catch-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* So hoch wie ein Knopf, die Gesichter ragen 2 px in den Abstand: die Becher brauchen auf niedrigen Handys jeden Pixel */
+  height: 40px;
+}
+/* Darf breiter sein als die Knoepfe (4 Spieler), bleibt aber im Tisch */
+.kn-catch-slot > * {
+  flex: none;
+  max-width: calc(100cqw - 16px);
+}
+/* Mit Namen: neben den runden Knoepfen am rechten Rand bleiben (sonst traefe der Finger "Sonderaktion"), lange Namen werden gekuerzt */
+.kn-catch-slot > :not(.kn-catch--many) {
+  position: relative;
+  left: -24px;
+  max-width: calc(100cqw - 66px);
+}
+:global(.kn-rack--rotated .kn-catch-slot > :not(.kn-catch--many)) {
+  left: 24px !important;
 }
 .kn-control {
   display: flex;
@@ -107,6 +107,7 @@ const reRacksLeft = computed(
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
+  pointer-events: auto;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
   transition:
     background 0.15s ease,

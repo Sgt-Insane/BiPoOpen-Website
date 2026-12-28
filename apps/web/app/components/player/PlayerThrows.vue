@@ -77,6 +77,7 @@ const highlights = computed(() => {
     lastCups,
     deathcups,
     airballs,
+    offTables,
     ownCups,
   } = props.throws;
   const entries: [KnechtIconName, number, singular: string, plural?: string][] =
@@ -89,6 +90,7 @@ const highlights = computed(() => {
       ["lastCup", lastCups, "letzter Becher", "letzte Becher"],
       ["deathcup", deathcups, "Deathcup", "Deathcups"],
       ["airball", airballs, "Airball", "Airballs"],
+      ["offTable", offTables, "vom Tisch", "vom Tisch"],
       ["owncup", ownCups, "eigener Becher", "eigene Becher"],
     ];
   return entries

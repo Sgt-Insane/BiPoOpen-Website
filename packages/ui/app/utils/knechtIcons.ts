@@ -81,6 +81,12 @@ export const KNECHT_ICONS = {
     ball(18.6, 6.6),
     { d: "M14.4 6L12.8 4.8M16 2.9L15.2 1.1M20.4 2.5l.8-1.7", part: "bump" },
   ],
+  // Vom Tisch: der Ball springt auf und faellt hinter der Tischkante herunter
+  offTable: [
+    { d: "M2 14.5h12M11.5 14.5v7" },
+    { d: "M3 4.5L7.5 14C9.5 6 17 5.5 19.3 14.5", dashed: true },
+    ball(19.5, 18.2, 2.3),
+  ],
   airball: [
     ...SMALL_CUP,
     { d: "M2 20C4 7 12 3 19 7", dashed: true },

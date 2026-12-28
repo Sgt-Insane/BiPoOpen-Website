@@ -66,7 +66,7 @@ const describe = (label) => {
     const side = label.side ? (label.side === 'left' ? ', links im Bild' : ', rechts im Bild') : '';
     if (label.kind === 'negative') return ['Ohne Wurf', 'Hier darf niemand werfen'];
     if (label.kind === 'turn') return ['Zug ' + label.turn + ': Becherstand', 'Gegner: ' + cups(label.targetCups) + ' · eigene: ' + cups(label.ownCups) + side];
-    const extras = [label.bouncer && 'Bouncer', label.bomb && 'Bombe', label.edge && 'Kante Becher ' + (label.edge.cup + 1), label.caught && 'gefangen', label.trickshot && 'Trickshot'].filter(Boolean);
+    const extras = [label.bouncer && 'Bouncer', label.bomb && 'Bombe', label.edge && 'Kante Becher ' + (label.edge.cup + 1), label.offTable && 'vom Tisch', label.caught && 'gefangen', label.trickshot && 'Trickshot'].filter(Boolean);
     const cup = label.cup === null ? '' : ' Becher ' + [label.cup, ...label.extraCups].map(value => value + 1).join(' + ');
     return [(label.thrower || 'Unbekannt') + ': ' + (RESULTS[label.result] || label.result || 'unbekannt') + cup + (extras.length ? ' (' + extras.join(', ') + ')' : ''),
         'Zug ' + label.turn + side + ' · stehend: ' + cups(label.standingCups) + (label.timeSource === 'server' ? '' : ' · Zeit ungenau') + (label.truncated ? ' · Clip gekürzt' : '')];

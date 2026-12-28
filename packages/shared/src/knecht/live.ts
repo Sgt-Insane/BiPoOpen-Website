@@ -11,7 +11,9 @@ import {
 } from "../gameEvent";
 import {
   getFinalPlayerPoints,
+  getKnechtConfig,
   getTeamPoints,
+  KNECHT_RULES,
   replay,
   type KnechtAction,
   type KnechtState,
@@ -48,6 +50,7 @@ export const knechtActionSchema: z.ZodType<KnechtAction> = z.discriminatedUnion(
       extraCups: cups.optional(),
       ...stamp,
       side: airballSideSchema.optional(),
+      offTable: z.literal(true).optional(),
       ...ballPath,
       timing,
     }),
@@ -106,6 +109,7 @@ export const liveDeviceInputSchema = z.object({
 
 export const MAX_LIVE_ACTIONS = 600;
 const liveStateSchema = z.object({
+  rules: z.number().int().min(1).max(100).optional(), // Regelversion (KNECHT_RULES), legt der Beginn fest. leer: alte Reihenfolge
   startSide: teamIndex.nullable(), // null: vor dem Anwurf
   startedAt: dateTimeSchema.nullable(),
   cupColors: gameCreateSchema.shape.cupColors,
@@ -116,6 +120,7 @@ const liveStateSchema = z.object({
 });
 export type LiveState = z.infer<typeof liveStateSchema>;
 export const createLiveState = (cupColors: string[] = []): LiveState => ({
+  rules: KNECHT_RULES,
   startSide: null,
   startedAt: null,
   cupColors,
@@ -223,13 +228,7 @@ export const replayLiveGame = ({
   state,
 }: Pick<LiveGame, "game" | "state">) =>
   replay(
-    {
-      playerCounts: [
-        game.sides[0].players.length,
-        game.sides[1].players.length,
-      ],
-      startTeamIndex: state.startSide ?? 0,
-    },
+    getKnechtConfig(game.sides, state.startSide, state.rules),
     state.actions,
   ).state;
 

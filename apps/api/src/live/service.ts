@@ -446,7 +446,14 @@ export const createLive = (db: Db) => {
     sync: (id: string, token: string, version: number, state: LiveState) =>
       updateAs(token, id, async (row) =>
         row.status === "live" && row.version === version
-          ? { state: toJson(state), updatedAt: new Date() }
+          ? {
+              // Alle Handys rechnen den Spielstand selbst aus: Die Regelversion bleibt das ganze Spiel gleich
+              state: toJson({
+                ...state,
+                rules: (row.state as unknown as LiveState).rules,
+              }),
+              updatedAt: new Date(),
+            }
           : undefined,
       ),
     // Eintragen beansprucht genau ein Geraet ("saving"), danach ist das Spiel fertig ("done") oder wieder frei ("live")

@@ -186,6 +186,10 @@ class PlanTest(unittest.TestCase):
         self.assertEqual([(label['result'], label['caught'], label['trickshot'], label['bomb']) for label in labels],
                          [('miss', True, False, False), ('miss', False, True, False), ('hit', False, False, True)])
 
+    def test_label_marks_balls_that_left_the_table(self):
+        plan = self.plan([throw(0, 14, edge={'cup': 2, 'side': 'hinten', 'count': 1}, offTable=True), throw(0, 50)], Config(negatives=0))
+        self.assertEqual([(label['result'], label['offTable']) for clip in plan.clips for label in clip.labels], [('miss', True), ('miss', False)])
+
     def test_old_format_and_unsafe_ids(self):
         old = make_game([], startedAt=77)
         del old['gameId']

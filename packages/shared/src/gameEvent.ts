@@ -66,6 +66,8 @@ const throwSchemas = [
   z.object({
     type: z.literal("miss"),
     data: z.strictObject({
+      // "Vom Tisch": nach Kante oder Tisch (oder beim Trickshot) ueber den Tisch hinaus. Nullwurf, kein Airball
+      offTable: z.literal(true).optional(),
       spot: spotSchema.optional(),
       edge,
       cupIndex: cup.optional(),

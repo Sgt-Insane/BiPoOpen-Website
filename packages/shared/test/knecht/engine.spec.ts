@@ -787,7 +787,7 @@ describe("BiPo Knecht Regeln", () => {
   });
 });
 
-describe("Knecht Pro: Treffer ueber die Kante", () => {
+describe("Treffer ueber die Kante", () => {
   it("die Kante bleibt am Treffer (nur Statistik, Spielstand wie ein normaler Treffer)", () => {
     const edge: EdgeHit = { cup: 3, side: "vorne", count: 2, double: true };
     const state = play(SOLO, [hit(0, 3, { edge })]);

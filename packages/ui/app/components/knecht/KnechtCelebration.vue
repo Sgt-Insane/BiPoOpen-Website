@@ -328,13 +328,14 @@ const rerackCups = computed(() => {
   transform: skewX(-8deg);
 }
 .kc-subtitle {
+  max-width: calc(100vw - 24px);
   padding: 5px 14px;
-  border-radius: 999px;
+  border-radius: 17px;
   background: var(--kc-dark);
   color: white;
   font-size: 15px;
   font-weight: 800;
-  white-space: nowrap;
+  text-wrap: balance;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
   animation: kc-subtitle 0.5s ease-out 0.35s both;
 }

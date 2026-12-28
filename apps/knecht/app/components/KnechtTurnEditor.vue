@@ -33,14 +33,21 @@
         <div class="kn-edit-label">Ergebnis</div>
         <div class="kn-edit-chips">
           <button
-            v-for="option in OUTCOMES"
+            v-for="option in outcomes"
             :key="option.value"
             type="button"
             class="kn-edit-chip"
             :class="{ 'kn-edit-chip--active': draft.outcome === option.value }"
             @click="draft.outcome = option.value"
           >
-            <KnechtIcon :name="EVENT_ICONS[option.value]" /> {{ option.label }}
+            <KnechtIcon
+              :name="
+                option.value === 'offTable'
+                  ? 'offTable'
+                  : EVENT_ICONS[option.value]
+              "
+            />
+            {{ option.label }}
           </button>
         </div>
       </div>
@@ -231,6 +238,7 @@ import {
   getAllowedThrowers,
   getHittableCups,
   getTeamPoints,
+  isTrickshotOpen,
   previewHit,
   type KnechtAction,
   type TeamIndex,
@@ -241,10 +249,12 @@ const props = defineProps<{ game: KnechtGame; turnIndex: number }>();
 const emit = defineEmits<{ done: [] }>();
 
 // Ein Wurf kann auch nachtraeglich zum Trickshot werden (Ball verfehlt und gefangen) und umgekehrt
-type EditOutcome = ThrowOutcome | "trickshot";
+// offTable: Nullwurf, der hinten vom Tisch ging
+type EditOutcome = ThrowOutcome | "offTable" | "trickshot";
 const OUTCOMES: { value: EditOutcome; label: string }[] = [
   { value: "hit", label: "Treffer" },
   { value: "miss", label: "Nullwurf" },
+  { value: "offTable", label: "Vom Tisch" },
   { value: "airball", label: "Airball" },
   { value: "trickshot", label: "Gefangen (Trickshot)" },
 ];
@@ -269,6 +279,15 @@ const allowedThrowers = computed(() => {
     ? [...new Set([...allowed, current.player])]
     : allowed;
 });
+// Beim Trickshot gibt es keinen Airball, dort heisst es "Vom Tisch" (aeltere Eintraege bleiben, wie sie sind)
+const outcomes = computed(() =>
+  OUTCOMES.filter(
+    (option) =>
+      option.value !== "airball" ||
+      !isTrickshotOpen(stateBefore.value) ||
+      (action.value?.type === "throw" && action.value.outcome === "airball"),
+  ),
+);
 const hittable = computed(() => getHittableCups(stateBefore.value));
 const originalCup = computed(() =>
   action.value?.type === "throw" ? action.value.cup : undefined,
@@ -304,7 +323,10 @@ watch(
     if (current?.type === "throw")
       Object.assign(draft, {
         player: current.player,
-        outcome: current.outcome,
+        outcome:
+          current.outcome === "miss" && current.offTable
+            ? "offTable"
+            : current.outcome,
         cup: current.cup,
         bouncer: !!current.bouncer,
         catcher: current.player,
@@ -353,22 +375,26 @@ const buildAction = (): KnechtAction | null => {
     };
   if (draft.outcome !== "hit") {
     // Landestelle und Kante eines Nullwurfs bleiben beim Korrigieren erhalten
-    const keep =
-      draft.outcome === "miss" &&
-      current.type === "throw" &&
-      current.outcome === "miss"
-        ? { spot: current.spot, edge: current.edge, touches: current.touches }
-        : draft.outcome === "airball" &&
-            current.type === "throw" &&
-            current.outcome === "airball"
-          ? { side: current.side }
-          : {};
+    if (draft.outcome !== "airball")
+      return {
+        type: "throw",
+        player: draft.player,
+        outcome: "miss",
+        ...stamp,
+        ...missed,
+        ...(draft.outcome === "offTable" && { offTable: true }),
+        ...timing,
+      };
+    const side =
+      current.type === "throw" && current.outcome === "airball"
+        ? current.side
+        : undefined;
     return {
       type: "throw",
       player: draft.player,
-      outcome: draft.outcome,
+      outcome: "airball",
       ...stamp,
-      ...keep,
+      ...(side && { side }),
       ...timing,
     };
   }

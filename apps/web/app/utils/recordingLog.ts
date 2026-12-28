@@ -1,6 +1,7 @@
 import {
   applyAction,
   createInitialState,
+  getKnechtConfig,
   getStandingCups,
   getTargetRack,
   type KnechtAction,
@@ -55,10 +56,7 @@ type ObservedGame = {
 };
 
 const createStateOf = ({ game, state }: LiveGame): KnechtState =>
-  createInitialState({
-    playerCounts: [game.sides[0].players.length, game.sides[1].players.length],
-    startTeamIndex: state.startSide ?? 0,
-  });
+  createInitialState(getKnechtConfig(game.sides, state.startSide, state.rules));
 
 // Jede Aktion mit Team, Spielername und den Bechern, die davor standen
 const describeActions = (game: LiveGame) => {

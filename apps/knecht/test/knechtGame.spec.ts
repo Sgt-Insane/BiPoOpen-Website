@@ -73,7 +73,8 @@ describe("useKnechtGame (Oberflaeche)", () => {
   it("haelt den Trickshot aktiv, bis der Faenger geworfen hat", () => {
     const game = createGame();
     expect(game.trickshotPending.value).toBe(false);
-    game.trickshot(1);
+    game.throwMiss("miss");
+    game.catchBall(1);
     expect(game.trickshotPending.value).toBe(true);
     game.throwMiss("miss");
     expect(game.trickshotPending.value).toBe(false);

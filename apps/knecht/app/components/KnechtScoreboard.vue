@@ -105,6 +105,10 @@ const getSpecials = (stats: KnechtPlayerStats) =>
         icon: "airball",
         text: `${stats.airballs} Airball${stats.airballs > 1 ? "s" : ""}`,
       },
+      stats.offTables && {
+        icon: "offTable",
+        text: `${stats.offTables}× vom Tisch`,
+      },
       stats.lastCups && { icon: "lastCup", text: "Letzter Becher" },
       stats.deathcups && { icon: "deathcup", text: "Deathcup" },
       stats.ownCups && {

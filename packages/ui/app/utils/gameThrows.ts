@@ -24,7 +24,9 @@ export const getSideColor = (cupColors: string[], side: 0 | 1) =>
   cupColors[side] ?? SIDE_COLORS[side];
 
 // Vorname, bei gleichem Vornamen im Spiel mit Initiale: "Matthias W."
-export const getShortNames = (sides: Pick<MatchSide, "players">[]) => {
+export const getShortNames = (
+  sides: { players: { player: { name: string } | null }[] }[],
+) => {
   const names = sides.map(({ players }) =>
     players.map(({ player }) => player?.name ?? UNKNOWN_PLAYER),
   );
@@ -72,7 +74,7 @@ export const EVENT_ICONS = {
   overtime: "overtime",
 } satisfies Partial<Record<GameEvent["type"], KnechtIconName>>;
 
-// Das Symbol der Art des Eintrags. Ausnahmen: der Treffer nach einem Trickshot-Fang, ein Nullwurf an die Kante
+// Das Symbol der Art des Eintrags. Ausnahmen: der Treffer nach einem Trickshot-Fang, ein Nullwurf an die Kante oder vom Tisch
 // und eine Verwarnung, die keinen Becher kostet
 export const getEventIcon = (
   event: Exclude<GameEvent, { type: "turnStart" }>,
@@ -80,6 +82,7 @@ export const getEventIcon = (
 ): KnechtIconName => {
   const { type, data } = event;
   if (type === "hit" && isTrickshot) return "trickshot";
+  if (type === "miss" && data.offTable) return "offTable";
   if (type === "miss" && data.edge) return "edge";
   if (type === "penalty" && data.card !== "red" && !data.cups.length)
     return "warning";
@@ -131,8 +134,14 @@ const getThrowLabel = (
   cups: number,
 ): LabelPart[] => {
   const { type, data } = event;
-  if (type === "miss" && data.edge)
-    return [{ text: getEdgeKind(data.edge), term: "kante" }];
+  if (type === "miss" && (data.edge || data.offTable)) {
+    const kinds: LabelPart[] = [];
+    if (data.offTable && isTrickshot)
+      kinds.push({ text: "Trickshot", term: "trickshot" });
+    if (data.edge) kinds.push({ text: getEdgeKind(data.edge), term: "kante" });
+    if (data.offTable) kinds.push({ text: "Vom Tisch" });
+    return kinds;
+  }
   if (type === "airball" && isTrickshot)
     return [{ text: "Airball (Trickshot, zählt nicht)", term: "airball" }];
   if (!cups && !isHit(event))

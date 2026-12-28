@@ -1,6 +1,7 @@
 import {
   getFinalPlayerPoints,
   getGameEvents,
+  getKnechtConfig,
   getTeamPoints,
   replay,
   type GameCreate,
@@ -20,13 +21,7 @@ export const toGameCreate = (
   referee: string | null,
 ): GameCreate => {
   const { state } = replay(
-    {
-      playerCounts: [
-        match.sides[0].players.length,
-        match.sides[1].players.length,
-      ],
-      startTeamIndex: startSide ?? 0,
-    },
+    getKnechtConfig(match.sides, startSide, match.rules),
     actions,
   );
   const points = getFinalPlayerPoints(state);

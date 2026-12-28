@@ -8,6 +8,7 @@ import {
   type LiveGame,
   type LiveState,
   type TeamIndex,
+  KNECHT_RULES,
 } from "@bipo/shared";
 import { useToast } from "primevue/usetoast";
 
@@ -55,6 +56,7 @@ const openLiveGame = (
     match: {
       ...toKnechtMatch(details),
       cupColors: state.cupColors,
+      rules: state.rules,
       startedAt: state.startedAt?.getTime() ?? null,
     },
     startSide: state.startSide,
@@ -469,7 +471,11 @@ const save = async (referee: string | null, isRematch: boolean) => {
   const next = isShared ? await live.rematch().catch(() => null) : null;
   if (next) return openLiveGame(next);
   if (isShared) await live.finish("done").catch(() => {});
-  openNewGame({ ...current.match, id: crypto.randomUUID() });
+  openNewGame({
+    ...current.match,
+    id: crypto.randomUUID(),
+    rules: KNECHT_RULES,
+  });
   if (isLiveEnabled()) void startLive();
 };
 

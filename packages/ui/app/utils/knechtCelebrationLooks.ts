@@ -34,7 +34,7 @@ export const CELEBRATION_LOOKS: Record<KnechtCelebrationKind, CelebrationLook> =
     },
     "on-fire": {
       title: "On Fire!",
-      subtitle: (player) => `${player} wirft weiter`,
+      subtitle: (player) => `${player} darf werfen, bis es daneben geht`,
       icon: "onfire",
       color: "#F76B15",
       dark: "#7A2400",

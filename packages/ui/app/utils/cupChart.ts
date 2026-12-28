@@ -54,7 +54,6 @@ export const getCupMoments = (events: GameEvent[]): CupMoment[] => {
   );
 
   const moments: CupMoment[] = [];
-  let previous: GameEvent | undefined;
   for (const [index, event] of events.entries()) {
     const { type, side, position, data, time } = event;
     const { side: scoringSide, cups } = getEventScore(event);
@@ -105,23 +104,26 @@ export const getCupMoments = (events: GameEvent[]): CupMoment[] => {
       else add("warning", "Verwarnung", 2);
     }
     if (index === finalLastCup) add("lastCup", "Letzter Becher", 5);
-    // On Fire nur beim Start der Serie, nicht bei jedem weiteren Treffer
-    if (
-      type === "onfire" &&
-      !(
-        previous?.type === "onfire" &&
-        previous.position === position &&
-        previous.side === side
-      )
-    )
-      add("onfire", "On Fire", 4);
+    // On Fire nur einmal je Spieler und Zug: Zwischen dem Treffer und dem Lauf koennen andere Wuerfe liegen
+    const isKnownFire = () =>
+      events
+        .slice(
+          events.findLastIndex(
+            (other, at) =>
+              at < index && other.position !== null && other.side !== side,
+          ) + 1,
+          index,
+        )
+        .some(
+          (other) => other.type === "onfire" && other.position === position,
+        );
+    if (type === "onfire" && !isKnownFire()) add("onfire", "On Fire", 4);
     if (type === "bouncer" || ("bouncer" in data && data.bouncer))
       add("bouncer", "Bouncer", 3);
     if (type === "ballsback") add("ballsback", "Balls Back", 2);
     // Stellung der stehenden Becher, z.B. Berliner Mauer: Fahne beim Team, das sie abgeraeumt hat
     const formation = formations.get(event);
     if (formation) add("formation", formation, 4, { side: scoringSide });
-    if (position !== null) previous = event;
   }
   return moments;
 };

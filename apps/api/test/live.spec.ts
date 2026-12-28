@@ -1,4 +1,9 @@
-import type { KnechtAction, LiveCreate, LiveState } from "@bipo/shared";
+import {
+  KNECHT_RULES,
+  type KnechtAction,
+  type LiveCreate,
+  type LiveState,
+} from "@bipo/shared";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { startApi, type Api } from "./server";
 
@@ -96,6 +101,17 @@ it("nimmt neue Wuerfe nur auf dem aktuellen Stand und nur von Geraeten, die dabe
       )
     ).error?.status,
   ).toBe(422);
+});
+
+it("behaelt die Regelversion eines Spiels bis zum Ende", async () => {
+  const current = await create({ state: { ...STATE, rules: KNECHT_RULES } });
+  const old = await create({ state: { ...STATE, rules: undefined } });
+  const sync = ({ route, token }: typeof current, rules?: number) =>
+    route.put({ version: 0, state: { ...STATE, rules } }, as(token));
+  expect((await sync(current)).data?.live.state.rules).toBe(KNECHT_RULES);
+  expect(
+    (await sync(old, KNECHT_RULES)).data?.live.state.rules,
+  ).toBeUndefined();
 });
 
 it("meldet Aenderungen sofort an alle, die warten", async () => {
@@ -234,6 +250,7 @@ it("spielt die Revanche mit denselben Handys", async () => {
     live: {
       status: "live",
       state: {
+        rules: KNECHT_RULES,
         startSide: null,
         actions: [],
         cupColors: ["#61C3D9", "#EA5160"],

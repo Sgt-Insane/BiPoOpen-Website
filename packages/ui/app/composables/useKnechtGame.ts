@@ -8,10 +8,12 @@ import {
   getAimedCups,
   getAllowedThrowers,
   getHittableCups,
+  getKnechtConfig,
   getMissQuadrant,
   getPlayersDone,
   getStandingCups,
   getTeamPoints,
+  isTrickshotOpen,
   previewHit,
   replay,
   type BallTouch,
@@ -272,13 +274,9 @@ export const useKnechtGame = (
   );
   const sound = useKnechtSound();
 
-  const config = computed<KnechtConfig>(() => ({
-    playerCounts: [
-      match.sides[0].players.length,
-      match.sides[1].players.length,
-    ],
-    startTeamIndex: startTeamIndex.value ?? 0,
-  }));
+  const config = computed<KnechtConfig>(() =>
+    getKnechtConfig(match.sides, startTeamIndex.value, match.rules),
+  );
 
   // Fortgesetztes Spiel aus einer aelteren Regelversion: nur den noch gueltigen Teil uebernehmen,
   // sonst kaemen neue Wuerfe hinter der ungueltigen Aktion nie im Spielstand an
@@ -544,9 +542,11 @@ export const useKnechtGame = (
 
   // Ball ist weg: Nullwurf mit allem, was er beruehrt hat. landing: angetippte Stelle, falls er vorher nicht auf dem Tisch war
   // tapped: gerade auf das Feld getippt. Sonst (Countdown, naechster Spieler) darf die Animation keinen Tipp abfangen
+  // offTable: "Vom Tisch", hinten hinausgeflogen
   const settlePending = (
     landing?: { x: number; y: number },
     tapped = false,
+    offTable = false,
   ): boolean => {
     const ball = takePending();
     if (!ball) return false;
@@ -561,6 +561,7 @@ export const useKnechtGame = (
         ...(spot && { spot }),
         ...(edge && { edge }),
         ...(touches && { touches }),
+        ...(offTable && { offTable }),
       },
       false,
       tapped,
@@ -652,7 +653,7 @@ export const useKnechtGame = (
   ];
 
   // Erst das Geraeusch des Wurfs, bei besonderen Momenten danach die Fanfare
-  // quiet: ohne Ton (z.B. Knecht Pro: der Fang folgt auf einen Nullwurf, der schon seinen Ton hatte)
+  // quiet: ohne Ton (z.B. der Fang folgt auf einen Nullwurf, der schon seinen Ton hatte)
   const playFeedback = (
     next: KnechtState,
     action: KnechtAction,
@@ -705,6 +706,7 @@ export const useKnechtGame = (
       before.round.ballsDone === 0 &&
       !before.round.current &&
       !before.round.ballsBack &&
+      !before.round.fireRun &&
       before.nachwurfTeamIndex === null
     )
       firstThrower[throwingTeam] = action.player;
@@ -1034,7 +1036,8 @@ export const useKnechtGame = (
   };
 
   // detail: Landestelle und Kante eines Nullwurfs (siehe knechtEdges), Seite eines Airballs.
-  // Liegt der Ball noch auf dem Feld, ist er damit weg (auch ueber den Tisch hinaus: er war ja schon auf Becher oder Tisch).
+  // Liegt der Ball noch auf dem Feld, ist er damit weg. Hinten hinaus ist dann kein Airball, sondern "Vom Tisch" (er war schon auf
+  // Becher oder Tisch), genauso beim Trickshot.
   const throwMiss = (
     outcome: "miss" | "airball",
     detail: {
@@ -1046,7 +1049,19 @@ export const useKnechtGame = (
   ) => {
     if (pick.value) return false;
     if (pendingBall.value)
-      return settlePending(outcome === "miss" ? detail.spot : undefined, true);
+      return settlePending(
+        outcome === "miss" ? detail.spot : undefined,
+        true,
+        outcome === "airball",
+      );
+    if (outcome === "airball" && offTableZone.value)
+      return dispatch({
+        type: "throw",
+        player: selectedPlayer.value,
+        outcome: "miss",
+        time,
+        offTable: true,
+      });
     const { spot, edge, side } = detail;
     return dispatch({
       type: "throw",
@@ -1059,31 +1074,51 @@ export const useKnechtGame = (
     });
   };
 
-  // detail: was der schon als Nullwurf eingetragene Ball beruehrt hat (danach gefangen)
-  const trickshot = (
-    catcher: number,
-    quiet = false,
-    time = now(),
-    detail: {
-      spot?: { x: number; y: number };
-      edge?: EdgeHit;
-      touches?: BallTouch[];
-    } = {},
-  ) =>
-    dispatch(
+  // ─── Gefangen? ───
+  // Nach jedem Nullwurf (oder solange der Ball noch auf dem Feld liegt) kann ein Spieler des Teams ihn gefangen haben. Das gilt ohne
+  // Zeitlimit bis zum naechsten Eintrag, auch wenn schon das andere Team dran ist. Nicht nach Airball und "Vom Tisch".
+  const catchOffer = computed<{ team: TeamIndex; player: number } | null>(
+    () => {
+      if (!isStarted.value || pick.value) return null;
+      const ball = pendingBall.value;
+      if (ball) return { team: ball.team, player: ball.player };
+      const last = actions.value.at(-1);
+      if (last?.type !== "throw" || last.outcome !== "miss" || last.offTable)
+        return null;
+      return { team: state.value.turns.at(-1)!.teamIndex, player: last.player };
+    },
+  );
+
+  // catcher hat gefangen und wirft den Trickshot. Ein schon eingetragener Nullwurf wird zum Fang (gleiche Zeit, Landestelle, Kante
+  // und Zugzeit); war es der letzte Ball des Zugs, ist damit wieder sein Team dran.
+  const catchBall = (catcher: number): boolean => {
+    const offer = catchOffer.value;
+    if (!offer || !(catcher in match.sides[offer.team].players)) return false;
+    const ball = takePending();
+    if (ball) return dispatch({ type: "trickshot", ...ball, catcher });
+    const miss = actions.value.at(-1);
+    if (miss?.type !== "throw") return false;
+    const { player, time, spot, edge, touches } = miss;
+    undo(true);
+    // Ohne Ton: der Nullwurf hatte schon seinen
+    return dispatch(
       {
         type: "trickshot",
-        player: selectedPlayer.value,
+        player,
         catcher,
         time,
-        ...detail,
-        ...takePending(),
+        ...(spot && { spot }),
+        ...(edge && { edge }),
+        ...(touches && { touches }),
       },
-      quiet,
+      true,
     );
-  // Gefangen, aber noch nicht geworfen: der Trickshot-Knopf bleibt aktiv und nimmt ihn beim erneuten Tippen zurueck
-  const trickshotPending = computed(
-    () => actions.value.at(-1)?.type === "trickshot",
+  };
+  // Gefangen, aber noch nicht geworfen
+  const trickshotPending = computed(() => isTrickshotOpen(state.value));
+  // Die Zone hinter den Bechern heisst "Vom Tisch" statt "Airball": im Zeitfenster nach dem Halten und fuer den ganzen Trickshot
+  const offTableZone = computed(
+    () => !!pendingBall.value || trickshotPending.value,
   );
   // Beides nur vor dem ersten Wurf: nicht, solange ein Ball unterwegs ist
   const reRack = () =>
@@ -1148,6 +1183,18 @@ export const useKnechtGame = (
     }
     const last = actions.value.at(-1);
     if (!last) return;
+    // Fang zuruecknehmen (z.B. falsches Gesicht angetippt): der Nullwurf davor bleibt, mit allem, was der Ball beruehrt hat
+    if (last.type === "trickshot" && !keepThrow) {
+      const { catcher: _catcher, ...miss } = last;
+      actions.value = [
+        ...actions.value.slice(0, -1),
+        { ...miss, type: "throw", outcome: "miss" },
+      ];
+      bouncerArmed.value = false;
+      banner.value = null;
+      clearCelebrations();
+      return;
+    }
     if (isThrowAction(last) && !keepThrow)
       clock.value = markCorrected(clock.value, actions.value.length);
     actions.value = actions.value.slice(0, -1);
@@ -1233,8 +1280,10 @@ export const useKnechtGame = (
     tapCup,
     cancelPick,
     throwMiss,
-    trickshot,
+    catchOffer,
+    catchBall,
     trickshotPending,
+    offTableZone,
     reRack,
     canReRack: computed(() => canReRack(state.value)),
     deathcup,

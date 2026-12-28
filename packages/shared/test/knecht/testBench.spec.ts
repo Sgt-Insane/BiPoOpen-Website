@@ -10,9 +10,12 @@ import {
   getBombTargets,
   getHittableCups,
   getStandingCups,
+  getNachwurfThrowsLeft,
+  getPlayerOpenThrows,
   getTeamPoints,
   getTurnPoints,
   getPlayerPoints,
+  KNECHT_RULES,
   previewHit,
   replay,
   RE_RACKS_PER_TEAM,
@@ -37,6 +40,17 @@ const CONFIGS: Record<string, KnechtConfig> = {
   "2v2": { playerCounts: [2, 2], startTeamIndex: 1 },
   "2v1": { playerCounts: [2, 1], startTeamIndex: 0 },
   "3v3": { playerCounts: [3, 3], startTeamIndex: 0 },
+  // Neue Wurfreihenfolge: Balls Back, On Fire, Nachwurf (alle Besetzungen in der Simulation)
+  "2v2 (Regeln 2)": {
+    playerCounts: [2, 2],
+    startTeamIndex: 0,
+    rules: KNECHT_RULES,
+  },
+  "3v3 (Regeln 2)": {
+    playerCounts: [3, 3],
+    startTeamIndex: 0,
+    rules: KNECHT_RULES,
+  },
 };
 
 // ─── Zufall mit Seed, damit Fehler reproduzierbar sind ───
@@ -116,13 +130,14 @@ const checkInvariants = (
   previous: KnechtState | null,
   action: KnechtAction | null,
 ) => {
-  const context = () =>
-    JSON.stringify({
-      action,
-      turns: state.turns
-        .slice(-6)
-        .map((t) => `${t.teamIndex}.${t.playerIndex}:${t.type}`),
-    });
+  // Nur einmal bauen: der Text wird fuer jede Pruefung gebraucht
+  const text = JSON.stringify({
+    action,
+    turns: state.turns
+      .slice(-6)
+      .map((t) => `${t.teamIndex}.${t.playerIndex}:${t.type}`),
+  });
+  const context = () => text;
 
   // 1. Becher: getrunken, getroffen und stehend ergeben immer genau 10
   state.racks.forEach((rack) => {
@@ -259,6 +274,43 @@ const checkInvariants = (
       ).toBeNull();
   }
 
+  // 14. Neue Reihenfolge: je Spieler hoechstens ein gemerkter Lauf, im Lauf wirft nur er, und die Symbole passen zum naechsten Wurf
+  if (state.config.rules && state.status === "playing") {
+    const { fireRun } = state.round;
+    const runs = [...state.fireRuns!, ...(fireRun ? [fireRun.player] : [])];
+    const allowed = getAllowedThrowers(state);
+    expect(new Set(runs).size, `doppelter Lauf ${context()}`).toBe(runs.length);
+    if (fireRun?.open) expect(allowed, context()).toEqual([fireRun.player]);
+    if (state.round.ballsBack) expect(fireRun, context()).toBeUndefined();
+    if (state.round.throwCount === 0 && !fireRun && !state.round.ballsBack)
+      expect(runs, `Lauf uebersprungen ${context()}`).toEqual([]);
+    const open = state.config.playerCounts[state.activeTeamIndex];
+    const symbols = Array.from({ length: open }, (_, player) =>
+      getPlayerOpenThrows(state, state.activeTeamIndex, player),
+    );
+    const special =
+      !!fireRun || state.round.ballsBack || state.nachwurfTeamIndex !== null;
+    if (special)
+      allowed.forEach((player) =>
+        expect(
+          symbols[player].length,
+          `naechster Wurf ohne Symbol ${context()}`,
+        ).toBeGreaterThan(0),
+      );
+    if (fireRun?.open)
+      expect(symbols[fireRun.player][0], context()).toBe("onfire");
+    // Nachwurf: so viele Symbole wie offene Wuerfe (ab 3 Spielern steht ein freier Ball bei mehreren)
+    if (
+      state.nachwurfTeamIndex !== null &&
+      open <= 2 &&
+      !(state.round.current && state.round.current.lockedPlayer !== null)
+    )
+      expect(
+        symbols.flat().length,
+        `Symbole passen nicht zu den offenen Wuerfen ${context()}`,
+      ).toBe(getNachwurfThrowsLeft(state));
+  }
+
   if (!previous || !action) return;
 
   // 12. Serien enden mit der Verlaengerung (nicht mit dem Teamwechsel)
@@ -327,6 +379,8 @@ const stateKey = (state: KnechtState) =>
     state.reRacksLeft,
     state.overtimeCount,
     state.streaks,
+    state.fireRuns,
+    state.afterFireRuns,
     state.status,
     state.winnerTeamIndex,
     getPlayerPoints(state),
@@ -715,9 +769,13 @@ describe("BiPo Knecht Simulation", () => {
       for (let game = 0; game < SIM_GAMES; game++) {
         const random = createRandom(1000 + game);
         const lineup = SIM_LINEUPS[game % SIM_LINEUPS.length];
+        // Beide Reihenfolgen abwechselnd (je Besetzung)
         const config: KnechtConfig = {
           playerCounts: lineup,
           startTeamIndex: random() < 0.5 ? 0 : 1,
+          ...(Math.floor(game / SIM_LINEUPS.length) % 2 && {
+            rules: KNECHT_RULES,
+          }),
         };
         const profiles = lineup.map((players) =>
           Array.from({ length: players }, () =>

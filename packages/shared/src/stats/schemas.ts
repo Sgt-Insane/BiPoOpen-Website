@@ -128,6 +128,7 @@ export const playerProfileSchema = z.object({
       throws: z.number(),
       hits: z.number(),
       airballs: z.number(),
+      offTables: z.number(),
       bouncers: z.number(),
       bombs: z.number(),
       ballsBacks: z.number(),

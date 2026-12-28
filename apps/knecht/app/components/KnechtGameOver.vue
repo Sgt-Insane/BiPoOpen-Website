@@ -32,6 +32,14 @@
         </div>
       </div>
 
+      <!-- Der letzte Ball kann noch gefangen worden sein: dann geht das Spiel mit dem Trickshot weiter -->
+      <KnechtCatch
+        v-if="catchTeam !== null && step === 'awards' && !lockedText"
+        class="kn-over-catch"
+        :game="game"
+        :team="catchTeam"
+        @catch="$emit('catch', $event)"
+      />
       <button type="button" class="kn-over-share" @click="isStoryOpen = true">
         <i class="pi pi-share-alt" /> Story-Overlay teilen
       </button>
@@ -200,6 +208,7 @@ import {
   getGameEvents,
   getTeamPoints,
   getThrowTimes,
+  type TeamIndex,
 } from "@bipo/shared";
 
 const props = withDefaults(
@@ -209,9 +218,11 @@ const props = withDefaults(
     undoAllowed?: boolean; // mehrere Handys: letzter Eintrag stammt von diesem Handy
     lockedText?: string; // anderes Handy traegt gerade ein
     save: (referee: string | null, isRematch: boolean) => Promise<unknown>;
+    catchTeam?: TeamIndex | null; // letzter Ball war ein Nullwurf dieses Teams: "Gefangen?"
   }>(),
-  { undoAllowed: true },
+  { undoAllowed: true, catchTeam: null },
 );
+defineEmits<{ catch: [player: number] }>();
 
 const match = props.game.match;
 const step = ref<"awards" | "summary">("awards");
@@ -290,6 +301,9 @@ const submit = async (isRematch: boolean) => {
 </script>
 
 <style scoped>
+.kn-over-catch {
+  margin: 8px 0;
+}
 .KnechtGameOver {
   position: fixed;
   inset: 0;
