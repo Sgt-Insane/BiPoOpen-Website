@@ -27,8 +27,9 @@
         <div class="kl-label">PIN für weitere Handys</div>
         <div class="kl-code">{{ live.binding.code }}</div>
         <div class="kl-hint">
-          Auf dem anderen Handy: unter „Mehrere Handys“ die PIN eingeben, oder
-          den Link öffnen. Dort wählt man, für wen das Handy einträgt.
+          Auf dem anderen Handy: „+ Spiel“, dann „Mit anderen spielen“ und die
+          PIN eingeben, oder den Link öffnen. Dort wählt man, für wen das Handy
+          einträgt.
         </div>
         <div v-if="referee" class="kl-hint">
           Mit mehreren Handys geht der Schiri-Modus nur, wenn dieses Handy für

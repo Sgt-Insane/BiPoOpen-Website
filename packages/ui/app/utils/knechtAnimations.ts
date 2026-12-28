@@ -7,6 +7,8 @@ import { readSetting, writeSetting } from "./settings";
 
 // player: Handy liegt auf dem Tisch, referee: Schiedsrichter haelt es
 export type KnechtMode = "player" | "referee";
+// Auto: Der Modus folgt der Ausrichtung des Bildschirms (hochkant = Spieler, quer = Schiri)
+export type KnechtModeSetting = KnechtMode | "auto";
 export type AnimationLevel = "all" | "special" | "off";
 
 const DEFAULTS: Record<KnechtMode, AnimationLevel> = {

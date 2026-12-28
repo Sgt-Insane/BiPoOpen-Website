@@ -27,7 +27,7 @@ const { storedCode } = useLobby();
           ><span class="bp-row-title">{{
             storedCode
               ? `Zurück in die Lobby ${storedCode}`
-              : "Mit mehreren Handys spielen"
+              : "Mit anderen spielen"
           }}</span
           ><span class="bp-row-text"
             >Jeder trägt seine Würfe selbst ein</span

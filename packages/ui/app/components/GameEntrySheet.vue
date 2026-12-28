@@ -3,10 +3,10 @@ import { KNECHT_PATH, type GameUpdate, type LocationInput } from "@bipo/shared";
 
 const visible = defineModel<boolean>("visible", { required: true });
 // canTrack: Statt das Ergebnis einzutragen, mit dem BiPo Knecht mitzaehlen
-// isWaiting: Die Seite laesst oben erst noch etwas auswaehlen, z.B. die Paarung im Pokal
+// waitingFor: Die Seite laesst oben erst noch etwas auswaehlen, z.B. "Paarung wählen" im Pokal
 const props = defineProps<{
   entry: GameEntry;
-  isWaiting?: boolean;
+  waitingFor?: string;
   canTrack?: boolean;
 }>();
 const emit = defineEmits<{ saved: [gameId: string] }>();
@@ -128,6 +128,7 @@ const toggleHalf = (score: number | null) =>
   score === null ? 0.5 : score % 1 ? score - 0.5 : score + 0.5;
 
 const sidesBlocker = computed(() => {
+  if (props.waitingFor) return props.waitingFor;
   if (canPickTeams.value && sides.value.some(({ teamId }) => !teamId))
     return "Teams wählen";
   return isOpenGame.value &&
@@ -250,7 +251,13 @@ const save = async () => {
     <template #header>
       <div>
         <h2 class="sheet-title">
-          {{ game ? "Spiel bearbeiten" : "Ergebnis eintragen" }}
+          {{
+            game
+              ? "Spiel bearbeiten"
+              : canTrack
+                ? "Neues Spiel"
+                : "Ergebnis eintragen"
+          }}
         </h2>
         <p class="bp-subtitle">
           {{
@@ -266,142 +273,147 @@ const save = async () => {
     </template>
 
     <div v-if="$slots.top" class="ge-top"><slot name="top" /></div>
-    <form v-if="!isWaiting" class="GameEntrySheet" @submit.prevent="save">
-      <section
-        v-for="side in [0, 1] as const"
-        :key="side"
-        class="ge-side"
-        :class="{ 'ge-side--winner': isWinner(side) }"
-      >
-        <header class="ge-side-header">
-          <template v-if="!isOpenGame && !canPickTeams">
-            <PlayerAvatar
-              is-team
-              :name="getTeam(side)?.name ?? '?'"
-              :image-id="getTeam(side)?.logoId"
-            />
-            <span v-fit-text class="ge-team-name">{{
-              getTeam(side)?.name
-            }}</span>
-          </template>
-          <span v-else class="bp-section-title ge-side-label"
-            >Team {{ side + 1 }}</span
-          >
-          <span v-if="isWinner(side)" class="ge-win-badge">Sieg</span>
-          <span
-            class="ge-side-score"
-            :class="{ 'ge-side-score--empty': totals[side] === null }"
-            >{{
-              totals[side] === null ? "—" : formatScore(totals[side]!)
-            }}</span
-          >
-        </header>
-
-        <TeamSelect
-          v-if="canPickTeams"
-          :model-value="sides[side].teamId"
-          :teams="teams"
-          :excluded-ids="[sides[side ? 0 : 1].teamId]"
-          :label="`Team ${side + 1}`"
-          @update:model-value="setTeam(side, $event)"
-        />
-
-        <div
-          v-for="(player, index) in sides[side].players"
-          :key="index"
-          class="ge-player"
+    <form class="GameEntrySheet" @submit.prevent="save">
+      <template v-if="!waitingFor">
+        <section
+          v-for="side in [0, 1] as const"
+          :key="side"
+          class="ge-side"
+          :class="{ 'ge-side--winner': isWinner(side) }"
         >
-          <div v-if="isOpenGame" class="ge-player-line">
-            <PlayerInput
-              v-model="player.name"
-              class="ge-player-input"
-              recent-first
-              :excluded-names="names.filter((name) => name !== player.name)"
-              :label="`Team ${side + 1}, Spieler ${index + 1}`"
-            />
-            <button
-              v-if="sides[side].players.length > 1 && !isLocked"
-              type="button"
-              class="bp-btn"
-              aria-label="Spieler entfernen"
-              @click="sides[side].players.splice(index, 1)"
+          <header class="ge-side-header">
+            <template v-if="!isOpenGame && !canPickTeams">
+              <PlayerAvatar
+                is-team
+                :name="getTeam(side)?.name ?? '?'"
+                :image-id="getTeam(side)?.logoId"
+              />
+              <span v-fit-text class="ge-team-name">{{
+                getTeam(side)?.name
+              }}</span>
+            </template>
+            <span v-else class="bp-section-title ge-side-label"
+              >Team {{ side + 1 }}</span
             >
-              <i class="pi pi-times" />
-            </button>
-          </div>
-          <span
-            v-else-if="hasPlayerScores && sides[side].players.length > 1"
-            class="bp-label"
-            >{{ player.name }}</span
+            <span v-if="isWinner(side)" class="ge-win-badge">Sieg</span>
+            <span
+              class="ge-side-score"
+              :class="{ 'ge-side-score--empty': totals[side] === null }"
+              >{{
+                totals[side] === null ? "—" : formatScore(totals[side]!)
+              }}</span
+            >
+          </header>
+
+          <TeamSelect
+            v-if="canPickTeams"
+            :model-value="sides[side].teamId"
+            :teams="teams"
+            :excluded-ids="[sides[side ? 0 : 1].teamId]"
+            :label="`Team ${side + 1}`"
+            @update:model-value="setTeam(side, $event)"
+          />
+
+          <div
+            v-for="(player, index) in sides[side].players"
+            :key="index"
+            class="ge-player"
           >
-          <div v-if="hasPlayerScores" class="ge-score-row">
-            <ScorePicker
-              v-model="player.score"
-              :disabled="isLocked"
-              :label="`Treffer ${player.name}`"
-              class="ge-score-picker"
-            />
-            <button
-              type="button"
-              class="ge-half"
-              :class="{ 'ge-half--on': (player.score ?? 0) % 1 }"
-              :aria-pressed="!!((player.score ?? 0) % 1)"
-              aria-label="Halber Treffer"
-              :disabled="isLocked"
-              @click="player.score = toggleHalf(player.score)"
+            <div v-if="isOpenGame" class="ge-player-line">
+              <PlayerInput
+                v-model="player.name"
+                class="ge-player-input"
+                recent-first
+                :excluded-names="names.filter((name) => name !== player.name)"
+                :label="`Team ${side + 1}, Spieler ${index + 1}`"
+              />
+              <button
+                v-if="sides[side].players.length > 1 && !isLocked"
+                type="button"
+                class="bp-btn"
+                aria-label="Spieler entfernen"
+                @click="sides[side].players.splice(index, 1)"
+              >
+                <i class="pi pi-times" />
+              </button>
+            </div>
+            <span
+              v-else-if="hasPlayerScores && sides[side].players.length > 1"
+              class="bp-label"
+              >{{ player.name }}</span
             >
-              ½
-            </button>
+            <div v-if="hasPlayerScores" class="ge-score-row">
+              <ScorePicker
+                v-model="player.score"
+                :disabled="isLocked"
+                :label="`Treffer ${player.name}`"
+                class="ge-score-picker"
+              />
+              <button
+                type="button"
+                class="ge-half"
+                :class="{ 'ge-half--on': (player.score ?? 0) % 1 }"
+                :aria-pressed="!!((player.score ?? 0) % 1)"
+                aria-label="Halber Treffer"
+                :disabled="isLocked"
+                @click="player.score = toggleHalf(player.score)"
+              >
+                ½
+              </button>
+            </div>
           </div>
-        </div>
 
-        <ScorePicker
-          v-if="!hasPlayerScores && sides[side].players.length"
-          v-model="sides[side].score"
-          :label="`Treffer Team ${side + 1}`"
+          <ScorePicker
+            v-if="!hasPlayerScores && sides[side].players.length"
+            v-model="sides[side].score"
+            :label="`Treffer Team ${side + 1}`"
+          />
+
+          <button
+            v-if="isOpenGame && !isLocked && sides[side].players.length < 3"
+            type="button"
+            class="ge-add-player"
+            @click="sides[side].players.push({ name: '', score: null })"
+          >
+            <i class="pi pi-plus" />Mitspieler
+          </button>
+        </section>
+
+        <p v-if="isLocked" class="bp-notice">
+          Die Treffer kommen aus den Würfen, die der BiPo Knecht gezählt hat.
+        </p>
+        <label v-if="canTogglePlayers" class="check"
+          ><input v-model="hasPlayerScores" type="checkbox" /> Treffer je
+          Spieler erfassen</label
+        >
+
+        <EloPreview v-if="eloChanges.length" :changes="eloChanges" />
+
+        <label v-if="game" class="bp-field">
+          <span class="bp-label">Gespielt am</span>
+          <input v-model="playedAt" type="datetime-local" class="bp-input" />
+        </label>
+        <!-- Turniere traegt der Admin oft von woanders ein -->
+        <LocationField
+          ref="locationField"
+          v-model="location"
+          :detect="!game && entry.detail?.competition.type !== 'tournament'"
         />
+      </template>
 
+      <div class="ge-footer">
+        <!-- Tracken nur per Tipp, Enter im Formular soll die Seite nicht verlassen -->
         <button
-          v-if="isOpenGame && !isLocked && sides[side].players.length < 3"
-          type="button"
-          class="ge-add-player"
-          @click="sides[side].players.push({ name: '', score: null })"
+          :type="isTracking ? 'button' : 'submit'"
+          class="bp-btn bp-btn--primary bp-btn--wide ge-save"
+          :disabled="!!submitBlocker || isBusy"
+          @click="isTracking && track()"
         >
-          <i class="pi pi-plus" />Mitspieler
+          <i v-if="isBusy" class="pi pi-spin pi-spinner" />
+          <KnechtIcon v-else-if="isTracking" name="hit" />{{ submitLabel }}
         </button>
-      </section>
-
-      <p v-if="isLocked" class="bp-notice">
-        Die Treffer kommen aus den Würfen, die der BiPo Knecht gezählt hat.
-      </p>
-      <label v-if="canTogglePlayers" class="check"
-        ><input v-model="hasPlayerScores" type="checkbox" /> Treffer je Spieler
-        erfassen</label
-      >
-
-      <EloPreview v-if="eloChanges.length" :changes="eloChanges" />
-
-      <label v-if="game" class="bp-field">
-        <span class="bp-label">Gespielt am</span>
-        <input v-model="playedAt" type="datetime-local" class="bp-input" />
-      </label>
-      <!-- Turniere traegt der Admin oft von woanders ein -->
-      <LocationField
-        ref="locationField"
-        v-model="location"
-        :detect="!game && entry.detail?.competition.type !== 'tournament'"
-      />
-
-      <!-- Tracken nur per Tipp, Enter im Formular soll die Seite nicht verlassen -->
-      <button
-        :type="isTracking ? 'button' : 'submit'"
-        class="bp-btn bp-btn--primary bp-btn--wide ge-save"
-        :disabled="!!submitBlocker || isBusy"
-        @click="isTracking && track()"
-      >
-        <i v-if="isBusy" class="pi pi-spin pi-spinner" />
-        <KnechtIcon v-else-if="isTracking" name="hit" />{{ submitLabel }}
-      </button>
+        <slot name="footer" />
+      </div>
     </form>
   </BottomSheet>
 </template>
@@ -537,10 +549,14 @@ const save = async () => {
   font-size: 11px;
 }
 /* Bleibt beim Scrollen im Sheet erreichbar */
-.ge-save {
+.ge-footer {
   position: sticky;
   z-index: 1;
   bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--bp-surface);
 }
 /* Deckend: Darunter laeuft beim Scrollen der Inhalt durch */
 .ge-save:disabled {

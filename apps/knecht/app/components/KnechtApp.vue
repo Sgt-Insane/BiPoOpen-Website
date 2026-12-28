@@ -199,7 +199,7 @@ const onLiveAction = async (action: LiveAction) => {
 const onChange = (
   progress: Pick<
     StoredKnechtGame,
-    "startSide" | "actions" | "hasReferee" | "isPaused" | "clock"
+    "startSide" | "actions" | "hasReferee" | "isPaused" | "mode" | "clock"
   >,
 ) => {
   if (!game.value) return;
@@ -503,6 +503,7 @@ onBeforeUnmount(() => window.removeEventListener("pageshow", onPageShow));
     :start-side="game.startSide"
     :actions="game.actions"
     :had-referee="game.hasReferee"
+    :initial-mode="game.mode"
     :is-initially-paused="game.isPaused"
     :initial-clock="game.clock"
     :is-from-lobby="!!game.lobby"

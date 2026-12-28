@@ -16,7 +16,7 @@ const RESULT_MS = 3000;
 const route = useRoute();
 const code = computed(() => String(route.params.code ?? "").replace(/\D/g, ""));
 usePageMeta(
-  () => (code.value ? "Spiel mit uns BiPo!" : "Mit mehreren Handys spielen"),
+  () => (code.value ? "Spiel mit uns BiPo!" : "Mit anderen spielen"),
   () =>
     code.value
       ? `Komm in die Lobby, PIN ${code.value}`
@@ -173,7 +173,7 @@ watch(lobby, (current) => {
 <template>
   <div class="lobby">
     <PageHeader
-      title="Mehrere Handys"
+      title="Mit anderen spielen"
       subtitle="Jeder trägt seine Würfe selbst ein"
     >
       <template v-if="lobby && isOffline" #actions

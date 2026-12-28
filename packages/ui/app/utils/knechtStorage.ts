@@ -1,4 +1,5 @@
 import type { KnechtAction, LiveDeviceBinding, TeamIndex } from "@bipo/shared";
+import type { KnechtModeSetting } from "./knechtAnimations";
 import { getTeamName, type KnechtMatch } from "./knechtMatch";
 import type { TurnClock } from "./knechtTurnClock";
 import { readSetting, writeSetting } from "./settings";
@@ -24,6 +25,7 @@ export type StoredKnechtGame = {
   actions: KnechtAction[];
   hasReferee: boolean; // Schiri-Modus benutzt: am Ende nach dem Namen fragen
   isPaused: boolean;
+  mode?: KnechtModeSetting; // nur dieses Handy, jedes Spiel startet mit Auto
   live: LiveBinding | null;
   lobby: string | null; // PIN der Lobby, aus der es gestartet wurde
   clock?: TurnClock; // laufende Uhren der Werfer (nur dieses Handy)

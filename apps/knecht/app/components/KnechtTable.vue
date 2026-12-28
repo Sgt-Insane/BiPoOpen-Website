@@ -792,6 +792,7 @@ const props = defineProps<{
   save: (referee: string | null, isRematch: boolean) => Promise<unknown>;
   savingText?: string; // ein anderes Handy traegt gerade ein
   isFromLobby?: boolean; // aus der Lobby gestartet: Zurueck fuehrt dorthin
+  initialMode?: KnechtModeSetting;
   isInitiallyPaused?: boolean; // pausiert verlassen: beim Fortsetzen erst nach einem Tipp weiter
   initialClock?: TurnClock; // fortgesetztes Spiel: laufende Uhren der Werfer
 }>();
@@ -803,7 +804,7 @@ const emit = defineEmits<{
   change: [
     progress: Pick<
       StoredKnechtGame,
-      "startSide" | "actions" | "hasReferee" | "isPaused" | "clock"
+      "startSide" | "actions" | "hasReferee" | "isPaused" | "mode" | "clock"
     >,
   ];
   live: [action: LiveAction];
@@ -819,20 +820,14 @@ const toast = useToast();
 const api = useApi();
 
 // ─── Einstellungen (bleiben fuer das naechste Spiel erhalten) ───
-// v2: einmalig alle auf Auto zuruecksetzen (fruehere Versionen haben jede Wahl dauerhaft gespeichert)
-const MODE_KEY = "bipo_knecht_mode_v2";
-const MODE_OPTIONS: { label: string; value: ModeSetting }[] = [
+const MODE_OPTIONS: { label: string; value: KnechtModeSetting }[] = [
   { label: "Auto", value: "auto" },
   { label: "Spieler", value: "player" },
   { label: "Schiri", value: "referee" },
 ];
 
-// Auto: der Modus folgt der Bildschirm-Orientierung (hochkant = Spieler, quer = Schiedsrichter)
-type ModeSetting = KnechtMode | "auto";
-const storedMode = readSetting(MODE_KEY);
-const modeSetting = ref<ModeSetting>(
-  storedMode === "referee" || storedMode === "player" ? storedMode : "auto",
-);
+// Gilt nur fuer dieses Spiel, jedes startet mit Auto
+const modeSetting = ref<KnechtModeSetting>(props.initialMode ?? "auto");
 const swapped = ref(false);
 // Mehrere Handys (siehe liveDevices.ts): jedes traegt fuer einen Spieler oder ein Tischende ein
 const devices = computed(() => props.live.devices);
@@ -878,9 +873,8 @@ const openTurnEditor = (turnIndex: number) => {
   sheet.value = "edit";
 };
 
-const setMode = (value: ModeSetting) => {
+const setMode = (value: KnechtModeSetting) => {
   modeSetting.value = value;
-  writeSetting(MODE_KEY, value);
   // Keine Sperre mehr: Schiri geht quer und hochkant (hochkant: Feld oben/unten, nichts gedreht)
   unlockOrientation();
   // Menue bleibt offen: Schalter erscheinen sofort sichtbar
@@ -904,6 +898,7 @@ const emitChange = () =>
     actions: game.actions.value,
     hasReferee: hasReferee.value,
     isPaused: paused.value,
+    mode: modeSetting.value,
     clock: game.clock.value,
   });
 

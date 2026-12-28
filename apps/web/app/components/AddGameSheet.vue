@@ -153,23 +153,25 @@ const onSaved = (gameId: string) => {
   void refreshNuxtData();
   void showFor([gameId]);
 };
-const isWaiting = computed(
-  () =>
-    (mode.value === "league" && !entry.value.detail) ||
-    (mode.value === "cup" && !entry.value.matchup),
-);
+const waitingFor = computed(() => {
+  if (mode.value === "cup" && !entry.value.matchup)
+    return cup.value?.pairings.length || !isLoaded.value
+      ? "Paarung wählen"
+      : "Keine Paarung offen";
+  return mode.value === "league" && !entry.value.detail ? "Liga wählen" : "";
+});
 </script>
 
 <template>
   <GameEntrySheet
     v-model:visible="isAddGameOpen"
     :entry="entry"
-    :is-waiting="isWaiting"
+    :waiting-for="waitingFor"
     can-track
     @saved="onSaved"
   >
     <template #top>
-      <div class="phones">
+      <div v-if="runningGame || storedCode" class="phones">
         <a
           v-if="runningGame"
           :href="KNECHT_PATH"
@@ -186,13 +188,6 @@ const isWaiting = computed(
           @click="goToLobby(`${LOBBY_PATH}/${storedCode}`)"
         >
           <i class="pi pi-arrow-right" />Zurück in die Lobby {{ storedCode }}
-        </button>
-        <button
-          type="button"
-          class="bp-btn bp-btn--wide"
-          @click="goToLobby(`${LOBBY_PATH}?neu`)"
-        >
-          <i class="pi pi-mobile" />Live mit mehreren Handys spielen
         </button>
       </div>
       <SegmentTabs v-model="mode" :options="MODES" label="Spielart" />
@@ -228,6 +223,16 @@ const isWaiting = computed(
           </div>
         </template>
       </template>
+    </template>
+    <!-- Handys verbinden oder per PIN beitreten: Die Teams waehlt man dort in der Lobby -->
+    <template #footer>
+      <button
+        type="button"
+        class="bp-btn bp-btn--wide"
+        @click="goToLobby(`${LOBBY_PATH}?neu`)"
+      >
+        <span aria-hidden="true">🍻</span> Mit anderen spielen
+      </button>
     </template>
   </GameEntrySheet>
 </template>
