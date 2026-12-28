@@ -26,4 +26,4 @@ Vor einem Push: `pnpm lint:fix` und `pnpm format`. Die Pipeline prüft Linter, F
 | Push auf `main`                     | prüfen, Images bauen, auf Staging ausliefern |
 | GitHub-Release mit Tag wie `v3.0.0` | dieselben Images gehen auf Prod              |
 
-Einrichtung des Servers: [deploy.yml](.github/workflows/deploy.yml) und [.env.example](infra/.env.example).
+Der Server fragt alle zwei Minuten nach neuen Images. Einrichtung: [setup-server.sh](infra/scripts/setup-server.sh), Sicherungen: [backup.sh](infra/scripts/backup.sh).

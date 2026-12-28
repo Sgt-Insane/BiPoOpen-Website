@@ -55,13 +55,15 @@ usePageMeta(
       Beim Aufruf überträgt dein Gerät technische Daten: IP-Adresse, Zeitpunkt,
       aufgerufene Adresse, Browser und die zuvor besuchte Seite. Das ist nötig,
       um die Seite auszuliefern, und hilft uns, Fehler und Angriffe zu erkennen
-      (Art. 6 Abs. 1 lit. f DSGVO). Die Protokolle löschen wir nach
-      <mark>offen: Anzahl</mark> Tagen.
+      (Art. 6 Abs. 1 lit. f DSGVO). Die Protokolle löschen wir nach 14 Tagen.
     </p>
     <p>
-      Die Seite läuft auf einem Server von
-      <mark>offen: Hoster mit Anschrift</mark>. Der Anbieter verarbeitet die
-      Daten in unserem Auftrag (Art. 28 DSGVO).
+      Die Seite läuft auf unserem eigenen Server. Alle Aufrufe gehen über
+      Cloudflare, Inc. (101 Townsend St, San Francisco, CA 94107, USA), das die
+      Verbindung verschlüsselt und Angriffe abwehrt. Dort liegen auch unsere
+      verschlüsselten Sicherungen. Cloudflare verarbeitet die Daten in unserem
+      Auftrag (Art. 28 DSGVO).
+      <mark>offen: Vertrag und Grundlage für die USA prüfen</mark>
     </p>
 
     <h2>Schutz vor Spam</h2>

@@ -30,6 +30,7 @@ services:
       WEB_UPSTREAM: ${WEB_UPSTREAM:-web:3000}
       KNECHT_UPSTREAM: ${KNECHT_UPSTREAM:-knecht:3000}
       ADMIN_UPSTREAM: ${ADMIN_UPSTREAM:-admin:3000}
+      ROBOTS_TAG: ""
     volumes:
       - ./proxy:/etc/nginx/templates:ro
 

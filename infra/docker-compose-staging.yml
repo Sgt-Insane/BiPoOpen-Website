@@ -1,5 +1,5 @@
 # Testumgebung auf dem Server, immer der Stand von main
-# Laeuft auf dem Server neben .env.staging: docker compose -f docker-compose-staging.yml --env-file .env.staging up -d
+# Auf dem Server holt update-stack.sh diese Datei und startet sie mit .env.staging
 name: bipoopen-staging
 
 x-service: &service
@@ -18,7 +18,8 @@ services:
     <<: *service
     image: ${REGISTRY}/proxy:${TAG}
     ports:
-      - "${HTTP_PORT}:8080"
+      # Nur auf dem Server selbst. Von aussen fuehrt der Cloudflare-Tunnel hierher, er laeuft unabhaengig vom Stack
+      - "127.0.0.1:${HTTP_PORT}:8080"
     environment:
       PROXY_PORT: 8080
       DNS_RESOLVER: 127.0.0.11
@@ -26,6 +27,8 @@ services:
       WEB_UPSTREAM: web:3000
       KNECHT_UPSTREAM: knecht:3000
       ADMIN_UPSTREAM: admin:3000
+      # Suchmaschinen sollen die Testseite nicht aufnehmen
+      ROBOTS_TAG: noindex
 
   web:
     <<: *nuxt

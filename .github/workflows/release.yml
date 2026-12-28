@@ -1,4 +1,5 @@
 # Ein GitHub-Release mit Tag wie v3.0.0 bringt diesen Stand auf bipoopen.de.
+# Der Server holt ihn sich innerhalb von zwei Minuten ab (infra/scripts/update-stack.sh).
 # Gebaut wird dabei nichts: Prod bekommt genau die Images, die staging.yml fuer denselben Commit gebaut hat.
 # Zurueck zu einer aelteren Version: ihren Lauf unter "Actions" noch einmal starten (Re-run all jobs).
 # Das nimmt nur den Code zurueck, Aenderungen an der Datenbank bleiben.
@@ -35,12 +36,3 @@ jobs:
           password: ${{ github.token }}
       - name: Images fuer Prod freigeben
         run: bash infra/scripts/promote-images.sh "$SOURCE" "$GITHUB_REF_NAME" prod
-
-  deploy:
-    needs: images
-    if: vars.DEPLOY_HOST != ''
-    uses: ./.github/workflows/deploy.yml
-    with:
-      stage: prod
-      url: https://bipoopen.de
-    secrets: inherit
