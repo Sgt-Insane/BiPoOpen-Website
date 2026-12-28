@@ -19,6 +19,7 @@ export const getLivePath = (id: string) => `/Live/${id}`;
 
 export const LOBBY_PATH = '/Mitspielen';
 export const PROFILE_PATH = '/Profil';
-// Einem laufenden Spiel beitreten. Ohne Seite fragt der Knecht, wofuer das Handy eintraegt
-export const getKnechtJoinPath = ({ code, side, position }: { code: string; side?: number | null; position?: number | null }) =>
-    `/Knecht/?${new URLSearchParams({ join: code, ...side != null && { side: String(side) }, ...position != null && { position: String(position) } })}`;
+export const KNECHT_PATH = '/Knecht/';
+// Einem laufenden Spiel beitreten. Ohne Seite fragt der Knecht, wofuer das Handy eintraegt. lobby: PIN fuer den Weg zurueck
+export const getKnechtJoinPath = ({ code, side, position, lobby }: { code: string; side?: number | null; position?: number | null; lobby?: string }) =>
+    `${KNECHT_PATH}?${new URLSearchParams({ join: code, ...side != null && { side: String(side) }, ...position != null && { position: String(position) }, ...lobby && { lobby } })}`;

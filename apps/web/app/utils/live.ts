@@ -1,4 +1,4 @@
-import { replayLiveGame, toGameDetail, type GameDetail, type LiveGame } from '@bipo/shared';
+import { replayLiveGame, toGameDetail, type GameDetail, type LiveGame, type TeamIndex } from '@bipo/shared';
 import { getShortSideNames, getThrowLog } from '../../../../packages/ui/app/utils/gameThrows';
 
 export type LiveView = {
@@ -6,6 +6,7 @@ export type LiveView = {
     phase: string;                  // "Anna & Ben werfen", "Nachwurf · Anna & Ben"
     lastThrow: string | null;
     minute: number | null;
+    nextSide: TeamIndex;            // wer gerade wirft
     isOver: boolean;                // ausgespielt, aber vielleicht noch nicht eingetragen
 };
 
@@ -28,7 +29,7 @@ export const getLiveView = (live: LiveGame, now: number): LiveView => {
         return describe(knecht.activeTeamIndex, 'wirft', 'werfen');
     };
     return {
-        game, isOver, phase: getPhase(),
+        game, isOver, nextSide: knecht.activeTeamIndex, phase: getPhase(),
         lastThrow: last ? `${last.name}: ${last.parts.map(({ text }) => text).join(' · ')}` : null,
         minute: startedAt && startSide !== null ? Math.max(0, Math.floor(((game.endedAt?.getTime() ?? now) - startedAt.getTime()) / 60_000)) : null,
     };

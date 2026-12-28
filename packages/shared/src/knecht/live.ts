@@ -39,6 +39,7 @@ const liveStateSchema = z.object({
     readyDeviceIds: z.array(z.uuid()).max(20),      // wer nach der Pause wieder bereit ist
 });
 export type LiveState = z.infer<typeof liveStateSchema>;
+export const createLiveState = (cupColors: string[] = []): LiveState => ({ startSide: null, startedAt: null, cupColors, actions: [], isPaused: false, pausedBy: null, readyDeviceIds: [] });
 
 const liveSideInputSchema = z.object({ teamId: z.uuid().nullish(), players: z.array(z.object({ name: z.string().trim().min(1).max(80) })).min(1).max(10) });
 export const liveCreateSchema = z.object({
@@ -68,6 +69,7 @@ export const liveGameSchema = z.object({
     devices: z.array(z.object({ id: z.uuid(), name: z.string().nullable(), side: teamIndex.nullable(), position: z.number().nullable(), joinedAt: z.date() })),
     savingDeviceId: z.uuid().nullable(),
     endedBy: z.string().nullable(),
+    nextId: z.uuid().nullable(),                    // Revanche: In diesem Spiel geht es weiter
     updatedAt: z.date(),
 });
 export type LiveGame = z.infer<typeof liveGameSchema>;

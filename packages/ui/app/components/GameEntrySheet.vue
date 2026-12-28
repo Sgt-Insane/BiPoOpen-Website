@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { PUSH_ENDPOINT_HEADER, type GameUpdate, type LocationInput } from '@bipo/shared';
+import { KNECHT_PATH, PUSH_ENDPOINT_HEADER, type GameUpdate, type LocationInput } from '@bipo/shared';
 
 const visible = defineModel<boolean>('visible', { required: true });
+// canTrack: Statt das Ergebnis einzutragen, mit dem BiPo Knecht mitzaehlen
 // isWaiting: Die Seite laesst oben erst noch etwas auswaehlen, z.B. die Paarung im Pokal
-const props = defineProps<{ entry: GameEntry; isWaiting?: boolean }>();
+const props = defineProps<{ entry: GameEntry; isWaiting?: boolean; canTrack?: boolean }>();
 const emit = defineEmits<{ saved: [] }>();
 
 const api = useApi();
@@ -62,13 +63,24 @@ const eloChanges = computed(() => (game.value || !players.value.length || props.
 // Halbe Treffer: 4 -> 4,5 und zurueck
 const toggleHalf = (score: number | null) => (score === null ? .5 : score % 1 ? score - .5 : score + .5);
 
-const blocker = computed(() => {
+const sidesBlocker = computed(() => {
     if (canPickTeams.value && sides.value.some(({ teamId }) => !teamId)) return 'Teams wählen';
-    if (isOpenGame.value && !game.value && names.value.some(name => !name.trim())) return 'Spieler wählen';
+    return isOpenGame.value && !game.value && names.value.some(name => !name.trim()) ? 'Spieler wählen' : '';
+});
+const blocker = computed(() => {
+    if (sidesBlocker.value) return sidesBlocker.value;
     if (totals.value.some(total => total === null)) return 'Treffer wählen';
     if (!isOpenGame.value && totals.value[0] === totals.value[1]) return 'Kein Unentschieden möglich';
     if (!playedAt.value && !(game.value && !game.value.playedAt)) return 'Zeit wählen';
     return '';
+});
+
+// Sobald Treffer gewaehlt sind, traegt jemand von Hand ein
+const isUntouched = computed(() => sides.value.every(({ score, players }) => score === null && players.every(player => player.score === null)));
+const track = () => run(async () => {
+    await locationField.value?.settle();
+    setKnechtLaunch(createKnechtMatch(sides.value, props.entry, location.value, players.value));
+    window.location.assign(KNECHT_PATH);
 });
 
 const save = async () => {
@@ -149,6 +161,10 @@ const save = async () => {
 
             <p v-if="isLocked" class="bp-notice">Die Treffer kommen aus den Würfen, die der BiPo Knecht gezählt hat.</p>
             <label v-if="canTogglePlayers" class="check"><input v-model="hasPlayerScores" type="checkbox"> Treffer je Spieler erfassen</label>
+
+            <button v-if="canTrack && isUntouched" type="button" class="bp-btn bp-btn--wide ge-track" :disabled="!!sidesBlocker || isBusy" @click="track">
+                <KnechtIcon name="hit" />{{ sidesBlocker || 'Mit dem BiPo Knecht tracken' }}
+            </button>
 
             <EloPreview v-if="eloChanges.length" :changes="eloChanges" />
 

@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import { getPlayerKey, MAX_LOBBY_SIDE, type LiveCreate, type Lobby, type LobbyKind, type LocationInput, type Pair } from '@bipo/shared';
+import { createLiveState, getPlayerKey, MAX_LOBBY_SIDE, type LiveCreate, type Lobby, type LobbyKind, type LocationInput, type Pair } from '@bipo/shared';
 import { Prisma, type Db } from '@bipo/db';
 import { ApiError } from '../errors';
 import type { LiveService } from '../live/service';
@@ -49,9 +49,7 @@ export const createLobbies = (db: Db, stats: Stats, live: LiveService) => {
         const { stageId, matchupId, teamIds } = getLobbyOptions(data, getNames(lobby)).find(({ kind }) => kind === lobby.gameKind)!;
         const sides = getNames(lobby).map((names, side) => ({ teamId: teamIds?.[side], players: names.map(name => ({ name })) })) as LiveCreate['sides'];
         return live.createEmpty(tx, {
-            stageId, matchupId, sides, location: lobby.location as LocationInput | null,
-            state: { startSide: null, startedAt: null, cupColors: [], actions: [], isPaused: false, pausedBy: null, readyDeviceIds: [] },
-        });
+            stageId, matchupId, sides, location: lobby.location as LocationInput | null, state: createLiveState() });
     };
 
     // Aendert eine Lobby, waehrend kein anderer es kann. Danach gilt fuer jede Aenderung: Passt die Spielart nicht mehr,
@@ -195,6 +193,23 @@ export const createLobbies = (db: Db, stats: Stats, live: LiveService) => {
             const lobby = await find(code, deviceId);
             return lobby.version === since ? undefined : toLobby(lobby, deviceId, await stats.get());
         }),
+        // Doch noch nicht losgespielt: Alle kommen aus dem Knecht zurueck
+        reopen: async (code: string, deviceId: string) => {
+            const lobby = await find(code, deviceId);
+            const { liveGameId } = lobby;
+            if (liveGameId) {
+                await db.$transaction(async (tx) => {
+                    await tx.$queryRaw`SELECT id FROM lobbies WHERE id = ${lobby.id}::uuid FOR UPDATE`;
+                    await live.abortUnstarted(tx, liveGameId, lobby.players.find(player => player.deviceId === deviceId)!.name);
+                    // Nur beim ersten Handy, das zurueckgeht
+                    const { count } = await tx.lobby.updateMany({ where: { id: lobby.id, liveGameId }, data: { liveGameId: null, version: { increment: 1 } } });
+                    if (count) await unready(tx, lobby);
+                });
+                waiting.notify(code);
+                live.notify(liveGameId);
+            }
+            return read(code, deviceId);
+        },
         addGuest: async (code: string, deviceId: string, name: string, side: Side) => {
             const playerName = await getName(name);
             return updateAs(code, deviceId, async (lobby, _me, tx) => {

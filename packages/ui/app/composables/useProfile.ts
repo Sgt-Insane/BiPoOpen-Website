@@ -6,16 +6,6 @@ const DEVICE_KEY = 'bipo_device_id';
 const name = ref<string | null>(null);
 let deviceId = '';
 
-export const readSetting = (key: string) => {
-    try { return localStorage.getItem(key); } catch { return null; }
-};
-export const writeSetting = (key: string, value: string | null) => {
-    try {
-        if (value === null) localStorage.removeItem(key);
-        else localStorage.setItem(key, value);
-    } catch { /* Speicher gesperrt: gilt bis zum Neuladen */ }
-};
-
 export const useProfile = () => {
     onMounted(() => { name.value ??= readSetting(NAME_KEY); });
     const { data: players } = usePlayers();

@@ -81,19 +81,19 @@ const save = async ({ name, max }, request, response) => {
 const find = async ({ name }, request) => (await caches.open(name)).match(request);
 const isCacheable = response => response.ok && response.type === 'basic' && !response.redirected;
 
-const networkFirst = async (event, cache, fallback) => {
-    const { request } = event;
-    const network = fetch(request).then((response) => {
-        if (isCacheable(response)) event.waitUntil(save(cache, request, response.clone()).catch(() => {}));
+// key: Adresse, unter der gespeichert wird
+const networkFirst = async (event, cache, fallback, key = event.request) => {
+    const network = fetch(event.request).then((response) => {
+        if (isCacheable(response)) event.waitUntil(save(cache, key, response.clone()).catch(() => {}));
         return response;
     });
     // Laeuft auch dann weiter, wenn schon der gespeicherte Stand gezeigt wird
     event.waitUntil(network.catch(() => {}));
-    const slow = new Promise(resolve => setTimeout(resolve, TIMEOUT_MS)).then(() => find(cache, request));
+    const slow = new Promise(resolve => setTimeout(resolve, TIMEOUT_MS)).then(() => find(cache, key));
     try {
         return await Promise.race([network, slow]) ?? await network;
     } catch (error) {
-        const stored = await find(cache, request) ?? await fallback?.();
+        const stored = await find(cache, key) ?? await fallback?.();
         if (stored) return stored;
         throw error;
     }
@@ -110,20 +110,24 @@ const cacheFirst = async (event, cache) => {
 };
 
 const FOREIGN = /^\/(admin|Knecht)(\/|$)/;
+const ADMIN = /^\/admin(\/|$)/;
+// Der Knecht laeuft auch ohne Netz: Seine Seite ist immer dieselbe, egal was hinter dem Fragezeichen steht
+const KNECHT_PAGE = '/Knecht/';
 // Was vom Konto abhaengt oder nur gerade jetzt stimmt, wird nie gespeichert
-const isPrivate = ({ pathname, searchParams }) => /^\/api\/(auth|health|live|manage|push)(\/|$)/.test(pathname) || searchParams.has('deleted');
+const isPrivate = ({ pathname, searchParams }) => /^\/api\/(auth|health|live|lobbies|manage|push)(\/|$)/.test(pathname) || searchParams.has('deleted');
 
 self.addEventListener('fetch', (event) => {
     const { request } = event;
     const url = new URL(request.url);
-    if (request.method !== 'GET' || url.origin !== self.location.origin || FOREIGN.test(url.pathname)) return;
+    if (request.method !== 'GET' || url.origin !== self.location.origin || ADMIN.test(url.pathname)) return;
     // Anfragen aus dem Admin gehen am Speicher vorbei
-    if (request.referrer && FOREIGN.test(new URL(request.referrer).pathname)) return;
+    if (request.referrer && ADMIN.test(new URL(request.referrer).pathname)) return;
 
-    if (request.mode === 'navigate') event.respondWith(networkFirst(event, CACHES.pages, () => find(CACHES.offline, OFFLINE_PAGE)));
+    if (request.mode === 'navigate' && url.pathname === KNECHT_PAGE) event.respondWith(networkFirst(event, CACHES.pages, () => find(CACHES.offline, OFFLINE_PAGE), KNECHT_PAGE));
+    else if (request.mode === 'navigate') event.respondWith(networkFirst(event, CACHES.pages, () => find(CACHES.offline, OFFLINE_PAGE)));
     else if (url.pathname.startsWith('/api/media/')) event.respondWith(cacheFirst(event, CACHES.images));
     else if (url.pathname.startsWith('/api/')) {
         if (!isPrivate(url)) event.respondWith(networkFirst(event, CACHES.api));
-    } else if (url.pathname.startsWith('/_nuxt/') && !url.pathname.startsWith('/_nuxt/builds/')) event.respondWith(cacheFirst(event, CACHES.assets));
+    } else if (/^(\/Knecht)?\/_nuxt\/(?!builds\/)/.test(url.pathname)) event.respondWith(cacheFirst(event, CACHES.assets));
     else if (/\.(png|jpe?g|webp|svg|webmanifest)$/.test(url.pathname) && !url.pathname.startsWith('/vorschau/')) event.respondWith(networkFirst(event, CACHES.images));
 });

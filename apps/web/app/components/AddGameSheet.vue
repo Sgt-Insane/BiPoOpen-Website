@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { LOBBY_PATH, type Competition, type CompetitionDetail } from '@bipo/shared';
+import { KNECHT_PATH, LOBBY_PATH, type Competition, type CompetitionDetail } from '@bipo/shared';
 
 type Mode = 'open' | 'league' | 'cup';
 type OpenPairing = { id: string; stage: Stage; matchup: Matchup; names: [string, string]; wins: [number, number] };
@@ -15,6 +15,7 @@ const pairingId = ref<string>();
 const divisions = shallowRef<CompetitionDetail[]>([]);
 const cup = shallowRef<{ detail: CompetitionDetail; pairings: OpenPairing[] }>();
 const isLoaded = ref(false);
+const runningGame = ref<string>();
 
 // Eingetragen wird immer in der neuesten Saison
 const getCurrentSeason = (competitions: Competition[]) => {
@@ -34,6 +35,8 @@ const loadCup = async (slug: string) => {
 // Bei jedem Oeffnen neu, damit Runde und offene Paarungen stimmen
 watch(isAddGameOpen, async (isOpen) => {
     if (!isOpen) return;
+    const stored = loadKnechtGame();
+    runningGame.value = stored ? getKnechtTitle(stored) : undefined;
     const { id: shownId, type: shownType } = shownCompetition.value ?? {};
     mode.value = shownType === 'league' || shownType === 'cup' ? shownType : 'open';
     pairingId.value = undefined;
@@ -80,9 +83,10 @@ const isWaiting = computed(() => (mode.value === 'league' && !entry.value.detail
 </script>
 
 <template>
-    <GameEntrySheet v-model:visible="isAddGameOpen" :entry="entry" :isWaiting="isWaiting" @saved="refreshNuxtData()">
+    <GameEntrySheet v-model:visible="isAddGameOpen" :entry="entry" :isWaiting="isWaiting" canTrack @saved="refreshNuxtData()">
         <template #top>
             <div class="phones">
+                <a v-if="runningGame" :href="KNECHT_PATH" class="bp-btn bp-btn--wide running"><i class="pi pi-play" /><span><b>Laufendes Spiel fortsetzen</b><small>{{ runningGame }}</small></span></a>
                 <button v-if="storedCode" type="button" class="bp-btn bp-btn--wide" @click="goToLobby(`${LOBBY_PATH}/${storedCode}`)"><i class="pi pi-arrow-right" />Zurück in die Lobby {{ storedCode }}</button>
                 <button type="button" class="bp-btn bp-btn--wide" @click="goToLobby(`${LOBBY_PATH}?neu`)"><i class="pi pi-mobile" />Live mit mehreren Handys spielen</button>
             </div>
@@ -109,6 +113,20 @@ const isWaiting = computed(() => (mode.value === 'league' && !entry.value.detail
     display: flex;
     flex-direction: column;
     gap: 8px;
+}
+.running{
+    height: auto;
+    padding-block: 8px;
+    border-color: var(--main-color);
+}
+.running span{
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.running small{
+    color: var(--bp-text-muted);
+    font-weight: 500;
 }
 .pairings{
     display: flex;

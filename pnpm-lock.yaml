@@ -273,12 +273,18 @@ importers:
 
   apps/knecht:
     dependencies:
+      '@bipo/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@bipo/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       nuxt:
         specifier: 'catalog:'
         version: 4.7.1(@babel/plugin-syntax-jsx@7.29.17(@babel/core@7.29.21(supports-color@10.2.2)))(@babel/plugin-syntax-typescript@7.29.17(@babel/core@7.29.21(supports-color@10.2.2)))(@electric-sql/pglite@0.6.4)(@oxc-project/types@0.164.0)(@types/node@26.6.12)(@vue/compiler-sfc@3.5.48)(acorn@8.19.2)(bare-buffer@3.7.4)(confbox@0.3.2)(db0@0.3.4(@electric-sql/pglite@0.6.4)(mysql2@3.24.4(@types/node@26.6.12)))(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.2)(lightningcss@1.33.0)(mlly@1.8.2)(mysql2@3.24.4(@types/node@26.6.12))(rolldown@1.6.0)(rollup-plugin-visualizer@7.3.0(rolldown@1.6.0)(rollup@4.71.1))(rollup@4.71.1)(srvx@1.0.11)(supports-color@10.2.2)(terser@5.51.4)(tsx@4.23.16)(typescript@5.9.3)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16))(vue-tsc@3.4.5(typescript@5.9.3))
+      primevue:
+        specifier: ^4.5.4
+        version: 4.5.5(vue@3.5.48(typescript@5.9.3))
       vue:
         specifier: 'catalog:'
         version: 3.5.48(typescript@5.9.3)
@@ -286,6 +292,9 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16))
       vue-tsc:
         specifier: 'catalog:'
         version: 3.4.5(typescript@5.9.3)

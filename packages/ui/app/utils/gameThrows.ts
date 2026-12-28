@@ -1,5 +1,6 @@
 import { getEventScore, getTrickshotThrows, HIT_TYPES, type GameDetail, type GameEvent, type Pair } from '@bipo/shared';
 import type { GlossaryKey } from './glossary';
+import { getEdgeKind, getEdgeName } from './knechtEdges';
 import type { KnechtIconName } from './knechtIcons';
 import { UNKNOWN_PLAYER, type MatchSide } from './match';
 
@@ -32,7 +33,7 @@ export const formatGameClock = (seconds: number) => {
 
 export const isHit = ({ type }: GameEvent) => HIT_TYPES.includes(type);
 
-const EVENT_ICONS = { hit: 'hit', miss: 'miss', airball: 'airball', bomb: 'bomb', bouncer: 'bouncer', trickshot: 'trickshot', onfire: 'onfire', ballsback: 'ballsback',
+export const EVENT_ICONS = { hit: 'hit', miss: 'miss', airball: 'airball', bomb: 'bomb', bouncer: 'bouncer', trickshot: 'trickshot', onfire: 'onfire', ballsback: 'ballsback',
     lastCup: 'lastCup', deathcup: 'deathcup', owncup: 'owncup', penalty: 'penalty', reRack: 'reRack', nachwurf: 'nachwurf', overtime: 'overtime' } satisfies Partial<Record<GameEvent['type'], KnechtIconName>>;
 
 type LabelPart = { text: string; term?: GlossaryKey };
@@ -45,12 +46,6 @@ export type ThrowRow = LogBase & {
     isQuiet: boolean;               // Fehlwurf: kein Becher
 };
 export type LogRow = ThrowRow | LogBase & { kind: 'marker' };
-
-type Edge = NonNullable<Extract<GameEvent, { type: 'miss' }>['data']['edge']>;
-const getEdgeName = ({ count, contacts, double }: Edge) => {
-    const touches = count ?? contacts?.length ?? (double ? 2 : 1);
-    return touches >= 3 ? `${touches}× Kante` : touches === 2 ? 'Doppelkante' : 'Kante';
-};
 
 const HIT_LABELS: Partial<Record<GameEvent['type'], LabelPart>> = {
     bomb: { text: 'Bombe', term: 'bombe' },
@@ -76,7 +71,7 @@ const MARKER_LABELS = {
 
 const getThrowLabel = (event: GameEvent, isTrickshot: boolean, cups: number): LabelPart[] => {
     const { type, data } = event;
-    if (type === 'miss' && data.edge) return [{ text: data.edge.spinOut ? 'Rein und wieder raus' : getEdgeName(data.edge) }];
+    if (type === 'miss' && data.edge) return [{ text: getEdgeKind(data.edge) }];
     if (type === 'airball' && isTrickshot) return [{ text: 'Airball (Trickshot, zählt nicht)', term: 'airball' }];
     if (!cups && !isHit(event)) return [QUIET_LABELS[type] ?? { text: 'Verfehlt' }];
     const parts: LabelPart[] = [];

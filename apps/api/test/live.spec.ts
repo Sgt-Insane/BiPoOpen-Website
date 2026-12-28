@@ -98,3 +98,36 @@ it('beendet verlassene Spiele', async () => {
     expect((await route.get({ query: {} })).data?.live?.status).toBe('aborted');
     expect((await api.guest.live.get()).data?.map(({ id }) => id)).not.toContain(live.id);
 });
+
+it('spielt die Revanche mit denselben Handys', async () => {
+    const { live, code, token, route, deviceId } = await create({ state: { ...STATE, cupColors: ['#61C3D9', '#EA5160'], actions: [hit(0)] } });
+    const { data: joined } = await api.guest.live.join.post({ code, device: second });
+    // Erst eintragen
+    expect((await route.rematch.post({}, as(token))).error?.status).toBe(409);
+    await route.status.put({ status: 'saving' }, as(token));
+    expect((await route.rematch.post({}, as(joined!.token))).error?.status).toBe(409);
+
+    const { data: next } = await route.rematch.post({}, as(token));
+    expect(next).toMatchObject({ token, deviceId, live: { status: 'live', state: { startSide: null, actions: [], cupColors: ['#61C3D9', '#EA5160'] }, devices: [{}, {}] } });
+    expect(next!.live.id).not.toBe(live.id);
+    expect(next!.live.game.sides[1].players.map(({ player }) => player?.name)).toEqual(['Cem Blau', 'Neu Ling']);
+    expect((await route.get({ query: {} })).data?.live).toMatchObject({ status: 'done', nextId: next!.live.id });
+
+    // Das andere Handy kommt nach und darf weiter eintragen
+    const { data: follower } = await route.rematch.post({}, as(joined!.token));
+    expect(follower).toMatchObject({ code: next!.code, deviceId: joined!.deviceId, live: { id: next!.live.id } });
+    const { data: synced } = await api.guest.live({ id: next!.live.id }).put({ version: next!.live.version, state: STATE }, as(joined!.token));
+    expect(synced?.isAccepted).toBe(true);
+    expect((await route.rematch.post({}, as('fremd'))).error?.status).toBe(404);
+});
+
+it('traegt Drittel aus dem Knecht ein, von Hand aber nur halbe Treffer', async () => {
+    const sides = [
+        { score: 10, players: [{ name: 'Anna Alt', score: 3.333 }, { name: 'Ben Bunt', score: 3.333 }, { name: 'Dora', score: 3.334 }] },
+        { score: 4.5, players: [{ name: 'Cem Blau', score: 4.5 }] },
+    ] as const;
+    const game = { playedAt: new Date(), cupColors: [], sides: structuredClone(sides) as never };
+    expect((await api.guest.games.post(game)).error?.status).toBe(422);
+    const { data } = await api.guest.games.post({ ...game, events: [{ type: 'miss', data: {}, side: 0, position: 2, time: new Date() }] });
+    expect(data?.sides[0].players.map(({ score }) => score)).toEqual([3.333, 3.333, 3.334]);
+});

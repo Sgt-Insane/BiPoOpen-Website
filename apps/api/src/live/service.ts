@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { isBindingTaken, LIVE_CODE_CHARS, LIVE_CODE_LENGTH, withJoinedDevice, type Game, type LiveCreate, type LiveDeviceBinding, type LiveGame, type LiveState } from '@bipo/shared';
+import { createLiveState, isBindingTaken, LIVE_CODE_CHARS, LIVE_CODE_LENGTH, withJoinedDevice, type Game, type LiveCreate, type LiveDeviceBinding, type LiveGame, type LiveState } from '@bipo/shared';
 import type { Db, Prisma } from '@bipo/db';
 import { ApiError } from '../errors';
 import { createWaiting } from '../waiting';
@@ -31,7 +31,7 @@ const toLiveGame = (row: LiveRow): LiveGame => {
     const game = row.game as unknown as Game;
     const state = row.state as unknown as LiveState;
     return {
-        id: row.id, version: row.version, savingDeviceId: row.status === 'saving' ? row.savingDeviceId : null, endedBy: row.endedBy, updatedAt: row.updatedAt,
+        id: row.id, version: row.version, savingDeviceId: row.status === 'saving' ? row.savingDeviceId : null, endedBy: row.endedBy, nextId: row.nextId, updatedAt: row.updatedAt,
         status: (isRunning(row) ? row.status : row.status === 'done' ? 'done' : 'aborted') as LiveGame['status'],
         // In JSON sind Zeiten Text
         game: { ...game, competition: game.competition && { ...game.competition, startsAt: toDate(game.competition.startsAt) } },
@@ -104,6 +104,35 @@ export const createLive = (db: Db) => {
             const { row, created } = await insert(db, input);
             return { live: toLiveGame(row), code: row.code, token: created!.token, deviceId: created!.data.id };
         },
+        // Eingetragen und gleich weiter: dieselben Teams und Handys. Das erste Handy legt das neue Spiel an, die anderen kommen nach
+        rematch: async (id: string, token: string) => {
+            const tokenHash = hashToken(token);
+            const { next, deviceId, isNew } = await db.$transaction(async (tx) => {
+                await tx.$queryRaw`SELECT id FROM live_games WHERE id = ${id}::uuid FOR UPDATE`;
+                const old = await tx.liveGame.findUnique({ where: { id }, include: liveInclude });
+                const me = await tx.liveDevice.findUnique({ where: { tokenHash } });
+                if (!old || !me || (me.liveGameId !== id && me.liveGameId !== old.nextId)) throw new ApiError(404, 'Dieses Gerät ist nicht mehr dabei');
+                if (old.nextId) return { next: await tx.liveGame.findUniqueOrThrow({ where: { id: old.nextId }, include: liveInclude }), deviceId: me.id, isNew: false };
+                if (old.status !== 'saving' || old.savingDeviceId !== me.id) throw new ApiError(409, 'Das Spiel ist noch nicht eingetragen');
+                const { stage, matchupId, location, sides } = old.game as unknown as Game;
+                const { row } = await insert(tx, {
+                    stageId: stage?.id, matchupId, location, state: createLiveState((old.state as unknown as LiveState).cupColors),
+                    sides: sides.map(({ team, players }) => ({ teamId: team?.id, players: players.map(({ player }) => ({ name: player!.name })) })) as LiveCreate['sides'],
+                });
+                await tx.liveDevice.updateMany({ where: { liveGameId: id }, data: { liveGameId: row.id } });
+                await tx.liveGame.update({ where: { id }, data: { status: 'done', savingDeviceId: null, endedBy: me.name, nextId: row.id, version: { increment: 1 } } });
+                return { next: await tx.liveGame.findUniqueOrThrow({ where: { id: row.id }, include: liveInclude }), deviceId: me.id, isNew: true };
+            });
+            if (isNew) waiting.notify(id);
+            return { live: toLiveGame(next), code: next.code, token, deviceId };
+        },
+        // Vor dem ersten Wurf zurueck in die Lobby. Nach der Transaktion muss notify folgen
+        abortUnstarted: async (tx: Tx, id: string, endedBy: string) => {
+            const row = await tx.liveGame.findUnique({ where: { id } });
+            if ((row?.state as unknown as LiveState | undefined)?.actions.length) throw new ApiError(409, 'Das Spiel läuft schon');
+            await tx.liveGame.updateMany({ where: { id, status: 'live' }, data: { status: 'aborted', endedBy, version: { increment: 1 } } });
+        },
+        notify: waiting.notify,
         // Aus einer Lobby: Die Handys treten danach selbst bei
         createEmpty: async (tx: Tx, input: Omit<LiveCreate, 'device'>) => (await insert(tx, input)).row.id,
         // Code eines laufenden Spiels, null wenn es vorbei ist

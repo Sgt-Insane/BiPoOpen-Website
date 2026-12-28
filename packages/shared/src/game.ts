@@ -7,8 +7,10 @@ import { playerSchema } from './player';
 
 const MAX_PLAYERS_PER_SIDE = 10;
 
-// Halbe Treffer sind erlaubt
-const scoreSchema = z.number().min(0).max(100).multipleOf(0.5);
+const scoreSchema = z.number().min(0).max(100);
+// Von Hand gibt es ganze und halbe Treffer. Der Knecht teilt Becher, die sich der Gegner selbst abraeumt, auf alle auf: im Team zu dritt in Drittel
+const isHandScore = (score: number | null) => score === null || score % 0.5 === 0;
+const roundScore = (score: number) => Math.round(score * 1000) / 1000;
 
 const pair = <T extends z.ZodType>(side: T) => z.tuple([side, side]);
 
@@ -25,7 +27,7 @@ const gameSideInputSchema = z.object({
     score: scoreSchema,
     players: z.array(gamePlayerInputSchema).min(1).max(MAX_PLAYERS_PER_SIDE),
 }).refine(
-    ({ score, players }) => players.some(player => player.score === null) || players.reduce((sum, player) => sum + player.score!, 0) === score,
+    ({ score, players }) => players.some(player => player.score === null) || roundScore(players.reduce((sum, player) => sum + player.score!, 0)) === score,
     { message: 'Der Endstand passt nicht zu den Treffern der Spieler', path: ['score'] },
 );
 
@@ -42,6 +44,7 @@ const gameFields = z.object({
     events: z.array(gameEventSchema).max(2000).optional(),
 });
 
+// Beim Bearbeiten kommen gespeicherte Drittel unveraendert zurueck
 export const gameUpdateSchema = gameFields;
 
 export const gameCreateSchema = gameFields.extend({
@@ -49,7 +52,8 @@ export const gameCreateSchema = gameFields.extend({
     id: z.uuid().optional(),
     playedAt: dateTimeSchema,
     recording: z.object({ engineVersion: z.number().int(), actions: z.array(z.unknown()).max(5000) }).optional(),
-});
+}).refine(({ sides, events }) => !!events?.length || sides.every(({ score, players }) => isHandScore(score) && players.every(player => isHandScore(player.score))),
+    { message: 'Es gibt nur ganze und halbe Treffer', path: ['sides'] });
 
 export type GameCreate = z.infer<typeof gameCreateSchema>;
 export type GameUpdate = z.infer<typeof gameUpdateSchema>;

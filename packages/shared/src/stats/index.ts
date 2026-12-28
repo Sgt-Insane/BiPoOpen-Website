@@ -13,4 +13,5 @@ export * from './standings';
 export * from './statGame';
 export * from './throwStats';
 export * from './throwTimes';
+export * from './winChance';
 export * from './wrapped';

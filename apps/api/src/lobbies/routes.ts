@@ -42,6 +42,7 @@ export const lobbyRoutes = (db: Db, stats: Stats, live: LiveService) => {
             await lobbies.leave(params.code, getDevice(headers));
             return { ok: true };
         }, { permission: 'game.create', params, response: z.object({ ok: z.boolean() }) })
+        .post('/:code/reopen', ({ params, headers }) => lobbies.reopen(params.code, getDevice(headers)), member)
         .post('/:code/players', ({ params, body, headers }) => lobbies.addGuest(params.code, getDevice(headers), body.name, body.side), { ...member, body: lobbyGuestSchema })
         .delete('/:code/players/:playerId', ({ params, headers }) => lobbies.removePlayer(params.code, getDevice(headers), params.playerId), { ...member, params: params.extend({ playerId: z.uuid() }) })
         .post('/:code/swap', ({ params, headers }) => lobbies.swap(params.code, getDevice(headers)), member)

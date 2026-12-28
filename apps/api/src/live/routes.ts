@@ -31,6 +31,7 @@ export const liveRoutes = (db: Db, live: LiveService) => {
             codeLimiter.take(getAddress(headers));
             return live.join(body.code, body.device.name, body.device.binding);
         }, { permission: 'game.create', body: z.object({ code: liveCodeSchema, device: liveDeviceInputSchema }), response: joinedSchema })
+        .post('/:id/rematch', ({ params, headers }) => live.rematch(params.id, getToken(headers)), { permission: 'game.create', params, response: joinedSchema })
         .put('/:id', ({ params, body, headers }) => live.sync(params.id, getToken(headers), body.version, body.state), { permission: null, params, body: liveSyncSchema, response: changedSchema })
         .put('/:id/device', ({ params, body, headers }) => live.bind(params.id, getToken(headers), body), { permission: null, params, body: liveBindingSchema, response: changedSchema })
         .delete('/:id/devices/:deviceId', ({ params, headers }) => live.removeDevice(params.id, getToken(headers), params.deviceId),

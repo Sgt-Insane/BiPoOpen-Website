@@ -95,7 +95,7 @@ const isStarting = ref(false);
 watch(lobby, (current) => {
     if (!current?.live || isStarting.value) return;
     isStarting.value = true;
-    const path = getKnechtJoinPath(current.live);
+    const path = getKnechtJoinPath({ ...current.live, lobby: current.code });
     forget();
     window.location.assign(path);
 });

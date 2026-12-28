@@ -1,13 +1,16 @@
 <script setup lang="ts">
 const route = useRoute();
 const { isTournamentsOpen, isAddGameOpen } = useSheets();
+// Punkt am Plus: Ein Spiel im Knecht laeuft noch. Er fuehrt ueber "Spiel eintragen" zurueck
+const isKnechtRunning = ref(false);
+onMounted(() => { isKnechtRunning.value = !!loadKnechtGame(); });
 </script>
 
 <template>
     <nav class="AppBottomNav" aria-label="Hauptnavigation">
         <template v-for="(item, index) in MAIN_NAV_ITEMS" :key="item.label">
             <button v-if="index === MAIN_NAV_ITEMS.length / 2" type="button" class="item add" aria-label="Spiel eintragen" @click="isAddGameOpen = true">
-                <span class="plus"><i class="pi pi-plus" /></span>Spiel
+                <span class="plus" :class="{ 'is-running': isKnechtRunning }"><i class="pi pi-plus" /></span>Spiel
             </button>
             <NuxtLink v-if="item.to" :to="item.to" class="item" :class="{ 'is-active': isNavItemActive(item, route, isTournamentsOpen) }"><img :src="item.icon" alt="">{{ item.label }}</NuxtLink>
             <button v-else type="button" class="item" :class="{ 'is-active': isNavItemActive(item, route, isTournamentsOpen) }" @click="isTournamentsOpen = true"><img :src="item.icon" alt="">{{ item.label }}</button>
@@ -16,6 +19,20 @@ const { isTournamentsOpen, isAddGameOpen } = useSheets();
 </template>
 
 <style scoped>
+.is-running{
+    position: relative;
+}
+.is-running::after{
+    content: '';
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--bp-surface);
+    border-radius: 50%;
+    background: #1F9D55;
+}
 .AppBottomNav{
     display: none;
 }

@@ -132,3 +132,23 @@ it('bietet Liga und Pokal an, wenn die beiden Teams dort noch ein Spiel offen ha
     const { data: live } = await api.guest.live({ id: started!.live!.id }).get({ query: {} });
     expect(live!.live!.game).toMatchObject({ stage: { id: stage.id }, sides: [{ team: { name: 'Don Promillo' } }, { team: { name: 'Likör' } }] });
 });
+
+it('kommt vor dem ersten Wurf zurueck in die Lobby', async () => {
+    const [anna, ben] = [createPhone('Anna'), createPhone('Ben')];
+    const { code } = await anna.open();
+    await ben.join(code);
+    await anna.ready(code);
+    const { live } = (await ben.ready(code)).data!;
+    const reopen = (phone: typeof anna) => api.guest.lobbies({ code }).reopen.post({}, { headers: phone.headers });
+    const [first, second] = await Promise.all([reopen(anna), reopen(ben)]);
+    for (const { data } of [first, second]) expect(data).toMatchObject({ code, live: null, players: [{ isReady: false }, { isReady: false }] });
+    expect(await api.db.liveGame.findUnique({ where: { id: live!.id } })).toMatchObject({ status: 'aborted', endedBy: expect.any(String) });
+
+    // Sobald ein Wurf gefallen ist, geht es nicht mehr
+    await anna.ready(code);
+    const id = (await ben.ready(code)).data!.live!.id;
+    const { state } = await api.db.liveGame.findUniqueOrThrow({ where: { id } });
+    await api.db.liveGame.update({ where: { id }, data: { state: { ...state as object, actions: [{ type: 'throw', player: 0, outcome: 'miss', time: 1 }] } } });
+    expect((await reopen(anna)).error?.status).toBe(409);
+    expect((await anna.read(code)).data!.lobby!.live!.id).toBe(id);
+});

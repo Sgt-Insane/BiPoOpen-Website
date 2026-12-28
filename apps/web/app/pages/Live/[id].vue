@@ -62,6 +62,9 @@ onBeforeUnmount(() => {
     clearInterval(timer);
 });
 
+// Passt ein neuer Stand nicht zum angezeigten Feld, wird es neu aufgebaut
+const fieldKey = ref(0);
+
 const names = computed(() => game.value.sides.map(getSideName));
 const score = computed(() => game.value.sides.map(side => formatScore(side.score)).join(' : '));
 usePageMeta(() => `${title.value}: ${names.value.join(' gegen ')}`, () => (isRunning.value ? `Es steht ${score.value}. Hier live verfolgen` : `Ergebnis: ${score.value}`), () => ({
@@ -76,6 +79,10 @@ usePageMeta(() => `${title.value}: ${names.value.join(' gegen ')}`, () => (isRun
         <MatchElement :match="{ ...game, hasEvents: false }" :isLive="isRunning && !view?.isOver" showChip :timestamp="isRunning ? undefined : 'date'">
             <template v-if="isRunning" #bottom><p class="phase"><b>{{ view!.phase }}</b>{{ live!.status === 'saving' ? 'wird gerade eingetragen' : view!.lastThrow }}</p></template>
         </MatchElement>
+        <template v-if="isRunning && live!.state.startSide !== null">
+            <ClientOnly><LiveField :key="fieldKey" :live="live!" @reset="fieldKey++" /></ClientOnly>
+            <LiveWinChance v-if="game.events.length > 1 && !view!.isOver" :game="game" :nextSide="view!.nextSide" />
+        </template>
         <section v-if="game.events.length" class="bp-card"><MatchProgress :game="game" /></section>
         <p v-else class="bp-empty">{{ isRunning ? 'Noch kein Wurf. Der Spielverlauf erscheint hier von selbst.' : 'Zu diesem Spiel gibt es keinen Spielverlauf.' }}</p>
     </div>
@@ -86,6 +93,9 @@ usePageMeta(() => `${title.value}: ${names.value.join(' gegen ')}`, () => (isRun
     max-width: 760px;
     margin: 0 auto;
     padding-top: 8px;
+}
+.live > :not(:first-child, .bp-empty){
+    margin-top: 12px;
 }
 .minute{
     margin-left: auto;
