@@ -17,4 +17,17 @@ pnpm stack:up       # http://localhost:8080, füllt eine leere Datenbank mit den
 
 Danach je nach Arbeit `pnpm build:watch:frontend`, `:knecht`, `:admin` oder `:api`.
 
+Vor einem Push: `pnpm lint:fix` und `pnpm format`. Die Pipeline prüft Linter, Formatierung, Typen und Tests.
+
+## Veröffentlichen
+
+| Auslöser                            | Ergebnis                                     |
+| ----------------------------------- | -------------------------------------------- |
+| Push auf `main`                     | prüfen, Images bauen, auf Staging ausliefern |
+| GitHub-Release mit Tag wie `v3.0.0` | dieselben Images gehen auf Prod              |
+
+Einrichtung des Servers: [deploy.yml](.github/workflows/deploy.yml) und [.env.example](infra/.env.example).
+
+## Alte Seite
+
 Die alte Seite (`packages/frontend`, `packages/backend`) läuft bis zur Umstellung mit npm: `npm install`, `npm run dev`. npm und pnpm ersetzen sich gegenseitig `node_modules`, nach einem Wechsel also neu installieren.
