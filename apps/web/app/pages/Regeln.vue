@@ -204,6 +204,7 @@ const sections: Section[] = [
           "Der verfehlte Wurf zählt als Fehlwurf des Werfers, ein Trickshot-Treffer zählt für den Fänger.",
           "Wer so zwei Bälle hat, wirft beide, in beliebiger Reihenfolge.",
           "Trickshots stapeln: Bleibt auch der Trickshot auf dem Tisch und man holt ihn, folgt ein weiterer.",
+          "Landet der Ball in einem leeren Becher oder Washcup auf dem Tisch, gibt es keinen Trickshot, auch wenn man ihn herausholt.",
           "Schwache Hand zählt nicht als Trickshot.",
           "Verteidigt wird wie bei einem normalen Wurf.",
           "Ein Treffer zählt für Balls-Back.",
