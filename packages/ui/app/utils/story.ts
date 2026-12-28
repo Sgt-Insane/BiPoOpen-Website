@@ -1,13 +1,24 @@
 import {
+  CUP_COUNT,
   getAccuracy,
   getAwards,
+  getCupHistory,
+  getMediaUrl,
   getThrowStats,
   type GameAward,
   type GameDetail,
+  type GameEvent,
   type Pair,
 } from "@bipo/shared";
+import { getCupMoments } from "./cupChart";
 import { formatDelta } from "./format";
-import { formatGameClock, getSideColor, type ThrowGame } from "./gameThrows";
+import {
+  formatGameClock,
+  getSideColor,
+  isHit,
+  type ThrowGame,
+} from "./gameThrows";
+import type { KnechtIconName } from "./knechtIcons";
 import { formatPoints } from "./knechtMatch";
 import { getSideName, UNKNOWN_PLAYER } from "./match";
 
@@ -28,15 +39,82 @@ export type StoryPlayer = {
   accuracy: number;
   points: string;
   bestStreak: number;
+  bombs: number;
   award: GameAward | null;
   eloDelta: number | null;
+  imageId: string | null;
+  cups: number[]; // Treffer je Becher aus Sicht des Werfers
 };
 export type StoryData = {
   sides: Pair<{ name: string; color: string; score: string }>;
   result: string;
   winner: 0 | 1 | null;
   date: string;
+  highlights: string[]; // das Besondere am Spiel
   players: StoryPlayer[];
+};
+
+// Nur der Becher, in den der Ball wirklich fiel, nicht die, die bei Bombe und Bouncer dazukommen
+export const getHitCups = (
+  events: GameEvent[],
+  side: 0 | 1,
+  position: number,
+) => {
+  const cups = Array<number>(CUP_COUNT).fill(0);
+  const falls = (getCupHistory(events)?.racks[side ? 0 : 1] ?? []).flatMap(
+    (phase) => [...phase.falls],
+  );
+  for (const event of events) {
+    if (event.side !== side || event.position !== position || !isHit(event))
+      continue;
+    const { data } = event;
+    // Der Knecht stellt den letzten Becher an die Spitze, im Verlauf steht seine alte Stelle
+    const cup =
+      (event.type === "lastCup"
+        ? falls.find(([, fall]) => fall.event === event)?.[0]
+        : undefined) ??
+      ("cupIndex1" in data
+        ? data.cupIndex1
+        : "cupIndex" in data
+          ? data.cupIndex
+          : undefined);
+    if (cup !== undefined) cups[cup]!++;
+  }
+  return cups;
+};
+
+const MAX_HIGHLIGHTS = 3;
+const getHighlights = (events: GameEvent[], players: StoryPlayer[]) => {
+  const moments = getCupMoments(events);
+  const count = (icon: KnechtIconName) =>
+    moments
+      .filter((moment) => moment.icon === icon)
+      .reduce((sum, moment) => sum + moment.count, 0);
+  const bombs = players.reduce((sum, player) => sum + player.bombs, 0);
+  const trickshots = count("trickshot");
+  const formations = [
+    ...new Set(
+      moments
+        .filter(({ icon }) => icon === "formation")
+        .map(({ title }) => title),
+    ),
+  ];
+  const streak = players.reduce<StoryPlayer | null>(
+    (best, player) =>
+      player.bestStreak > (best?.bestStreak ?? 2) ? player : best,
+    null,
+  );
+  return [
+    count("deathcup") && "💀  Deathcup",
+    bombs && `💣  ${bombs === 1 ? "Eine Bombe" : `${bombs} Bomben`}`,
+    trickshots &&
+      `🎪  ${trickshots === 1 ? "Trickshot" : `${trickshots} Trickshots`}`,
+    count("overtime") && "⏱️  Verlängerung",
+    formations.length && `✨  ${formations.slice(0, 2).join(" · ")}`,
+    streak && `🔥  ${streak.name}: ${streak.bestStreak} in Folge`,
+  ]
+    .filter((line) => typeof line === "string")
+    .slice(0, MAX_HIGHLIGHTS);
 };
 
 export const getStoryData = (game: StoryGame): StoryData => {
@@ -50,6 +128,7 @@ export const getStoryData = (game: StoryGame): StoryData => {
   const entries = sides.flatMap(({ players }, side) =>
     players.map(({ player, score }, position) => ({
       ...stats[side]![position]!,
+      cups: getHitCups(game.events, side as 0 | 1, position),
       side: side as 0 | 1,
       points: score ?? 0,
       player,
@@ -65,7 +144,30 @@ export const getStoryData = (game: StoryGame): StoryData => {
     playedAt && endedAt
       ? `${formatGameClock((endedAt.getTime() - playedAt.getTime()) / 1000)} min`
       : "";
+  const players = entries.map(
+    (
+      { side, player, hits, throws, points, bestStreak, bombs, cups },
+      index,
+    ): StoryPlayer => ({
+      side,
+      hits,
+      throws,
+      bestStreak,
+      bombs,
+      cups,
+      name: player?.name ?? UNKNOWN_PLAYER,
+      imageId: player?.imageId ?? null,
+      accuracy: getAccuracy({ hits, throws }),
+      points: formatPoints(points),
+      award: awards[index] ?? null,
+      eloDelta:
+        elo?.[side].find(({ playerId }) => playerId === player?.id)?.delta ??
+        null,
+    }),
+  );
   return {
+    players,
+    highlights: getHighlights(game.events, players),
     sides: ([0, 1] as const).map((side) => ({
       name: getSideName(sides[side]),
       color: getSideColor(game.cupColors, side),
@@ -79,21 +181,6 @@ export const getStoryData = (game: StoryGame): StoryData => {
         month: "2-digit",
         year: "numeric",
       }) ?? "",
-    players: entries.map(
-      ({ side, player, hits, throws, points, bestStreak }, index) => ({
-        side,
-        hits,
-        throws,
-        bestStreak,
-        name: player?.name ?? UNKNOWN_PLAYER,
-        accuracy: getAccuracy({ hits, throws }),
-        points: formatPoints(points),
-        award: awards[index] ?? null,
-        eloDelta:
-          elo?.[side].find(({ playerId }) => playerId === player?.id)?.delta ??
-          null,
-      }),
-    ),
   };
 };
 
@@ -118,6 +205,7 @@ const THEMES = {
     note: "none",
     noteTint: ".45",
     shadow: "rgba(0, 0, 0, .45)",
+    panel: "rgba(12, 18, 32, .58)",
   },
   dark: {
     text: "#0C1E47",
@@ -126,6 +214,7 @@ const THEMES = {
     note: "rgba(255, 255, 255, .75)",
     noteTint: ".18",
     shadow: "transparent",
+    panel: "rgba(255, 255, 255, .74)",
   },
 };
 // Dieselben Farben fuer den Becherverlauf (MatchCupChart)
@@ -149,14 +238,22 @@ type TextOptions = {
   maxWidth?: number;
 };
 const createPen = (context: CanvasRenderingContext2D, theme: StoryTheme) => {
-  const { text, muted, shadow } = THEMES[theme];
+  const { text, muted, grid, shadow } = THEMES[theme];
   context.shadowColor = shadow;
   context.shadowBlur = 18;
   context.shadowOffsetY = 4;
+  // Kleiner, bis der Text in die Breite passt
+  const fit = (value: string, size: number, weight: number, width: number) => {
+    context.font = `${weight} ${size}px ${FONT}`;
+    const needed = context.measureText(value).width;
+    return needed > width ? Math.floor((size * width) / needed) : size;
+  };
   return {
     color: text,
     muted,
+    grid,
     context,
+    fit,
     // Nie kuerzen: Passt der Text nicht, wird die Schrift kleiner
     write: (
       value: string,
@@ -170,10 +267,7 @@ const createPen = (context: CanvasRenderingContext2D, theme: StoryTheme) => {
         maxWidth = Infinity,
       }: TextOptions,
     ) => {
-      context.font = `${weight} ${size}px ${FONT}`;
-      const { width } = context.measureText(value);
-      if (width > maxWidth)
-        context.font = `${weight} ${Math.floor((size * maxWidth) / width)}px ${FONT}`;
+      context.font = `${weight} ${fit(value, size, weight, maxWidth)}px ${FONT}`;
       context.fillStyle = color;
       context.textAlign = align;
       context.fillText(value, x, y);
@@ -203,32 +297,61 @@ const drawBrand = ({ write, muted }: Pen, { date }: StoryData) =>
     align: "center",
   });
 
-const drawResult = (pen: Pen, data: StoryData) => {
-  data.sides.forEach(({ name, color, score }, side) => {
-    const top = 120 + side * 150;
-    const textColor =
-      data.winner === null || data.winner === side ? pen.color : pen.muted;
-    pen.bar(PADDING, top, 18, 112, color);
-    pen.write(name, PADDING + 48, top + 80, {
-      size: 66,
-      color: textColor,
-      maxWidth: INNER - 260,
-    });
-    pen.write(score, WIDTH - PADDING, top + 96, {
-      size: 128,
-      weight: 900,
-      color: textColor,
-      align: "right",
-    });
+const drawResult = (
+  pen: Pen,
+  { sides, winner, result, highlights }: StoryData,
+) => {
+  const getColor = (side: number) =>
+    winner === null || winner === side ? pen.color : pen.muted;
+  // Der Doppelpunkt bleibt in der Mitte, beide Zahlen sind gleich gross
+  const half = INNER / 2 - 45;
+  const size = Math.min(
+    ...sides.map(({ score }) => pen.fit(score, 330, 900, half)),
+  );
+  pen.write(":", CENTER, 370, {
+    size: 200,
+    weight: 900,
+    color: pen.muted,
+    align: "center",
   });
-  pen.write(data.result, CENTER, 480, {
+  const column = INNER / 2 - 20;
+  const names = sides.map(({ name }) => name.split(" & "));
+  sides.forEach(({ score, color }, side) => {
+    pen.write(score, CENTER + (side ? 45 : -45), 400, {
+      size,
+      weight: 900,
+      color: getColor(side),
+      align: side ? "left" : "right",
+    });
+    const x = side ? CENTER + 20 : PADDING;
+    pen.bar(x, 460, column, 14, color);
+    const nameSize = Math.min(
+      ...names[side]!.map((name) => pen.fit(name, 58, 800, column)),
+    );
+    names[side]!.forEach((name, line) =>
+      pen.write(name, x + column / 2, 540 + line * 66, {
+        size: nameSize,
+        color: getColor(side),
+        align: "center",
+      }),
+    );
+  });
+  let y = 554 + Math.max(...names.map(({ length }) => length)) * 66;
+  pen.write(result, CENTER, y, {
     size: 40,
     weight: 700,
     color: pen.muted,
     align: "center",
     maxWidth: INNER,
   });
-  return 520;
+  y += 40;
+  for (const line of highlights)
+    pen.write(line, CENTER, (y += 74), {
+      size: 52,
+      align: "center",
+      maxWidth: INNER,
+    });
+  return y + 30;
 };
 
 const drawCurve = (
@@ -254,10 +377,48 @@ const drawCurve = (
   return 300 + height;
 };
 
+// Profilbild rund, der Rand in der Teamfarbe
+const PORTRAIT_SIZE = 280;
+const drawPortrait = (
+  { context }: Pen,
+  portrait: HTMLImageElement,
+  color: string,
+  top: number,
+) => {
+  const radius = PORTRAIT_SIZE / 2;
+  const y = top + radius + 12;
+  const addCircle = (size: number) => {
+    context.beginPath();
+    context.arc(CENTER, y, size, 0, Math.PI * 2);
+  };
+  addCircle(radius + 12);
+  context.fillStyle = color;
+  context.fill();
+  context.save();
+  addCircle(radius);
+  context.clip();
+  const { naturalWidth, naturalHeight } = portrait;
+  const side = Math.min(naturalWidth, naturalHeight);
+  context.drawImage(
+    portrait,
+    (naturalWidth - side) / 2,
+    (naturalHeight - side) / 2,
+    side,
+    side,
+    CENTER - radius,
+    y - radius,
+    PORTRAIT_SIZE,
+    PORTRAIT_SIZE,
+  );
+  context.restore();
+};
+
+const TILE_GAP = 24;
 const drawPlayer = (
   pen: Pen,
   { sides, winner }: StoryData,
   player: StoryPlayer,
+  portrait?: HTMLImageElement | null,
 ) => {
   const {
     side,
@@ -267,12 +428,15 @@ const drawPlayer = (
     throws,
     points,
     bestStreak,
+    bombs,
     eloDelta,
     award,
   } = player;
   const opponent = sides[side ? 0 : 1];
   const { color, score } = sides[side];
-  pen.write(name, CENTER, 200, {
+  if (portrait) drawPortrait(pen, portrait, color, 110);
+  let y = portrait ? 520 : 200;
+  pen.write(name, CENTER, y, {
     size: 104,
     weight: 900,
     align: "center",
@@ -281,7 +445,7 @@ const drawPlayer = (
   pen.write(
     `${winner === null ? "Unentschieden" : winner === side ? "Sieg" : "Niederlage"} ${score} : ${opponent.score} gegen ${opponent.name}`,
     CENTER,
-    262,
+    (y += 62),
     {
       size: 38,
       weight: 700,
@@ -294,41 +458,51 @@ const drawPlayer = (
     [`${accuracy} %`, `${hits}/${throws} Treffer`],
     [points, "Becher"],
     [String(bestStreak), "in Folge"],
+    ...(bombs ? [[String(bombs), bombs === 1 ? "Bombe" : "Bomben"]] : []),
     ...(eloDelta === null ? [] : [[formatDelta(eloDelta), "Elo"]]),
   ] as [string, string][];
-  const width = (INNER - 24 * (tiles.length - 1)) / tiles.length;
+  // Vier Kacheln als 2 x 2, damit keine allein steht
+  const perRow = tiles.length === 4 ? 2 : 3;
+  const width = (INNER - TILE_GAP * (perRow - 1)) / perRow;
+  y += 58;
   tiles.forEach(([value, label], index) => {
-    const x = PADDING + index * (width + 24);
-    pen.bar(x, 320, width, 12, color);
-    pen.write(value, x + width / 2, 450, {
-      size: tiles.length > 3 ? 76 : 88,
+    const row = Math.floor(index / perRow);
+    // Eine unvollstaendige Reihe steht in der Mitte
+    const inRow = Math.min(perRow, tiles.length - row * perRow);
+    const center =
+      CENTER + ((index % perRow) - (inRow - 1) / 2) * (width + TILE_GAP);
+    const top = y + row * 220;
+    pen.bar(center - width / 2, top, width, 12, color);
+    pen.write(value, center, top + 116, {
+      size: 92,
       weight: 900,
       align: "center",
       maxWidth: width,
     });
-    pen.write(label, x + width / 2, 506, {
-      size: 32,
+    pen.write(label, center, top + 168, {
+      size: 34,
       weight: 700,
       color: pen.muted,
       align: "center",
       maxWidth: width,
     });
   });
-  if (!award) return 560;
-  pen.write(`${award.icon}  ${award.title}`, CENTER, 620, {
+  y += Math.ceil(tiles.length / perRow) * 220;
+  if (!award) return y;
+  pen.write(`${award.icon}  ${award.title}`, CENTER, y + 50, {
     size: 56,
     weight: 900,
     align: "center",
     maxWidth: INNER,
   });
-  pen.write(award.detail, CENTER, 676, {
+  pen.write(award.detail, CENTER, y + 106, {
     size: 34,
     weight: 700,
     color: pen.muted,
     align: "center",
     maxWidth: INNER,
   });
-  return 720;
+  return y + 140;
 };
 
 const drawAwards = (pen: Pen, { players, sides }: StoryData) => {
@@ -353,15 +527,82 @@ const drawAwards = (pen: Pen, { players, sides }: StoryData) => {
   return y + 10;
 };
 
+// Je Spieler ein Becherdreieck aus Sicht des Werfers (Becher 1 vorne), die Zahl zaehlt die Treffer in diesen Becher
+const CUP_ROWS = [[6, 7, 8, 9], [3, 4, 5], [1, 2], [0]];
+const drawCups = (pen: Pen, { players, sides }: StoryData) => {
+  const { context } = pen;
+  pen.write("Trefferbild", CENTER, 170, {
+    size: 76,
+    weight: 900,
+    align: "center",
+  });
+  const columns = players.length > 4 ? 3 : 2;
+  const cell = INNER / columns;
+  const step = (cell - 40) / 4;
+  const radius = step * 0.44;
+  const rowHeight = step * 0.87;
+  const cellHeight = 150 + rowHeight * 3 + radius * 2;
+  const rows = Math.ceil(players.length / columns);
+  const most = Math.max(1, ...players.flatMap(({ cups }) => cups));
+  players.forEach(({ name, side, cups }, index) => {
+    const row = Math.floor(index / columns);
+    // Eine unvollstaendige Reihe steht in der Mitte
+    const inRow = Math.min(columns, players.length - row * columns);
+    const center = CENTER + ((index % columns) - (inRow - 1) / 2) * cell;
+    const top = 230 + row * cellHeight;
+    pen.write(name, center, top + 40, {
+      size: 46,
+      align: "center",
+      maxWidth: cell - 40,
+    });
+    CUP_ROWS.forEach((line, lineIndex) =>
+      line.forEach((cup, position) => {
+        const x = center + (position - (line.length - 1) / 2) * step;
+        const y = top + 90 + radius + lineIndex * rowHeight;
+        const hits = cups[cup]!;
+        context.beginPath();
+        context.arc(x, y, radius, 0, Math.PI * 2);
+        if (hits) {
+          context.save();
+          context.globalAlpha = 0.55 + (0.45 * hits) / most;
+          context.fillStyle = sides[side].color;
+          context.fill();
+          context.restore();
+        }
+        context.strokeStyle = hits ? pen.color : pen.grid;
+        context.lineWidth = hits ? 5 : 3;
+        context.stroke();
+        // Auf der Teamfarbe immer weiss
+        if (hits)
+          pen.write(String(hits), x, y + radius * 0.38, {
+            size: Math.round(radius * 1.05),
+            weight: 900,
+            color: THEMES.light.text,
+            align: "center",
+          });
+      }),
+    );
+  });
+  return 230 + rows * cellHeight;
+};
+
 export type StoryTemplate =
-  { type: "result" | "curve" | "awards" } | { type: "player"; index: number };
+  | { type: "result" | "curve" | "cups" | "awards" }
+  | { type: "player"; index: number; portrait?: HTMLImageElement | null };
+
+type StoryLook = {
+  theme: StoryTheme;
+  position: StoryPosition;
+  hasPanel: boolean; // halbdurchsichtige Flaeche hinter der Schrift, fuer unruhige Fotos
+};
+const PANEL_MARGIN = 30;
+const PANEL_BOTTOM = 20;
 
 // Erst auf einen Entwurf, weil sich die Hoehe erst beim Zeichnen ergibt, dann an die gewaehlte Stelle
 export const drawStory = (
   data: StoryData,
   template: StoryTemplate,
-  theme: StoryTheme,
-  position: StoryPosition,
+  { theme, position, hasPanel }: StoryLook,
   chart: HTMLImageElement | null,
 ) => {
   const draft = document.createElement("canvas");
@@ -375,19 +616,41 @@ export const drawStory = (
       : template.type === "curve"
         ? drawCurve(pen, data, chart)
         : template.type === "player"
-          ? drawPlayer(pen, data, data.players[template.index]!)
-          : drawAwards(pen, data),
+          ? drawPlayer(
+              pen,
+              data,
+              data.players[template.index]!,
+              template.portrait,
+            )
+          : template.type === "cups"
+            ? drawCups(pen, data)
+            : drawAwards(pen, data),
   );
 
   const canvas = document.createElement("canvas");
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
-  const top = {
-    top: SAFE_TOP,
-    middle: (HEIGHT - height) / 2,
-    bottom: HEIGHT - SAFE_BOTTOM - height,
-  }[position];
-  canvas.getContext("2d")!.drawImage(draft, 0, Math.round(top));
+  const top = Math.round(
+    {
+      top: SAFE_TOP,
+      middle: (HEIGHT - height) / 2,
+      bottom: HEIGHT - SAFE_BOTTOM - height,
+    }[position],
+  );
+  const context = canvas.getContext("2d")!;
+  if (hasPanel) {
+    context.fillStyle = THEMES[theme].panel;
+    context.beginPath();
+    context.roundRect(
+      PANEL_MARGIN,
+      top,
+      WIDTH - PANEL_MARGIN * 2,
+      height + PANEL_BOTTOM,
+      48,
+    );
+    context.fill();
+  }
+  context.drawImage(draft, 0, top);
   return canvas;
 };
 
@@ -423,6 +686,45 @@ const drawPhoto = (
   );
 };
 
+// ─── Schriftfarbe passend zum Foto ───
+// Helligkeit (0 bis 255) von Bildpunkten aus getImageData
+export const getBrightness = (rgba: ArrayLike<number>) => {
+  let sum = 0;
+  for (let index = 0; index < rgba.length; index += 4)
+    sum +=
+      0.299 * rgba[index]! +
+      0.587 * rgba[index + 1]! +
+      0.114 * rgba[index + 2]!;
+  return rgba.length ? sum / (rgba.length / 4) : 0;
+};
+// Weiss mit Schatten bleibt bis zu mittlerer Helligkeit gut lesbar
+export const getThemeForBrightness = (brightness: number): StoryTheme =>
+  brightness > 160 ? "dark" : "light";
+
+// Wo die Schrift liegt, als Anteil der Hoehe
+const TEXT_AREAS: Record<StoryPosition, [number, number]> = {
+  top: [0.13, 0.5],
+  middle: [0.3, 0.7],
+  bottom: [0.42, 0.82],
+};
+export const getThemeForPhoto = (
+  photo: HTMLImageElement,
+  position: StoryPosition,
+) => {
+  const [width, height] = [27, 48];
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d", { willReadFrequently: true })!;
+  drawPhoto(context, photo, width, height);
+  const [from, to] = TEXT_AREAS[position].map((share) =>
+    Math.round(share * height),
+  ) as [number, number];
+  return getThemeForBrightness(
+    getBrightness(context.getImageData(0, from, width, to - from).data),
+  );
+};
+
 // Statistik fest auf dem Foto
 export const withPhoto = (
   story: HTMLCanvasElement,
@@ -435,6 +737,23 @@ export const withPhoto = (
   drawPhoto(context, photo, WIDTH, HEIGHT);
   context.drawImage(story, 0, 0);
   return canvas;
+};
+
+// Ohne Bild oder ohne Netz bleibt das Story-Bild ohne Portraet
+const PORTRAIT_TIMEOUT_MS = 4000;
+export const loadPortrait = async (imageId: string | null) => {
+  if (!imageId) return null;
+  const image = new Image();
+  image.src = getMediaUrl(imageId);
+  return Promise.race([
+    image.decode().then(
+      () => image,
+      () => null,
+    ),
+    new Promise<null>((resolve) =>
+      setTimeout(resolve, PORTRAIT_TIMEOUT_MS, null),
+    ),
+  ]);
 };
 
 // ─── Becherverlauf als Bild ───

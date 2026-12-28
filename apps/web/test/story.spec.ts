@@ -1,8 +1,11 @@
 import type { GameEvent } from "@bipo/shared";
 import { expect, it } from "vitest";
 import {
+  getBrightness,
   getCoverCrop,
+  getHitCups,
   getStoryData,
+  getThemeForBrightness,
   type StoryGame,
 } from "../../../packages/ui/app/utils/story";
 
@@ -102,4 +105,37 @@ it("schneidet ein Foto mittig auf das Story-Format zu", () => {
     width: 2160,
     height: 3840,
   });
+});
+
+it("waehlt dunkle Schrift nur fuer helle Fotos", () => {
+  const getTheme = (rgba: number[]) =>
+    getThemeForBrightness(getBrightness(rgba));
+  expect(getTheme([255, 255, 255, 255, 230, 230, 230, 255])).toBe("dark");
+  expect(getTheme([20, 30, 40, 255])).toBe("light");
+  expect(getBrightness([100, 100, 100, 255])).toBeCloseTo(100);
+});
+
+it("zaehlt im Trefferbild nur den Becher, in den der Ball fiel", () => {
+  const time = new Date(START);
+  const events: GameEvent[] = [
+    hit(0, 0, 4),
+    {
+      type: "bomb",
+      side: 0,
+      position: 1,
+      time,
+      data: { cupIndex1: 4, cupIndex2: 7, cupIndex3: 8 },
+    },
+    {
+      type: "bouncer",
+      side: 0,
+      position: 0,
+      time,
+      data: { cupIndex1: 0, cupIndex2: 9 },
+    },
+  ];
+  expect(getHitCups(events, 0, 0)).toEqual([1, 0, 0, 0, 1, 0, 0, 0, 0, 0]);
+  expect(getHitCups(events, 0, 1)).toEqual([0, 0, 0, 0, 1, 0, 0, 0, 0, 0]);
+  expect(getHitCups(events, 1, 0).some(Boolean)).toBe(false);
+  expect(getStoryData(game({ events })).highlights).toContain("💣  Eine Bombe");
 });

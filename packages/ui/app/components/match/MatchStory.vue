@@ -15,6 +15,10 @@ const POSITIONS = [
   { value: "bottom" as const, label: "Unten" },
 ];
 
+const PANELS = [
+  { value: "none" as const, label: "Ohne Fläche" },
+  { value: "panel" as const, label: "Mit Fläche" },
+];
 const PHOTO_OPTIONS = [
   { value: "with" as const, label: "Mit Foto" },
   { value: "without" as const, label: "Nur Statistik" },
@@ -22,6 +26,7 @@ const PHOTO_OPTIONS = [
 
 const theme = ref<StoryTheme>("light");
 const position = ref<StoryPosition>("bottom");
+const panel = ref<"none" | "panel">("none");
 const data = computed(() => getStoryData(props.game));
 
 // ─── Bilder ───
@@ -50,7 +55,10 @@ const render = async () => {
   const current = ++run;
   await nextTick();
   const svg = chartHost.value?.querySelector("svg");
-  const chart = svg ? await renderChartImage(svg).catch(() => null) : null;
+  const [chart, portraits] = await Promise.all([
+    svg ? renderChartImage(svg).catch(() => null) : null,
+    Promise.all(data.value.players.map(({ imageId }) => loadPortrait(imageId))),
+  ]);
   if (current !== run) return;
   const templates: { key: string; label: string; template: StoryTemplate }[] = [
     { key: "endstand", label: "Endstand", template: { type: "result" } },
@@ -66,8 +74,17 @@ const render = async () => {
     ...data.value.players.map(({ name }, index) => ({
       key: `spieler-${index + 1}`,
       label: name,
-      template: { type: "player" as const, index },
+      template: { type: "player" as const, index, portrait: portraits[index] },
     })),
+    ...(data.value.players.some(({ cups }) => cups.some(Boolean))
+      ? [
+          {
+            key: "trefferbild",
+            label: "Trefferbild",
+            template: { type: "cups" as const },
+          },
+        ]
+      : []),
     ...(data.value.players.some(({ award }) => award)
       ? [
           {
@@ -82,15 +99,18 @@ const render = async () => {
     const canvas = drawStory(
       data.value,
       template,
-      theme.value,
-      position.value,
+      {
+        theme: theme.value,
+        position: position.value,
+        hasPanel: panel.value === "panel",
+      },
       chart,
     );
     return { key, label, canvas, url: canvas.toDataURL("image/png") };
   });
 };
 onMounted(render);
-watch([theme, position, data], render);
+watch([theme, position, panel, data], render);
 
 const track = useTemplateRef("track");
 const shown = ref(0);
@@ -129,6 +149,9 @@ const onPhoto = async (event: Event) => {
   photo.value = image;
 };
 onBeforeUnmount(forgetPhoto);
+watch([photo, position], () => {
+  if (photo.value) theme.value = getThemeForPhoto(photo.value, position.value);
+});
 
 // ─── Teilen ───
 const isBusy = ref(false);
@@ -224,8 +247,19 @@ const download = () =>
       />
     </div>
 
-    <SegmentTabs v-model="theme" :options="THEMES" label="Schriftfarbe" />
+    <!-- Mit eigenem Foto passt sich die Schriftfarbe von selbst an -->
+    <SegmentTabs
+      v-if="!photo"
+      v-model="theme"
+      :options="THEMES"
+      label="Schriftfarbe"
+    />
     <SegmentTabs v-model="position" :options="POSITIONS" label="Position" />
+    <SegmentTabs
+      v-model="panel"
+      :options="PANELS"
+      label="Hintergrund der Schrift"
+    />
     <div class="photos">
       <label v-if="hasCamera" class="photo"
         ><i class="pi pi-camera" />Foto aufnehmen<input
