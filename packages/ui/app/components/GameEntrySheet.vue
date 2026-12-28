@@ -20,6 +20,7 @@ const sides = ref<[EntrySide, EntrySide]>([
   { teamId: null, score: null, players: [] },
 ]);
 const hasPlayerScores = ref(true);
+// Nur beim Bearbeiten, neue Spiele bekommen die Zeit beim Speichern
 const playedAt = ref("");
 const location = ref<LocationInput | null>(null);
 const locationField = useTemplateRef("locationField");
@@ -72,7 +73,6 @@ watch(
       playedAt.value = toLocalInput(game.value.playedAt);
       return;
     }
-    playedAt.value = toLocalInput(new Date());
     hasPlayerScores.value =
       detail?.competition.type !== "tournament" ||
       detail.competition.settings.trackPlayerShots;
@@ -138,11 +138,11 @@ const sidesBlocker = computed(() => {
 });
 const blocker = computed(() => {
   if (sidesBlocker.value) return sidesBlocker.value;
-  if (totals.value.some((total) => total === null)) return "Treffer wählen";
+  if (totals.value.some((total) => total === null))
+    return "Alle Würfe eintragen";
   if (!isOpenGame.value && totals.value[0] === totals.value[1])
     return "Kein Unentschieden möglich";
-  if (!playedAt.value && !(game.value && !game.value.playedAt))
-    return "Zeit wählen";
+  if (game.value?.playedAt && !playedAt.value) return "Zeit wählen";
   return "";
 });
 
@@ -153,6 +153,15 @@ const isUntouched = computed(() =>
       score === null && players.every((player) => player.score === null),
   ),
 );
+const isTracking = computed(() => !!props.canTrack && isUntouched.value);
+const submitBlocker = computed(() =>
+  isTracking.value ? sidesBlocker.value : blocker.value,
+);
+const submitLabel = computed(() => {
+  if (submitBlocker.value) return submitBlocker.value;
+  if (isTracking.value) return "Mit dem Knecht tracken";
+  return game.value ? "Speichern" : "Ergebnis eintragen";
+});
 // Fuer die Vorschlaege beim naechsten Spiel, nicht beim Bearbeiten alter
 const rememberNames = () => {
   if (!game.value) rememberPlayers(names.value);
@@ -191,7 +200,7 @@ const save = async () => {
           api.games.post(
             {
               id: newId,
-              playedAt: time!,
+              playedAt: new Date(),
               location: location.value,
               cupColors: [],
               stageId: detail && stage?.id,
@@ -370,21 +379,9 @@ const save = async () => {
         erfassen</label
       >
 
-      <button
-        v-if="canTrack && isUntouched"
-        type="button"
-        class="bp-btn bp-btn--wide ge-track"
-        :disabled="!!sidesBlocker || isBusy"
-        @click="track"
-      >
-        <KnechtIcon name="hit" />{{
-          sidesBlocker || "Mit dem BiPo Knecht tracken"
-        }}
-      </button>
-
       <EloPreview v-if="eloChanges.length" :changes="eloChanges" />
 
-      <label class="bp-field">
+      <label v-if="game" class="bp-field">
         <span class="bp-label">Gespielt am</span>
         <input v-model="playedAt" type="datetime-local" class="bp-input" />
       </label>
@@ -395,14 +392,15 @@ const save = async () => {
         :detect="!game && entry.detail?.competition.type !== 'tournament'"
       />
 
+      <!-- Tracken nur per Tipp, Enter im Formular soll die Seite nicht verlassen -->
       <button
-        type="submit"
+        :type="isTracking ? 'button' : 'submit'"
         class="bp-btn bp-btn--primary bp-btn--wide ge-save"
-        :disabled="!!blocker || isBusy"
+        :disabled="!!submitBlocker || isBusy"
+        @click="isTracking && track()"
       >
-        <i v-if="isBusy" class="pi pi-spin pi-spinner" />{{
-          blocker || "Speichern"
-        }}
+        <i v-if="isBusy" class="pi pi-spin pi-spinner" />
+        <KnechtIcon v-else-if="isTracking" name="hit" />{{ submitLabel }}
       </button>
     </form>
   </BottomSheet>
