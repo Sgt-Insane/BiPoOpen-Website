@@ -17,6 +17,7 @@ useHead({ htmlAttrs: { class: () => (isWinter.value ? 'bp-winter' : '') }, bodyA
         <PlayerSearchSheet />
         <TournamentSheet />
         <AddGameSheet />
+        <NewAchievementsSheet />
         <GameSheets />
         <InfoBubble />
     </div>

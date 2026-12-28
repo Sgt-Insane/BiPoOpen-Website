@@ -2,15 +2,17 @@
 import type { Pair } from '@bipo/shared';
 
 // Wie viele Becher wann gefallen sind, mit Fahnen fuer besondere Momente
-const props = defineProps<{ game: ThrowGame; colors: Pair<string> }>();
+// fixedWidth: Breite vorgeben statt messen, z.B. fuer das Story-Bild
+const props = defineProps<{ game: ThrowGame; colors: Pair<string>; fixedWidth?: number }>();
 const emit = defineEmits<{ select: [index: number] }>();
 
 const element = useTemplateRef('element');
-const width = ref(0);
+const width = ref(props.fixedWidth ?? 0);
 const fontFamily = ref('sans-serif');
 let observer: ResizeObserver | undefined;
 onMounted(() => {
     fontFamily.value = getComputedStyle(element.value!).fontFamily;
+    if (props.fixedWidth) return;
     observer = new ResizeObserver(([entry]) => { width.value = Math.floor(entry!.contentRect.width); });
     observer.observe(element.value!);
 });
@@ -57,7 +59,7 @@ const failedLogos = ref<string[]>([]);
 
             <g v-for="{ key, index, side, icon, label, clock, left, top, width: noteWidth, iconX } in chart.notes" :key="key" class="note" @click="emit('select', index)">
                 <rect :x="left" :y="top" :width="noteWidth" :height="CUP_CHART.noteHeight" :rx="CUP_CHART.noteHeight / 2" class="note-base" />
-                <rect :x="left" :y="top" :width="noteWidth" :height="CUP_CHART.noteHeight" :rx="CUP_CHART.noteHeight / 2" :fill="colors[side]" fill-opacity=".1" :stroke="colors[side]" />
+                <rect :x="left" :y="top" :width="noteWidth" :height="CUP_CHART.noteHeight" :rx="CUP_CHART.noteHeight / 2" :fill="colors[side]" :stroke="colors[side]" class="note-tint" />
                 <KnechtIcon :name="icon" :x="iconX" :y="top + (CUP_CHART.noteHeight - CUP_CHART.noteIcon) / 2" :width="CUP_CHART.noteIcon" :height="CUP_CHART.noteIcon" :style="{ width: `${CUP_CHART.noteIcon}px`, height: `${CUP_CHART.noteIcon}px`, color: colors[side] }" />
                 <text v-if="label || clock" :x="iconX + CUP_CHART.noteIcon + CUP_CHART.noteTextGap" :y="top + CUP_CHART.noteHeight / 2 + CUP_CHART.noteFont * .36" :font-size="CUP_CHART.noteFont" class="strong">{{ label }}<tspan v-if="clock" :dx="label ? CUP_CHART.noteTextGap : 0" class="muted" font-weight="500">{{ clock }}</tspan></text>
             </g>
@@ -95,7 +97,10 @@ svg{
     cursor: pointer;
 }
 .note-base{
-    fill: var(--bp-surface);
+    fill: var(--chart-note, var(--bp-surface));
+}
+.note-tint{
+    fill-opacity: var(--chart-note-tint, .1);
 }
 .note-line{
     stroke-width: 1.2;

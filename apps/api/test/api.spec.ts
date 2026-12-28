@@ -301,6 +301,16 @@ describe('Statistik', () => {
         const { data: duel } = await guest.players({ slug: 'wurf-eins' }).duel({ other: 'wurf-zwei' }).get();
         expect(duel).toEqual({ against: { games: 1, wins: 1, losses: 0 }, together: { games: 0, wins: 0, losses: 0 } });
         expect((await guest.players({ slug: 'niemand' }).achievements.get()).status).toBe(404);
+
+        // Neu ist nur, was es ohne dieses Spiel nicht gaebe
+        const next = await create(openGame({ sides: [side('Wurf Eins', 20), side('Wurf Drei', 1)] }));
+        const { data: fresh } = await guest.games({ id: next!.id }).achievements.get();
+        expect(fresh!.map(entry => [entry.player.name, entry.kind, entry.kind === 'record' ? entry.key : entry.kind === 'badge' ? entry.id : ''])).toEqual([['Wurf Drei', 'badge', 'first-game']]);
+        const better = await create(openGame({ sides: [side('Wurf Drei', 21), side('Wurf Eins', 0)] }));
+        expect((await guest.games({ id: better!.id }).achievements.get()).data).toMatchObject([
+            { kind: 'record', key: 'most-hits-1v1', value: 21, player: { name: 'Wurf Drei' } }, { kind: 'badge', id: 'shutout', player: { name: 'Wurf Drei' } },
+        ]);
+        expect((await guest.games({ id: crypto.randomUUID() }).achievements.get()).status).toBe(404);
     });
 
     it('fasst Liga, Cup und den Monat fuer die Startseite zusammen', async () => {

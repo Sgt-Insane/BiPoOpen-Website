@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import type { LiveGame } from '@bipo/shared';
 
-const props = defineProps<{ live: LiveGame }>();
+// isSelectable: auswaehlen statt oeffnen
+const props = defineProps<{ live: LiveGame; isSelectable?: boolean }>();
+const emit = defineEmits<{ select: [] }>();
 const view = computed(() => getLiveView(props.live, Date.now()));
 </script>
 
@@ -11,7 +13,8 @@ const view = computed(() => getLiveView(props.live, Date.now()));
             <template v-if="view.minute !== null" #meta><b class="minute">{{ view.minute }}'</b></template>
             <template #bottom>
                 <!-- Die Flaeche des Links liegt ueber der ganzen Kachel -->
-                <NuxtLink :to="getLivePath(live.id)" class="open">
+                <button v-if="isSelectable" type="button" class="open" @click="emit('select')"><span>{{ view.phase }}</span><i class="pi pi-chevron-right" /></button>
+                <NuxtLink v-else :to="getLivePath(live.id)" class="open">
                     <span><i v-if="live.state.isPaused" class="pi pi-pause-circle" /> {{ view.phase }}<template v-if="view.lastThrow"><br><small>{{ view.lastThrow }}</small></template></span>
                     <i class="pi pi-chevron-right" />
                 </NuxtLink>
@@ -42,6 +45,10 @@ const view = computed(() => getLiveView(props.live, Date.now()));
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
     color: var(--bp-text);
     font-size: 13px;
     font-weight: 600;

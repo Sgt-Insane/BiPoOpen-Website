@@ -37,7 +37,7 @@ const getTitles = ({ competitions, games, players }: StatsData): Title[] => {
     return [...won, ...fixed].sort((a, b) => b.season.localeCompare(a.season) || (b.wonAt ?? 0) - (a.wonAt ?? 0));
 };
 
-const create = (data: StatsData) => {
+export const computeAchievements = (data: StatsData) => {
     const badges = new Map([...data.gameCounts.keys()].map(id => [id, getBadges(data.games, id)]));
     const holders = new Map<string, string[]>();
     for (const [playerId, list] of badges)
@@ -46,10 +46,10 @@ const create = (data: StatsData) => {
 };
 
 // Rechnet einmal je Datenstand ueber alle Spieler
-const cache = new WeakMap<StatsData, ReturnType<typeof create>>();
-const getAchievements = (data: StatsData) => {
+const cache = new WeakMap<StatsData, ReturnType<typeof computeAchievements>>();
+export const getAchievements = (data: StatsData) => {
     let result = cache.get(data);
-    if (!result) cache.set(data, result = create(data));
+    if (!result) cache.set(data, result = computeAchievements(data));
     return result;
 };
 

@@ -5,7 +5,7 @@ const visible = defineModel<boolean>('visible', { required: true });
 // canTrack: Statt das Ergebnis einzutragen, mit dem BiPo Knecht mitzaehlen
 // isWaiting: Die Seite laesst oben erst noch etwas auswaehlen, z.B. die Paarung im Pokal
 const props = defineProps<{ entry: GameEntry; isWaiting?: boolean; canTrack?: boolean }>();
-const emit = defineEmits<{ saved: [] }>();
+const emit = defineEmits<{ saved: [gameId: string] }>();
 
 const api = useApi();
 const { isBusy, run } = useAction();
@@ -105,7 +105,7 @@ const save = async () => {
     }, game.value ? 'Spiel geändert' : 'Spiel eingetragen');
     if (!isSaved) return;
     visible.value = false;
-    emit('saved');
+    emit('saved', game.value?.id ?? newId);
 };
 </script>
 

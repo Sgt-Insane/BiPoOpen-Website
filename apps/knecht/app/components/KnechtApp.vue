@@ -53,12 +53,16 @@ const live = useKnechtLive({
     onRemoved: () => endWithNotice('Dieses Handy wurde von einem anderen getrennt', '/', 'Das Spiel läuft dort weiter.'),
     onLost: () => { void startLive(); },
     onRematch: (next) => {
+        rememberNewGame(game.value!.match.id);
         openLiveGame(next);
         toast.add({ severity: 'success', summary: 'Revanche! Das letzte Spiel ist eingetragen', life: 3500 });
     },
     onEnded: ({ id, status, endedBy }) => {
         const who = endedBy ?? 'Ein anderes Handy';
-        if (status === 'done') return endHere(getLivePath(id));
+        if (status === 'done') {
+            rememberNewGame(id);
+            return endHere(getLivePath(id));
+        }
         // Vor dem ersten Wurf zurueck in die Lobby: Alle gehen mit
         if (game.value?.lobby && !game.value.actions.length) return endHere(`${LOBBY_PATH}/${game.value.lobby}`);
         endWithNotice(`${who} hat das Spiel abgebrochen`);
@@ -261,6 +265,7 @@ const save = async (referee: string | null, isRematch: boolean) => {
             return;
         }
         await saveKnechtGame(api, current, referee);
+        rememberNewGame(current.match.id);
     } catch (error) {
         if (isShared) await live.release().catch(() => {});
         toast.add({ severity: 'error', summary: 'Spiel nicht gespeichert, bitte nochmal versuchen', detail: (error as Error).message, life: 6000 });

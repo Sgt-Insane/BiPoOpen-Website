@@ -79,11 +79,16 @@ const goToLobby = (path: string) => {
     isAddGameOpen.value = false;
     return navigateTo(path);
 };
+const { showFor } = useNewAchievements();
+const onSaved = (gameId: string) => {
+    void refreshNuxtData();
+    void showFor([gameId]);
+};
 const isWaiting = computed(() => (mode.value === 'league' && !entry.value.detail) || (mode.value === 'cup' && !entry.value.matchup));
 </script>
 
 <template>
-    <GameEntrySheet v-model:visible="isAddGameOpen" :entry="entry" :isWaiting="isWaiting" canTrack @saved="refreshNuxtData()">
+    <GameEntrySheet v-model:visible="isAddGameOpen" :entry="entry" :isWaiting="isWaiting" canTrack @saved="onSaved">
         <template #top>
             <div class="phones">
                 <a v-if="runningGame" :href="KNECHT_PATH" class="bp-btn bp-btn--wide running"><i class="pi pi-play" /><span><b>Laufendes Spiel fortsetzen</b><small>{{ runningGame }}</small></span></a>

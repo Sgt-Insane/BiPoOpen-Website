@@ -37,6 +37,7 @@ export const RECORDS = {
 export type RecordKey = keyof typeof RECORDS;
 export const RECORD_KEYS = Object.keys(RECORDS) as [RecordKey, ...RecordKey[]];
 export const getRecordDefinition = (key: RecordKey): RecordDefinition => RECORDS[key];
+export const isNegativeRecord = (key: RecordKey) => !!getRecordDefinition(key).isNegative;
 
 // count: Spiele oder Wuerfe hinter einer Quote
 export type RecordValue = { value: number; count: number };

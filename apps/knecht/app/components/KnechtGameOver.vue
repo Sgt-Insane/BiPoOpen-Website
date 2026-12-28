@@ -14,6 +14,8 @@
                 <div class="kn-over-reason">{{ reasonText }}<template v-if="duration"> · {{ duration }}</template></div>
             </div>
 
+            <button type="button" class="kn-over-share" @click="isStoryOpen = true"><i class="pi pi-share-alt" /> Story-Overlay teilen</button>
+
             <!-- Schritt 1: Titel (je Spieler einer, nicht die Auszeichnungen im Profil) -->
             <template v-if="step === 'awards'">
                 <div class="kn-over-section-title">Titel</div>
@@ -82,6 +84,9 @@
             </template>
         </div>
 
+        <KnechtSheet v-model:visible="isStoryOpen" title="Story-Overlay" subtitle="Durchwischen, dann teilen oder speichern">
+            <MatchStory v-if="isStoryOpen" :game="storyGame" />
+        </KnechtSheet>
         <KnechtSheet :visible="editTurn !== null" title="Eintrag korrigieren" subtitle="Spätere Würfe werden wenn nötig angepasst" @update:visible="editTurn = null">
             <KnechtTurnEditor v-if="editTurn !== null" :game="game" :turnIndex="editTurn" @done="editTurn = null" />
         </KnechtSheet>
@@ -103,6 +108,8 @@ const match = props.game.match;
 const step = ref<'awards' | 'summary'>('awards');
 const editTurn = ref<number | null>(null);
 const referee = ref('');
+const isStoryOpen = ref(false);
+const storyGame = computed(() => toThrowGame(match, props.game.state.value));
 const saving = ref(false);
 
 const state = computed(() => props.game.state.value);
@@ -208,11 +215,12 @@ const submit = async (isRematch: boolean) => {
 
 .kn-over-share{
     display: flex;
+    width: 100%;
     align-items: center;
     justify-content: center;
     gap: 8px;
     min-height: 46px;
-    margin-top: 4px;
+    margin-top: 12px;
     border: 1.5px solid var(--bp-border);
     border-radius: 12px;
     background: var(--bp-surface);

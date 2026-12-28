@@ -1,0 +1,231 @@
+<script setup lang="ts">
+import type { Pair } from '@bipo/shared';
+
+// Story-Bilder zum Durchwischen: teilen, kopieren oder speichern
+const props = defineProps<{ game: StoryGame }>();
+
+const CHART_WIDTH = 376;
+const THEMES = [{ value: 'light' as const, label: 'Helle Schrift' }, { value: 'dark' as const, label: 'Dunkle Schrift' }];
+const POSITIONS = [{ value: 'top' as const, label: 'Oben' }, { value: 'middle' as const, label: 'Mitte' }, { value: 'bottom' as const, label: 'Unten' }];
+
+const theme = ref<StoryTheme>('light');
+const position = ref<StoryPosition>('bottom');
+const data = computed(() => getStoryData(props.game));
+
+// ─── Bilder ───
+type Slide = { key: string; label: string; url: string; canvas: HTMLCanvasElement };
+const slides = shallowRef<Slide[]>([]);
+const chartHost = useTemplateRef('chartHost');
+// Logos liegen auf dem Server und lassen sich nicht in ein Bild im Bild laden
+const chartGame = computed(() => ({ ...props.game, sides: props.game.sides.map(side => ({ ...side, team: side.team && { ...side.team, logoId: null } })) as StoryGame['sides'] }));
+const colors = computed(() => data.value.sides.map(({ color }) => color) as Pair<string>);
+
+let run = 0;
+const render = async () => {
+    const current = ++run;
+    await nextTick();
+    const svg = chartHost.value?.querySelector('svg');
+    const chart = svg ? await renderChartImage(svg).catch(() => null) : null;
+    if (current !== run) return;
+    const templates: { key: string; label: string; template: StoryTemplate }[] = [
+        { key: 'endstand', label: 'Endstand', template: { type: 'result' } },
+        ...chart ? [{ key: 'verlauf', label: 'Spielverlauf', template: { type: 'curve' as const } }] : [],
+        ...data.value.players.map(({ name }, index) => ({ key: `spieler-${index + 1}`, label: name, template: { type: 'player' as const, index } })),
+        ...data.value.players.some(({ award }) => award) ? [{ key: 'titel', label: 'Titel', template: { type: 'awards' as const } }] : [],
+    ];
+    slides.value = templates.map(({ key, label, template }) => {
+        const canvas = drawStory(data.value, template, theme.value, position.value, chart);
+        return { key, label, canvas, url: canvas.toDataURL('image/png') };
+    });
+};
+onMounted(render);
+watch([theme, position, data], render);
+
+const track = useTemplateRef('track');
+const shown = ref(0);
+const onScroll = () => { shown.value = Math.round(track.value!.scrollLeft / track.value!.clientWidth); };
+
+// Eigenes Foto nur als Hintergrund der Vorschau. Es bleibt auf dem Handy und kommt nicht mit ins Bild
+const photoUrl = ref('');
+const forgetPhoto = () => URL.revokeObjectURL(photoUrl.value);
+const onPhoto = (event: Event) => {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    forgetPhoto();
+    photoUrl.value = URL.createObjectURL(file);
+};
+onBeforeUnmount(forgetPhoto);
+
+// ─── Teilen ───
+const isBusy = ref(false);
+const message = ref('');
+const canShare = !!navigator.canShare?.({ files: [new File([''], 'test.png', { type: 'image/png' })] });
+const canCopy = !!navigator.clipboard?.write && typeof ClipboardItem !== 'undefined';
+const getFile = async () => {
+    const { canvas, key } = slides.value[shown.value]!;
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('Bild fehlt');
+    return new File([blob], `bipo-story-${key}.png`, { type: 'image/png' });
+};
+const attempt = async (action: () => Promise<string>) => {
+    isBusy.value = true;
+    message.value = '';
+    try {
+        message.value = await action();
+    } catch (error) {
+        // Teilen selbst abgebrochen
+        if ((error as Error).name !== 'AbortError') message.value = 'Das hat nicht geklappt, versuch „Speichern“.';
+    }
+    isBusy.value = false;
+};
+const share = () => attempt(async () => {
+    await navigator.share({ files: [await getFile()] });
+    return '';
+});
+const copy = () => attempt(async () => {
+    // Safari verlangt das Promise direkt im ClipboardItem
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': getFile() })]);
+    return 'Kopiert. In der Story lange tippen, einfügen und auf volle Größe ziehen.';
+});
+const download = () => attempt(async () => {
+    const file = await getFile();
+    const url = URL.createObjectURL(file);
+    Object.assign(document.createElement('a'), { href: url, download: file.name }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return 'Gespeichert.';
+});
+</script>
+
+<template>
+    <div class="MatchStory">
+        <div ref="chartHost" class="chart" :style="getStoryChartStyle(theme)" aria-hidden="true"><MatchCupChart :game="chartGame" :colors="colors" :fixedWidth="CHART_WIDTH" /></div>
+
+        <div ref="track" class="track" @scroll.passive="onScroll">
+            <figure v-for="{ key, label, url } in slides" :key="key">
+                <div class="preview" :class="`is-${theme}`" :style="photoUrl ? { backgroundImage: `url(${photoUrl})` } : undefined"><img :src="url" :alt="label"></div>
+                <figcaption>{{ label }}</figcaption>
+            </figure>
+        </div>
+        <div class="dots" aria-hidden="true"><span v-for="({ key }, index) in slides" :key="key" :class="{ 'is-shown': index === shown }" /></div>
+
+        <SegmentTabs v-model="theme" :options="THEMES" label="Schriftfarbe" />
+        <SegmentTabs v-model="position" :options="POSITIONS" label="Position" />
+        <label class="photo"><i class="pi pi-image" />{{ photoUrl ? 'Anderes Foto für die Vorschau' : 'Eigenes Foto für die Vorschau' }}<input type="file" accept="image/*" @change="onPhoto"></label>
+
+        <div class="actions">
+            <button v-if="canShare" type="button" class="bp-btn bp-btn--primary" :disabled="isBusy || !slides.length" @click="share"><i class="pi pi-share-alt" />Teilen</button>
+            <button v-if="canCopy" type="button" class="bp-btn" :disabled="isBusy || !slides.length" @click="copy"><i class="pi pi-copy" />Kopieren</button>
+            <button type="button" class="bp-btn" :class="{ 'bp-btn--primary': !canShare }" :disabled="isBusy || !slides.length" @click="download"><i class="pi pi-download" />Speichern</button>
+        </div>
+        <p aria-live="polite">{{ message || 'Bis auf die Statistik ist das Bild durchsichtig: in der Story über dein Foto legen und auf volle Größe ziehen.' }}</p>
+    </div>
+</template>
+
+<style scoped>
+.MatchStory{
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+/* Vorlage fuer das Bild, selbst nie zu sehen */
+.chart{
+    position: fixed;
+    top: 0;
+    left: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+.track{
+    display: flex;
+    min-height: calc(min(52vh, 160vw) + 28px);
+    overflow-x: auto;
+    border-radius: 16px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+}
+figure{
+    display: flex;
+    flex: 0 0 100%;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    scroll-snap-align: center;
+}
+/* Beispielfoto im Story-Format, damit man sieht, was durchsichtig ist */
+.preview{
+    width: min(100%, calc(52vh * 9 / 16));
+    aspect-ratio: 9 / 16;
+    margin: 0 auto;
+    overflow: hidden;
+    border-radius: 16px;
+    background-position: center;
+    background-size: cover;
+}
+.preview.is-light{
+    background-image: radial-gradient(circle at 30% 20%, #5B6B8C 0%, #1E2A44 55%, #0E1424 100%);
+}
+.preview.is-dark{
+    background-image: radial-gradient(circle at 30% 20%, #FFFFFF 0%, #F3E6CF 55%, #E2CFA9 100%);
+}
+.preview img{
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+figcaption{
+    color: var(--bp-text-strong);
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+}
+.dots{
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-top: -4px;
+}
+.dots span{
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--bp-border-strong);
+}
+.dots .is-shown{
+    background: var(--main-color);
+}
+.photo{
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    border: 1.5px dashed var(--bp-border-strong);
+    border-radius: 12px;
+    color: var(--bp-text-muted);
+    font-size: 14px;
+    font-weight: 700;
+}
+.photo input{
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+.actions{
+    display: flex;
+    gap: 8px;
+}
+.actions .bp-btn{
+    flex: 1;
+    min-height: 48px;
+    padding: 0 8px;
+}
+p{
+    margin: 0;
+    color: var(--bp-text-muted);
+    font-size: 13px;
+    text-align: center;
+}
+</style>

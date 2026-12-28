@@ -4,6 +4,7 @@ import type { Db, Prisma } from '@bipo/db';
 import { ApiError } from '../errors';
 import { createWaiting } from '../waiting';
 import { createLiveGameView } from './game';
+import { createStreams } from './streams';
 
 const MINUTE_MS = 60 * 1000;
 // Im Ticker steht nur, was gerade laeuft. Mit dem naechsten Wurf ist ein Spiel wieder da
@@ -27,11 +28,11 @@ const toDate = (value: unknown) => (typeof value === 'string' ? new Date(value) 
 const toBinding = ({ side, position }: DeviceRow) => ({ side: side as LiveDeviceBinding['side'], position });
 
 // Ohne Code und Schreibrechte: Zuschauen darf jeder
-const toLiveGame = (row: LiveRow): LiveGame => {
+const toView = (row: LiveRow, stream: LiveGame['stream']): LiveGame => {
     const game = row.game as unknown as Game;
     const state = row.state as unknown as LiveState;
     return {
-        id: row.id, version: row.version, savingDeviceId: row.status === 'saving' ? row.savingDeviceId : null, endedBy: row.endedBy, nextId: row.nextId, updatedAt: row.updatedAt,
+        stream, id: row.id, version: row.version, savingDeviceId: row.status === 'saving' ? row.savingDeviceId : null, endedBy: row.endedBy, nextId: row.nextId, updatedAt: row.updatedAt,
         status: (isRunning(row) ? row.status : row.status === 'done' ? 'done' : 'aborted') as LiveGame['status'],
         // In JSON sind Zeiten Text
         game: { ...game, competition: game.competition && { ...game.competition, startsAt: toDate(game.competition.startsAt) } },
@@ -47,6 +48,8 @@ const checkBinding = ({ side, position }: LiveDeviceBinding, row: { game: unknow
 export type LiveService = ReturnType<typeof createLive>;
 export const createLive = (db: Db) => {
     const waiting = createWaiting();
+    const streams = createStreams();
+    const toLiveGame = (row: LiveRow) => toView(row, streams.get(row.id));
 
     const find = async (id: string) => {
         const row = await db.liveGame.findUnique({ where: { id }, include: liveInclude });
@@ -98,7 +101,26 @@ export const createLive = (db: Db) => {
         return { row, created };
     };
 
+    // Zuschauer und Handys am Tisch erfahren mit dem naechsten Stand vom Live-Video. updatedAt bleibt: Es ist kein Wurf
+    const announceStream = async (id: string) => {
+        const { updatedAt } = await find(id);
+        await db.liveGame.update({ where: { id }, data: { version: { increment: 1 }, updatedAt } });
+        waiting.notify(id);
+    };
+
     return {
+        // Bewusst ohne Code: Ein laufendes Spiel filmen darf jeder am Tisch
+        startStream: async (id: string, hasAudio: boolean) => {
+            if (!isRunning(await find(id))) throw new ApiError(404, 'Das Spiel läuft nicht mehr');
+            const started = streams.start(id, hasAudio);
+            await announceStream(id);
+            return started;
+        },
+        stopStream: async (id: string, token: string) => {
+            streams.stop(id, token);
+            await announceStream(id);
+        },
+        streams,
         create: async (input: LiveCreate) => {
             await cleanUp();
             const { row, created } = await insert(db, input);

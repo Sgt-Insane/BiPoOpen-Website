@@ -1,4 +1,4 @@
-import { gameCreateSchema, gameDetailSchema, gameListSchema, gameQuerySchema, gameUpdateSchema, PUSH_ENDPOINT_HEADER, type Viewer } from '@bipo/shared';
+import { gameCreateSchema, gameDetailSchema, gameListSchema, gameQuerySchema, gameUpdateSchema, newAchievementSchema, PUSH_ENDPOINT_HEADER, type Viewer } from '@bipo/shared';
 import type { Db } from '@bipo/db';
 import { Elysia } from 'elysia';
 import { z } from 'zod';
@@ -7,6 +7,7 @@ import { ApiError } from '../errors';
 import { createLimit, MINUTE } from '../limit';
 import { createGameMessage } from '../push/gameMessage';
 import type { Push } from '../push/service';
+import { getNewAchievements } from '../stats/newAchievements';
 import type { Stats } from '../stats/store';
 import { getGame, listGames } from './read';
 import { createGame, setGameDeleted, updateGame } from './write';
@@ -24,6 +25,7 @@ export const gameRoutes = (db: Db, stats: Stats, push: Push) => {
             return listGames(db, stats, query);
         }, { permission: null, query: gameQuerySchema, response: gameListSchema })
         .get('/:id', ({ params, viewer }) => getGame(db, stats, params.id, canSeeDeleted(viewer)), { permission: null, params, response: gameDetailSchema })
+        .get('/:id/achievements', async ({ params }) => getNewAchievements(await stats.get(), params.id), { permission: null, params, response: z.array(newAchievementSchema) })
         .post('/', async ({ body, viewer, headers }) => {
             const create = () => createGame(db, body, viewer);
             // Eine wiederholte Anfrage legt nichts Neues an

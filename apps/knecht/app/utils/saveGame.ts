@@ -1,4 +1,4 @@
-import { getFinalPlayerPoints, getGameEvents, PUSH_ENDPOINT_HEADER, replay, type GameCreate } from '@bipo/shared';
+import { getFinalPlayerPoints, getGameEvents, getTeamPoints, PUSH_ENDPOINT_HEADER, replay, type GameCreate, type KnechtState } from '@bipo/shared';
 
 // Version der Spielregeln, mit der aufgezeichnet wurde
 const ENGINE_VERSION = 1;
@@ -20,6 +20,20 @@ export const toGameCreate = ({ match, startSide, actions }: Pick<StoredKnechtGam
         })) as GameCreate['sides'],
         events: getGameEvents(state),
         recording: { engineVersion: ENGINE_VERSION, actions },
+    };
+};
+// Das Spiel fuer die Anzeigen der Webseite, noch bevor es eingetragen ist
+export const toThrowGame = ({ sides, cupColors, startedAt }: KnechtMatch, state: KnechtState): StoryGame => {
+    const points = getFinalPlayerPoints(state);
+    const scores = getTeamPoints(state);
+    const lastTime = state.turns.at(-1)?.time;
+    return {
+        cupColors, events: getGameEvents(state), playedAt: startedAt ? new Date(startedAt) : null, endedAt: lastTime ? new Date(lastTime) : null,
+        sides: sides.map(({ team, players }, side) => ({
+            team, score: scores[side]!,
+            // Neue Spieler haben noch keine Kennung
+            players: players.map(({ name, imageId }, position) => ({ player: { id: name, name, slug: '', imageId }, score: points[side]![position]! })),
+        })) as StoryGame['sides'],
     };
 };
 export const saveKnechtGame = (api: ReturnType<typeof useApi>, game: StoredKnechtGame, referee: string | null) =>

@@ -8,7 +8,7 @@ export default defineNuxtPlugin(() => {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
 
     const { buildId } = useRuntimeConfig().app;
-    const isSheetOpen = () => !!document.querySelector('.p-drawer, .p-dialog');
+    const isOccupied = () => isRecording() || !!document.querySelector('.p-drawer, .p-dialog');
     let isOutdated = false;
     let lastCheck = Date.now();
 
@@ -18,8 +18,8 @@ export default defineNuxtPlugin(() => {
         const latest = await $fetch<{ id: string }>('/_nuxt/builds/latest.json', { cache: 'no-store' }).catch(() => null);
         if (!latest || latest.id === buildId) return;
         isOutdated = true;
-        // Nicht mitten im Eintragen: dann erst beim naechsten Seitenwechsel
-        if (!isSheetOpen()) location.reload();
+        // Nicht mitten im Eintragen oder Filmen: dann erst beim naechsten Seitenwechsel
+        if (!isOccupied()) location.reload();
     };
     document.addEventListener('visibilitychange', check);
     window.addEventListener('online', check);

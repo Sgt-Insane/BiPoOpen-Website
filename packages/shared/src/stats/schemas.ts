@@ -126,6 +126,15 @@ export const playerAchievementsSchema = z.object({
 });
 export type PlayerAchievements = z.infer<typeof playerAchievementsSchema>;
 
+// Durch ein Spiel neu dazugekommen
+const title = playerAchievementsSchema.shape.titles.element;
+export const newAchievementSchema = z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('title'), player: playerSchema, ...title.pick({ type: true, season: true, division: true }).shape }),
+    z.object({ kind: z.literal('record'), player: playerSchema, key: z.enum(RECORD_KEYS), value: z.number(), total: z.number().nullable() }),
+    z.object({ kind: z.literal('badge'), player: playerSchema, id: z.string() }),
+]);
+export type NewAchievement = z.infer<typeof newAchievementSchema>;
+
 // ─── Orte ───
 
 export const placeSchema = locationSchema.extend({

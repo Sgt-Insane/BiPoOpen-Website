@@ -1,4 +1,4 @@
-import { FORMATIONS, getBadgeDefinition, getRecordDefinition, type PlayerAchievements } from '@bipo/shared';
+import { FORMATIONS, getBadgeDefinition, getRecordDefinition, type NewAchievement, type PlayerAchievements } from '@bipo/shared';
 import { formatSeason } from './league';
 
 export type AchievementTab = 'records' | 'badges' | 'formations';
@@ -46,15 +46,17 @@ export type AchievementEntry = {
 
 const dateFormat = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit', timeZone: 'Europe/Berlin' });
 
+const getDivisionSuffix = (division: number | null) => (division ? ` · ${division}. Liga` : '');
+// "Meister 25/26 · 1. Liga", "Sieger 2026"
+const getTitleCaption = (type: TitleType, season: string, division: number | null) => (type === 'league' ? `Meister ${formatSeason(season).slice(2)}${getDivisionSuffix(division)}` : `Sieger ${season}`);
+
 // Gewonnene Titel, danach die Turniere, die noch fehlen
 export const getTitleEntries = ({ titles }: PlayerAchievements): AchievementEntry[] => {
     const base = { emoji: '🏆', percent: null };
     const won = titles.map(({ type, season, division, wonAt, ...others }): AchievementEntry => {
-        const suffix = division ? ` · ${division}. Liga` : '';
-        // "2025-26" -> "25/26"
-        const caption = type === 'league' ? `Meister ${formatSeason(season).slice(2)}${suffix}` : `Sieger ${season}`;
+        const suffix = getDivisionSuffix(division);
         return {
-            ...base, ...others, id: `${type}-${season}-${division}`, isUnlocked: true, label: TITLES[type].label, caption, reachedAt: wonAt,
+            ...base, ...others, id: `${type}-${season}-${division}`, isUnlocked: true, label: TITLES[type].label, caption: getTitleCaption(type, season, division), reachedAt: wonAt,
             description: `Gewinner ${TITLES[type].name} ${formatSeason(season)}${suffix}`,
         };
     });
@@ -91,4 +93,26 @@ export const getAchievementCounts = (achievements: PlayerAchievements): Record<A
         badges: count([...getTitleEntries(achievements), ...achievements.badges]),
         formations: { unlocked: achievements.formations.length, total: FORMATIONS.length },
     };
+};
+
+// ─── Neu nach einem Spiel ───
+
+const SERIES_VERBS = { games: 'absolviert', wins: 'errungen', hits: 'erzielt' };
+
+// text: davor, hervorgehoben, danach
+export type NewAchievementView = { group: 'title' | 'record' | 'milestone' | 'performance'; emoji: string; title: string; text: [string, string, string] };
+export const getNewAchievementView = (entry: NewAchievement): NewAchievementView => {
+    const { name } = entry.player;
+    if (entry.kind === 'title') return { group: 'title', emoji: '🏆', title: TITLES[entry.type].label, text: [`${name} ist `, getTitleCaption(entry.type, entry.season, entry.division), '.'] };
+    if (entry.kind === 'record') {
+        const { emoji, label, note } = getRecordDefinition(entry.key);
+        return { group: 'record', emoji, title: note ? `${label} (${note})` : label, text: [`${name} hält jetzt den Rekord mit `, formatRecordValue(entry, entry.value), '.'] };
+    }
+    const { group, emoji, name: title, goal, series, target } = getBadgeDefinition(entry.id);
+    const getText = (): NewAchievementView['text'] => {
+        if (series === 'winrate') return [`${name} hat jetzt eine Siegquote `, `über ${target} %`, '.'];
+        if (series) return [`${name} hat `, goal, ` ${SERIES_VERBS[series]}.`];
+        return entry.id === 'shutout' ? [`${name} hat `, 'zu null', ' gewonnen.'] : [`${name} hat das `, 'erste Spiel', ' absolviert. Willkommen!'];
+    };
+    return { group, emoji, title, text: getText() };
 };

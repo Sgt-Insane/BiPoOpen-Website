@@ -70,9 +70,13 @@ export const liveGameSchema = z.object({
     savingDeviceId: z.uuid().nullable(),
     endedBy: z.string().nullable(),
     nextId: z.uuid().nullable(),                    // Revanche: In diesem Spiel geht es weiter
+    stream: z.object({ id: z.uuid(), hasAudio: z.boolean() }).nullable(),     // Live-Video eines Kamera-Handys
     updatedAt: z.date(),
 });
 export type LiveGame = z.infer<typeof liveGameSchema>;
+
+// Verbindungsaufbau fuer das Live-Video (WebRTC)
+export const streamDescriptionSchema = z.string().startsWith('v=0').max(20_000);
 
 // ─── Vom Spielstand zum Spiel der Webseite ───
 

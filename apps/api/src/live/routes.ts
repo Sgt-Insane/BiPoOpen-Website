@@ -1,4 +1,4 @@
-import { LIVE_TOKEN_HEADER, liveBindingSchema, liveCodeSchema, liveCreateSchema, liveDeviceInputSchema, liveGameSchema, liveSyncSchema } from '@bipo/shared';
+import { LIVE_TOKEN_HEADER, liveBindingSchema, liveCodeSchema, liveCreateSchema, liveDeviceInputSchema, liveGameSchema, liveSyncSchema, streamDescriptionSchema } from '@bipo/shared';
 import type { Db } from '@bipo/db';
 import { Elysia } from 'elysia';
 import { z } from 'zod';
@@ -16,6 +16,9 @@ export const liveRoutes = (db: Db, live: LiveService) => {
     const createLimiter = createLimit('Zu viele Live-Spiele auf einmal', [{ max: 5, windowMs: MINUTE }, { max: 40, windowMs: 60 * MINUTE }]);
     // Codes sind kurz: Ausprobieren soll nicht gehen
     const codeLimiter = createLimit('Zu viele Versuche', [{ max: 30, windowMs: MINUTE }]);
+    // Auf einer Feier schauen viele Handys ueber dieselbe Adresse zu
+    const streamLimiter = createLimit('Zu viele Versuche beim Live-Video', [{ max: 60, windowMs: MINUTE }]);
+    const viewerParams = params.extend({ viewerId: z.uuid() });
     const getToken = (headers: Record<string, string | undefined>) => headers[LIVE_TOKEN_HEADER] ?? '';
     return new Elysia({ prefix: '/live' })
         .use(authPlugin(db))
@@ -36,5 +39,26 @@ export const liveRoutes = (db: Db, live: LiveService) => {
         .put('/:id/device', ({ params, body, headers }) => live.bind(params.id, getToken(headers), body), { permission: null, params, body: liveBindingSchema, response: changedSchema })
         .delete('/:id/devices/:deviceId', ({ params, headers }) => live.removeDevice(params.id, getToken(headers), params.deviceId),
             { permission: null, params: params.extend({ deviceId: z.uuid() }), response: changedSchema })
+        .post('/:id/stream', ({ params, body, headers }) => {
+            streamLimiter.take(getAddress(headers));
+            return live.startStream(params.id, body.hasAudio);
+        }, { permission: 'game.create', params, body: z.object({ hasAudio: z.boolean() }), response: z.object({ token: z.string() }) })
+        .delete('/:id/stream', async ({ params, headers }) => {
+            await live.stopStream(params.id, getToken(headers));
+            return { isStopped: true };
+        }, { permission: null, params, response: z.object({ isStopped: z.boolean() }) })
+        // Kamera-Handy: neue Zuschauer abholen und ihnen antworten. null = kein Platz mehr
+        .post('/:id/stream/poll', ({ params, headers }) => live.streams.poll(params.id, getToken(headers)),
+            { permission: null, params, response: z.object({ viewers: z.array(z.object({ id: z.uuid(), offer: z.string() })) }) })
+        .put('/:id/stream/viewers/:viewerId', ({ params, body, headers }) => {
+            live.streams.answer(params.id, getToken(headers), params.viewerId, body.answer);
+            return { isAnswered: true };
+        }, { permission: null, params: viewerParams, body: z.object({ answer: streamDescriptionSchema.nullable() }), response: z.object({ isAnswered: z.boolean() }) })
+        .post('/:id/stream/viewers', ({ params, body, headers }) => {
+            streamLimiter.take(getAddress(headers));
+            return live.streams.join(params.id, body.offer);
+        }, { permission: null, params, body: z.object({ offer: streamDescriptionSchema }), response: z.object({ viewerId: z.uuid() }) })
+        .get('/:id/stream/viewers/:viewerId', ({ params }) => live.streams.getAnswer(params.id, params.viewerId),
+            { permission: null, params: viewerParams, response: z.object({ answer: z.string().nullable() }) })
         .put('/:id/status', ({ params, body, headers }) => live.setStatus(params.id, getToken(headers), body.status), { permission: null, params, body: liveGameSchema.pick({ status: true }), response: changedSchema });
 };

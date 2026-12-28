@@ -2,7 +2,7 @@
 import { getAccuracy, getThrowStats, type GameDetail, type Pair } from '@bipo/shared';
 
 // Diagramm, Trefferquoten und Wuerfe eines mit dem BiPo Knecht gezaehlten Spiels
-const props = defineProps<{ game: GameDetail }>();
+const props = defineProps<{ game: GameDetail; isLive?: boolean }>();
 
 const colors = computed(() => ([0, 1] as const).map(side => getSideColor(props.game.cupColors, side)) as Pair<string>);
 const stats = computed(() => getThrowStats(props.game.events, props.game));
@@ -24,6 +24,10 @@ const TABS = computed(() => [
     { value: 'players' as const, label: 'Spieler', note: String(props.game.sides.flatMap(({ players }) => players).length) },
     { value: 'throws' as const, label: 'Würfe', note: String(rows.value.filter(({ kind }) => kind === 'throw').length) },
 ]);
+const wasStoryOpened = ref(false);
+const isStoryOpen = ref(false);
+const openStory = () => { wasStoryOpened.value = isStoryOpen.value = true; };
+
 const throwList = useTemplateRef('throwList');
 const showThrow = async (index: number) => {
     tab.value = 'throws';
@@ -34,7 +38,13 @@ const showThrow = async (index: number) => {
 
 <template>
     <div class="MatchProgress">
-        <header><h3>Spielverlauf</h3><span v-if="info"><i v-if="game.referee" class="pi pi-flag" /> {{ info }}</span></header>
+        <header><h3>Spielverlauf</h3><span v-if="info"><i v-if="game.referee" class="pi pi-flag" /> {{ info }}</span>
+            <button v-if="!isLive" type="button" class="story" @click="openStory"><i class="pi pi-share-alt" /> Story-Overlay</button>
+        </header>
+        <BottomSheet v-if="wasStoryOpened" v-model:visible="isStoryOpen">
+            <template #header><h2 class="sheet-title">Story-Overlay</h2></template>
+            <MatchStory v-if="isStoryOpen" :game="game" />
+        </BottomSheet>
         <MatchCupChart :game="game" :colors="colors" @select="showThrow" />
 
         <div v-if="accuracies.some(({ throws }) => throws)" class="accuracy">
@@ -66,6 +76,20 @@ header{
     font-size: 12px;
     color: var(--bp-text-muted);
     font-variant-numeric: tabular-nums;
+}
+.story{
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    margin: -6px 0 -6px auto;
+    padding: 0 10px;
+    border: 1px solid var(--bp-border);
+    border-radius: 10px;
+    background: var(--bp-surface);
+    color: var(--bp-text-strong);
+    font-size: 12px;
+    font-weight: 700;
 }
 h3{
     margin: 0;

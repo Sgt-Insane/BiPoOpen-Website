@@ -131,3 +131,32 @@ it('traegt Drittel aus dem Knecht ein, von Hand aber nur halbe Treffer', async (
     const { data } = await api.guest.games.post({ ...game, events: [{ type: 'miss', data: {}, side: 0, position: 2, time: new Date() }] });
     expect(data?.sides[0].players.map(({ score }) => score)).toEqual([3.333, 3.333, 3.334]);
 });
+
+it('bringt Kamera-Handy und Zuschauer fuer das Live-Video zusammen', async () => {
+    const { live, route } = await create();
+    expect((await route.stream.viewers.post({ offer: 'v=0 a' })).error?.status).toBe(404);
+    expect((await route.stream.post({ hasAudio: true })).data?.token).toBeTruthy();
+    // Ein zweites Handy loest das erste ab
+    const { data: first } = await route.stream.post({ hasAudio: true });
+    const { data: camera } = await route.stream.post({ hasAudio: false });
+    expect((await route.stream.poll.post({}, as(first!.token))).error?.status).toBe(404);
+    const { data: shown } = await route.get({ query: { since: live.version } });
+    expect(shown?.live?.stream).toMatchObject({ hasAudio: false });
+    expect(JSON.stringify(shown)).not.toContain(camera!.token);
+
+    const polling = route.stream.poll.post({}, as(camera!.token));
+    expect((await route.stream.viewers.post({ offer: 'quatsch' })).error?.status).toBe(422);
+    const { data: viewer } = await route.stream.viewers.post({ offer: 'v=0 angebot' });
+    expect((await polling).data?.viewers).toEqual([{ id: viewer!.viewerId, offer: 'v=0 angebot' }]);
+    const answering = route.stream.viewers({ viewerId: viewer!.viewerId }).get();
+    await route.stream.viewers({ viewerId: viewer!.viewerId }).put({ answer: 'v=0 antwort' }, as(camera!.token));
+    expect((await answering).data).toEqual({ answer: 'v=0 antwort' });
+
+    const { data: late } = await route.stream.viewers.post({ offer: 'v=0 b' });
+    await route.stream.viewers({ viewerId: late!.viewerId }).put({ answer: null }, as(camera!.token));
+    expect((await route.stream.viewers({ viewerId: late!.viewerId }).get()).error?.status).toBe(409);
+
+    expect((await route.stream.delete({}, as('falsch'))).error?.status).toBe(404);
+    await route.stream.delete({}, as(camera!.token));
+    expect((await route.get({ query: {} })).data?.live?.stream).toBeNull();
+});

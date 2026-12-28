@@ -2,7 +2,7 @@
 import type { GameDetail, LiveGame } from '@bipo/shared';
 
 // Ein Spiel live verfolgen. Das eingetragene Spiel hat spaeter dieselbe Kennung: Geteilte Links zeigen dann das Ergebnis
-definePageMeta({ isGray: true });
+definePageMeta({ isGray: true, key: route => route.path });
 
 const RETRY_MS = 3000;
 
@@ -31,6 +31,7 @@ const title = computed(() => {
 });
 
 // ─── Neue Wuerfe: Jede Anfrage wartet beim Server, bis sich etwas aendert ───
+const { showFor } = useNewAchievements();
 let isActive = false;
 let timer: ReturnType<typeof setInterval> | undefined;
 const watchGame = async () => {
@@ -56,6 +57,8 @@ onMounted(() => {
     now.value = Date.now();
     timer = setInterval(() => { now.value = Date.now(); }, 10_000);
     void watchGame();
+    // Vom Knecht hierher: Was ist durch die Spiele neu dazugekommen?
+    void showFor(takeNewGames());
 });
 onBeforeUnmount(() => {
     isActive = false;
@@ -83,7 +86,10 @@ usePageMeta(() => `${title.value}: ${names.value.join(' gegen ')}`, () => (isRun
             <ClientOnly><LiveField :key="fieldKey" :live="live!" @reset="fieldKey++" /></ClientOnly>
             <LiveWinChance v-if="game.events.length > 1 && !view!.isOver" :game="game" :nextSide="view!.nextSide" />
         </template>
-        <section v-if="game.events.length" class="bp-card"><MatchProgress :game="game" /></section>
+        <NuxtLink v-if="live?.nextId" :to="getLivePath(live.nextId)" class="bp-btn bp-btn--wide next">Zur Revanche <i class="pi pi-angle-right" /></NuxtLink>
+        <!-- Bleibt nach dem Ende noch kurz, die Kamera filmt den Jubel mit -->
+        <ClientOnly v-if="live"><LiveStream :live="live" /></ClientOnly>
+        <section v-if="game.events.length" class="bp-card"><MatchProgress :game="game" :isLive="isRunning" /></section>
         <p v-else class="bp-empty">{{ isRunning ? 'Noch kein Wurf. Der Spielverlauf erscheint hier von selbst.' : 'Zu diesem Spiel gibt es keinen Spielverlauf.' }}</p>
     </div>
 </template>
