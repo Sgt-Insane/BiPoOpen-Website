@@ -1,10 +1,6 @@
-# Die alten Pakete packages/frontend und packages/backend fehlen hier absichtlich:
-# Sie laufen bis zur Umstellung weiter mit npm und werden danach entfernt.
 packages:
   - apps/*
-  - packages/shared
-  - packages/db
-  - packages/ui
+  - packages/*
 
 catalog:
   "@types/node": ^26.6.12

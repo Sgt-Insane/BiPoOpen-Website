@@ -628,9 +628,12 @@ describe("Statistik", () => {
       time: null,
       data: { cupIndex },
     });
+    // Nacheinander: Bei gleicher Zeit waere die Reihenfolge der Spiele Zufall
+    const at = (hour: number) => new Date(Date.UTC(2026, 11, 2, hour));
     // Nach dem ersten Treffer fehlt nur Becher 5
     await create(
       openGame({
+        playedAt: at(18),
         sides: [side("Wurf Eins", 19), side("Wurf Zwei", 0)],
         events: [throwAt(4), throwAt(0)],
       }),
@@ -668,7 +671,10 @@ describe("Statistik", () => {
 
     // Neu ist nur, was es ohne dieses Spiel nicht gaebe
     const next = await create(
-      openGame({ sides: [side("Wurf Eins", 20), side("Wurf Drei", 1)] }),
+      openGame({
+        playedAt: at(19),
+        sides: [side("Wurf Eins", 20), side("Wurf Drei", 1)],
+      }),
     );
     const { data: fresh } = await guest
       .games({ id: next!.id })
@@ -685,7 +691,10 @@ describe("Statistik", () => {
       ]),
     ).toEqual([["Wurf Drei", "badge", "first-game"]]);
     const better = await create(
-      openGame({ sides: [side("Wurf Drei", 21), side("Wurf Eins", 0)] }),
+      openGame({
+        playedAt: at(20),
+        sides: [side("Wurf Drei", 21), side("Wurf Eins", 0)],
+      }),
     );
     expect(
       (await guest.games({ id: better!.id }).achievements.get()).data,

@@ -8,15 +8,7 @@ export default createConfigForNuxt({
   dirs: { src: apps.map((app) => `${app}/app`), root: apps },
 })
   .prepend({
-    // Die alte Seite bekommt nur noch Fehlerbehebungen
-    ignores: [
-      "packages/frontend/**",
-      "packages/backend/**",
-      "**/generated/**",
-      "**/.nuxt/**",
-      "**/.output/**",
-      "**/dist/**",
-    ],
+    ignores: ["**/generated/**", "**/.nuxt/**", "**/.output/**", "**/dist/**"],
   })
   .append(prettier, {
     // Bei Props mit Typen sagt schon das Fragezeichen, dass der Wert fehlen darf

@@ -1,14 +1,8 @@
 {
   "name": "bipo-open-website",
   "private": true,
-  "workspaces": [
-    "packages/backend",
-    "packages/frontend"
-  ],
   "scripts": {
-    "dev": "npm run dev --workspace=bipoopen-frontend",
-    "dev:backend": "npm run dev --workspace=bipoopen-backend",
-    "build": "npm run build --workspace=bipoopen-frontend",
+    "build": "pnpm -r run build",
     "build:local": "node infra/scripts/build-local.mjs",
     "build:images": "docker buildx bake -f infra/docker-bake.hcl --load",
     "build:watch:frontend": "node infra/scripts/watch-app.mjs web",
@@ -31,7 +25,7 @@
     "eslint": "10.17.0",
     "eslint-config-prettier": "10.2.0",
     "prettier": "3.10.3",
-    "typescript": "~5.9.3"
+    "typescript": "catalog:"
   },
   "packageManager": "pnpm@12.31.0"
 }

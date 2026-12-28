@@ -4,9 +4,6 @@
 # In GitHub unter Settings > Secrets and variables > Actions, ohne DEPLOY_HOST entfaellt das Ausliefern:
 #   Variablen  DEPLOY_HOST, DEPLOY_USER
 #   Secrets    DEPLOY_SSH_KEY (privater Schluessel), DEPLOY_KNOWN_HOSTS (Ausgabe von "ssh-keyscan <Host>")
-#
-# Achtung: Die Umgebung darf nie "Production..." heissen. release-push.yml verschickt sonst eine
-# Push-Nachricht der alten Seite.
 name: Ausliefern
 
 on:

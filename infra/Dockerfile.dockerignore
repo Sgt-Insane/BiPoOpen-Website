@@ -7,8 +7,6 @@
 !packages/shared
 !packages/db
 !packages/ui
-!packages/frontend/src/releases.json
-!packages/frontend/src/assets/league/teams
 !infra/proxy
 packages/db/live
 packages/db/src/generated

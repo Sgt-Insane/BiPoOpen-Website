@@ -1,5 +1,4 @@
-// Dieselbe Datei wie die alte Seite, damit bis zur Umstellung nichts doppelt gepflegt wird
-import releases from "../../../../packages/frontend/src/releases.json";
+import releases from "../assets/releases.json";
 
 // notes: das Wichtige, details: Kleinigkeiten zum Aufklappen, draft: noch nicht veroeffentlicht
 export type Release = {

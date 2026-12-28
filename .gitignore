@@ -1,15 +1,10 @@
 # Logs
 logs
 *.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
 pnpm-debug.log*
-lerna-debug.log*
 
 node_modules
 dist
-dist-ssr
 *.local
 
 # Editor directories and files
@@ -23,7 +18,6 @@ dist-ssr
 *.sln
 *.sw?
 *.env
-dev-dist
 
 # Nuxt
 .nuxt
@@ -40,5 +34,3 @@ dev-dist
 
 # Prisma-Client, entsteht bei "prisma generate"
 /packages/db/src/generated
-# Alter Abzug der Live-Daten, wird nicht mehr angelegt
-/packages/db/live

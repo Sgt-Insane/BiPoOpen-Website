@@ -2,9 +2,9 @@ Every year I host a Beer Pong Tournament called "Weck BiPo Open". This year I de
 
 More information: https://simonweck.de/Work/Weck-BiPo-Open-Website
 
-## Entwicklung (neuer Aufbau)
+## Entwicklung
 
-Die Seite zieht gerade auf Nuxt, Elysia, PostgreSQL und Docker um. Gestartet wird alles über Docker, der Code liegt in `apps/` (Webseite, Admin, Knecht, API), `packages/` (geteilter Code) und `infra/` (Compose, Proxy, Skripte).
+Die Seite besteht aus Nuxt, Elysia und PostgreSQL. Gestartet wird alles über Docker, der Code liegt in `apps/` (Webseite, Admin, Knecht, API), `packages/` (geteilter Code) und `infra/` (Compose, Proxy, Skripte).
 
 Voraussetzungen: [mise](https://mise.jdx.dev) und Docker.
 
@@ -27,7 +27,3 @@ Vor einem Push: `pnpm lint:fix` und `pnpm format`. Die Pipeline prüft Linter, F
 | GitHub-Release mit Tag wie `v3.0.0` | dieselben Images gehen auf Prod              |
 
 Einrichtung des Servers: [deploy.yml](.github/workflows/deploy.yml) und [.env.example](infra/.env.example).
-
-## Alte Seite
-
-Die alte Seite (`packages/frontend`, `packages/backend`) läuft bis zur Umstellung mit npm: `npm install`, `npm run dev`. npm und pnpm ersetzen sich gegenseitig `node_modules`, nach einem Wechsel also neu installieren.

@@ -219,7 +219,7 @@ importers:
         specifier: 3.10.3
         version: 3.10.3
       typescript:
-        specifier: ~5.9.3
+        specifier: 'catalog:'
         version: 5.9.3
 
   apps/admin:

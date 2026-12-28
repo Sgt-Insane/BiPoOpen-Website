@@ -27,7 +27,7 @@ const copyFiles = (folder) => {
     recursive: true,
   });
   cpSync(
-    `${root}../../packages/frontend/src/assets/league/teams`,
+    `${root}../../packages/db/src/import/league-logos`,
     `${folder}/league-logos`,
     { recursive: true },
   );
