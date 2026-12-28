@@ -14,7 +14,7 @@ const { data, status, refresh } = await useAsyncData('home-games', () => unwrap(
         <p v-if="!data" class="bp-empty">Die Spiele konnten nicht geladen werden.</p>
         <p v-else-if="!data.games.length" class="bp-empty">Noch keine Spiele</p>
         <div v-else class="games" :class="{ 'is-loading': status === 'pending' }">
-            <GameCard v-for="game in data.games" :key="game.id" :game="game" showChip showElo @changed="refresh()" />
+            <GameCard v-for="game in data.games" :key="game.id" :game="game" show-chip show-elo @changed="refresh()" />
         </div>
         <NuxtLink :to="{ path: '/Ergebnisse', query: filter === 'all' ? {} : { typ: filter } }" class="bp-more-button">Alle Ergebnisse<i class="pi pi-chevron-right" /></NuxtLink>
     </section>

@@ -1,4 +1,4 @@
-import { type TeamIndex } from '@bipo/shared';
+import type { TeamIndex } from '@bipo/shared';
 
 // Schnick-Schnack-Schnuck mit festem Zufall: alle Handys eines Lobby-Spiels rechnen aus demselben Startwert
 // (Kennung des Live-Spiels) dieselben Runden aus. So zeigt jedes Handy dieselben Haende und denselben Gewinner,

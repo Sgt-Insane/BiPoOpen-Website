@@ -36,7 +36,7 @@ usePageMeta('Offene Shots', () => `${formatCount(open.value.length, 'Shot', 'Sho
 <template>
     <div class="debts">
         <PageHeader title="Offene Shots" />
-        <DebtStats :open="open.length" :done="drunk.length" doneLabel="schon getrunken" />
+        <DebtStats :open="open.length" :done="drunk.length" done-label="schon getrunken" />
         <p class="hint">Je 3 <InfoWord term="airball"><u>Airballs</u></InfoWord> eines Teams trinkt jede Person des Teams einen Shot.<br><NuxtLink to="/Nackte-Meilen">Nackte Meilen 🍑 <i class="pi pi-angle-right" /></NuxtLink></p>
         <section>
             <div class="bp-section-head"><h2>Wer noch trinken muss</h2></div>

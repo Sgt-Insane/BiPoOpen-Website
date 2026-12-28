@@ -19,7 +19,7 @@ const canTransfer = computed(() => can('game.edit') && props.game.competition?.t
 </script>
 
 <template>
-    <MatchElement :match="game" :showChip="showChip" :timestamp="timestamp === 'none' ? undefined : timestamp" :showElo="showElo" :compact="!showElo">
+    <MatchElement :match="game" :show-chip="showChip" :timestamp="timestamp === 'none' ? undefined : timestamp" :show-elo="showElo" :compact="!showElo">
         <template v-if="hasMeta" #meta>
             <slot name="meta" />
             <span v-if="stageName" class="stage">{{ stageName }}</span>

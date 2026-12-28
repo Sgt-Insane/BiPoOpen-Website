@@ -34,16 +34,16 @@ const openTeam = (id: string) => {
 <template>
     <p v-if="!group" class="bp-empty">Die Gruppen stehen noch nicht fest.</p>
     <div v-else ref="top" class="TournamentGroups">
-        <GroupTabs :modelValue="getGroupLetter(index)" :options="tabs" @update:modelValue="show(tabs.findIndex(({ value }) => value === $event))" />
+        <GroupTabs :model-value="getGroupLetter(index)" :options="tabs" @update:model-value="show(tabs.findIndex(({ value }) => value === $event))" />
         <div :key="group.stage.id" class="group" v-on="swipe">
             <h2>{{ group.stage.name }}</h2>
-            <StandingsTable :rows="group.rows" :teams="data.detail.teams" :zones="zones" :showDifference="settings.hasScores" showPlayers @select="openTeam">
+            <StandingsTable :rows="group.rows" :teams="data.detail.teams" :zones="zones" :show-difference="settings.hasScores" show-players @select="openTeam">
                 <span v-if="nextRound" class="bp-zone-qualify">{{ nextRound }}</span>
             </StandingsTable>
             <h2 class="games-title">Spiele</h2>
             <TournamentMatch v-for="matchup in group.stage.matchups" :key="matchup.id" :data="data" :matchup="matchup" @changed="emit('changed')" />
         </div>
-        <TournamentTeamSheet v-model:visible="isTeamOpen" :data="data" :teamId="teamId" @changed="emit('changed')" />
+        <TournamentTeamSheet v-model:visible="isTeamOpen" :data="data" :team-id="teamId" @changed="emit('changed')" />
     </div>
 </template>
 

@@ -1,3 +1,4 @@
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference -- die Datei hat keinen Inhalt zum Importieren
 /// <reference path="../wasm.d.ts" />
 import { deflateSync, crc32 } from 'node:zlib';
 import { getMediaUrl, type GameDetail } from '@bipo/shared';
@@ -85,7 +86,7 @@ const drawFace = ({ name, src, isTeam }: LoadedFace, size: number) => {
 
 // ─── Aufbau ───
 // Satori zeichnet Emoji nicht, sie wuerden als leere Kaestchen erscheinen
-const clean = (text: string) => text.replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}]/gu, '').replace(/\s+/g, ' ').trim();
+const clean = (text: string) => text.replace(/\p{Extended_Pictographic}|\u{FE0F}|\u{200D}|[\u{1F3FB}-\u{1F3FF}]/gu, '').replace(/\s+/g, ' ').trim();
 const getTitleSize = (title: string, width: number) => {
     const longestWord = Math.max(...title.split(' ').map(word => word.length));
     const size = title.length <= 14 ? 92 : title.length <= 26 ? 78 : title.length <= 44 ? 62 : 50;

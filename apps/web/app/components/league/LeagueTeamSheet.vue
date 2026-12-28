@@ -50,7 +50,7 @@ watch(() => props.teamId, () => { openId.value = undefined; });
                 <button type="button" class="row" :aria-expanded="openId === opponent.id" @click="openId = openId === opponent.id ? undefined : opponent.id">
                     <span class="opponent">
                         <span class="place">{{ place }}</span>
-                        <PlayerAvatar isTeam :name="opponent.name" :imageId="opponent.logoId" />
+                        <PlayerAvatar is-team :name="opponent.name" :image-id="opponent.logoId" />
                         <span v-fit-text class="name">{{ opponent.name }}</span>
                     </span>
                     <span v-for="(leg, index) in legs" :key="index" class="leg result" :class="leg ? (leg.own > leg.enemy ? 'is-win' : 'is-loss') : 'is-open'">{{ leg ? `${formatScore(leg.own)}:${formatScore(leg.enemy)}` : 'offen' }}</span>

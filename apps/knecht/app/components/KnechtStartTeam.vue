@@ -7,7 +7,7 @@
             <div class="kn-colors">
                 <div v-for="teamIndex in ([0, 1] as const)" :key="teamIndex" class="kn-color-card" :style="{ '--kn-team-color': getTeamColor(match, teamIndex) }">
                     <span class="kn-color-cups" aria-hidden="true"><span></span></span>
-                    <span class="kn-color-team" v-fit-text>{{ getTeamName(match, teamIndex) }}</span>
+                    <span v-fit-text class="kn-color-team">{{ getTeamName(match, teamIndex) }}</span>
                     <span class="kn-color-name">{{ colorName(teamIndex) }}</span>
                 </div>
             </div>
@@ -26,7 +26,7 @@
             <div class="kn-rps-status">{{ rps.status }}</div>
             <div class="kn-rps-hands">
                 <div v-for="teamIndex in ([0, 1] as const)" :key="teamIndex" class="kn-rps-team" :style="{ '--kn-team-color': getTeamColor(match, teamIndex) }">
-                    <span class="kn-rps-name" v-fit-text>{{ getTeamName(match, teamIndex) }}</span>
+                    <span v-fit-text class="kn-rps-name">{{ getTeamName(match, teamIndex) }}</span>
                     <span class="kn-rps-hand" :class="{ 'kn-rps-hand--shaking': rps.shaking, 'kn-rps-hand--winner': rps.winner === teamIndex }">
                         {{ rps.hands[teamIndex] }}
                     </span>
@@ -37,7 +37,8 @@
 
         <!-- Team waehlen -->
         <template v-else>
-            <button v-for="teamIndex in ([0, 1] as const)" :key="teamIndex"
+            <button
+v-for="teamIndex in ([0, 1] as const)" :key="teamIndex"
                 type="button"
                 class="kn-start-option"
                 :class="{ 'kn-start-option--active': selected === teamIndex }"
@@ -48,7 +49,7 @@
                 <PlayerAvatar :name="getTeamName(match, teamIndex)" v-bind="getTeamImage(match, teamIndex)" class="kn-start-avatar" />
                 <span class="kn-start-text">
                     <span class="kn-start-team">{{ getTeamName(match, teamIndex) }}</span>
-                    <span v-if="getPlayerNames(match, teamIndex) !== getTeamName(match, teamIndex)" class="kn-start-players" v-fit-text>{{ getPlayerNames(match, teamIndex) }}</span>
+                    <span v-if="getPlayerNames(match, teamIndex) !== getTeamName(match, teamIndex)" v-fit-text class="kn-start-players">{{ getPlayerNames(match, teamIndex) }}</span>
                 </span>
                 <span class="kn-start-check"><i v-if="selected === teamIndex" class="pi pi-check"></i></span>
             </button>
@@ -71,7 +72,7 @@
 </template>
 
 <script setup lang="ts">
-import { type TeamIndex } from '@bipo/shared';
+import type { TeamIndex } from '@bipo/shared';
 
 // skipColors: Farben stehen schon fest (z.B. in der Anstoss-Lobby gewaehlt)
 const props = defineProps<{ match: KnechtMatch; skipColors?: boolean }>();

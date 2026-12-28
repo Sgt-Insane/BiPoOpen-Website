@@ -98,7 +98,7 @@ const download = () => attempt(async () => {
 
 <template>
     <div class="MatchStory">
-        <div ref="chartHost" class="chart" :style="getStoryChartStyle(theme)" aria-hidden="true"><MatchCupChart :game="chartGame" :colors="colors" :fixedWidth="CHART_WIDTH" /></div>
+        <div ref="chartHost" class="chart" :style="getStoryChartStyle(theme)" aria-hidden="true"><MatchCupChart :game="chartGame" :colors="colors" :fixed-width="CHART_WIDTH" /></div>
 
         <div ref="track" class="track" @scroll.passive="onScroll">
             <figure v-for="{ key, label, url } in slides" :key="key">

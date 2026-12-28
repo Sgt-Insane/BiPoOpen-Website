@@ -20,7 +20,7 @@ const LABELS: Record<Wrapped['records'][number]['key'], { icon: string; label: s
             <span class="sr-icon" aria-hidden="true">{{ LABELS[key].icon }}</span>
             <span class="sr-who">
                 <span class="sr-label">{{ LABELS[key].label }}</span>
-                <span class="sr-holder"><WrappedAvatar :name="player.name" :imageId="player.imageId" :size="26" /><b v-fit-text>{{ player.name }}</b></span>
+                <span class="sr-holder"><WrappedAvatar :name="player.name" :image-id="player.imageId" :size="26" /><b v-fit-text>{{ player.name }}</b></span>
             </span>
             <span class="sr-value"><b class="wr-big">{{ formatNumber(value) }}</b><span>{{ LABELS[key].unit }}</span></span>
         </div>

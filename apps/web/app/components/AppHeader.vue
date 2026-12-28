@@ -31,10 +31,10 @@ const { storedCode } = useLobby();
         <div class="actions">
             <button v-if="canInstall" type="button" class="install" aria-label="App installieren" @click="install"><i class="pi pi-download" /><span>App</span></button>
             <button type="button" class="bp-round-btn" :aria-label="isDark ? 'Helles Design' : 'Dunkles Design'" @click="toggleColorScheme"><i class="pi" :class="isDark ? 'pi-sun' : 'pi-moon'" /></button>
-            <NuxtLink :to="PUSH_SETTINGS_PATH" class="bp-round-btn" aria-label="Benachrichtigungen"><BellIcon :isFilled="pushStatus === 'active'" /></NuxtLink>
+            <NuxtLink :to="PUSH_SETTINGS_PATH" class="bp-round-btn" aria-label="Benachrichtigungen"><BellIcon :is-filled="pushStatus === 'active'" /></NuxtLink>
             <button type="button" class="bp-round-btn" aria-label="Spieler suchen" @click="isSearchOpen = true"><i class="pi pi-search" /></button>
             <NuxtLink :to="storedCode ? `${LOBBY_PATH}/${storedCode}` : PROFILE_PATH" class="bp-round-btn profile" :aria-label="storedCode ? 'Zurück in die Lobby' : profileName ? `Profil von ${profileName}` : 'Profil'">
-                <PlayerAvatar v-if="profileName" :name="profileName" :imageId="player?.imageId" /><i v-else class="pi pi-user" />
+                <PlayerAvatar v-if="profileName" :name="profileName" :image-id="player?.imageId" /><i v-else class="pi pi-user" />
                 <span v-if="storedCode" class="dot" />
             </NuxtLink>
         </div>

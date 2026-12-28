@@ -35,7 +35,7 @@ const remove = async ({ id, teamName }: Registration) => {
         <p v-else-if="!registrations.length" class="bp-empty">Keine offenen Anmeldungen</p>
         <div v-else class="bp-card">
             <div v-for="registration in registrations" :key="registration.id" class="entry">
-                <PlayerAvatar isTeam :name="registration.teamName" :imageId="registration.logoId" />
+                <PlayerAvatar is-team :name="registration.teamName" :image-id="registration.logoId" />
                 <span class="bp-row-main">
                     <span class="bp-row-title">{{ registration.teamName }}</span>
                     <span v-for="player in registration.players" :key="player" class="bp-row-text">{{ player }}<b v-if="isNew(player)" class="new"> neuer Spieler</b></span>

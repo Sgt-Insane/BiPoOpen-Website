@@ -21,7 +21,7 @@ const toggle = (id: string) => { openId.value = openId.value === id ? undefined 
         <p v-if="!debtors.length" class="empty">{{ empty }}</p>
         <div v-for="debtor in visible" :key="debtor.player.id" class="entry">
             <button type="button" class="row" :aria-expanded="openId === debtor.player.id" @click="toggle(debtor.player.id)">
-                <PlayerAvatar :name="debtor.player.name" :imageId="debtor.player.imageId" />
+                <PlayerAvatar :name="debtor.player.name" :image-id="debtor.player.imageId" />
                 <span class="main">
                     <span class="name">{{ debtor.player.name }}</span>
                     <span class="dashes"><i v-for="index in Math.min(debtor.count, MAX_DASHES)" :key="index" /></span>

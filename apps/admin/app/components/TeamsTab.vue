@@ -16,7 +16,7 @@ const teams = computed(() => [...props.data.detail.teams].sort((a, b) => Number(
         <p v-if="!teams.length" class="bp-empty">Noch keine Teams</p>
         <div v-else class="bp-card">
             <button v-for="team in teams" :key="team.id" type="button" class="bp-row" @click="open(team)">
-                <PlayerAvatar isTeam :name="team.name" :imageId="team.logoId" :grayscale="team.withdrawn" />
+                <PlayerAvatar is-team :name="team.name" :image-id="team.logoId" :grayscale="team.withdrawn" />
                 <span class="bp-row-main">
                     <span class="bp-row-title">{{ team.name }}</span>
                     <span class="bp-row-text">{{ team.players.map(({ name }) => name).join(' & ') }}</span>

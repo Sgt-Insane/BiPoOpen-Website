@@ -39,10 +39,10 @@ const register = () => run(async () => {
         </div>
         <form v-else class="bp-card form" @submit.prevent="register">
             <label class="bp-field"><span class="bp-label">Teamname</span><input v-model="teamName" class="bp-input" required maxlength="80" autocomplete="off"></label>
-            <div class="bp-field"><span class="bp-label">Spieler 1</span><PlayerInput v-model="player1" placeholder="Vor- und Nachname" label="Spieler 1" :excludedNames="[player2]" /></div>
-            <div class="bp-field"><span class="bp-label">Spieler 2</span><PlayerInput v-model="player2" placeholder="Vor- und Nachname" label="Spieler 2" :excludedNames="[player1]" /></div>
+            <div class="bp-field"><span class="bp-label">Spieler 1</span><PlayerInput v-model="player1" placeholder="Vor- und Nachname" label="Spieler 1" :excluded-names="[player2]" /></div>
+            <div class="bp-field"><span class="bp-label">Spieler 2</span><PlayerInput v-model="player2" placeholder="Vor- und Nachname" label="Spieler 2" :excluded-names="[player1]" /></div>
             <div class="bp-field"><span class="bp-label">Teamlogo (optional)</span>
-                <div class="logo"><img v-if="logoPreview" :src="logoPreview" alt="Vorschau"><ImagePicker :name="teamName || 'Team'" isTeam :disabled="isBusy" @picked="setLogo" /></div>
+                <div class="logo"><img v-if="logoPreview" :src="logoPreview" alt="Vorschau"><ImagePicker :name="teamName || 'Team'" is-team :disabled="isBusy" @picked="setLogo" /></div>
             </div>
             <p class="bp-help">Teamname, Namen und Logo stehen danach öffentlich in der Liste der Teams. Die Anmeldung garantiert noch keinen Startplatz.</p>
             <button class="bp-btn bp-btn--primary bp-btn--wide" :disabled="isBusy || !isComplete">Anmelden</button>

@@ -58,7 +58,7 @@ const locate = () => run(async () => map.value?.showPosition(await getCurrentPos
 
 <template>
     <div class="map-page">
-        <MapCanvas v-if="isReady" ref="map" class="map" :places="places" :selectedId="selected?.id ?? null" :padding="padding" @select="select" />
+        <MapCanvas v-if="isReady" ref="map" class="map" :places="places" :selected-id="selected?.id ?? null" :padding="padding" @select="select" />
         <div ref="head" class="head"><PageHeader title="BiPo Karte" /></div>
 
         <div ref="panel" class="panel" :class="{ 'is-list': !selected }">

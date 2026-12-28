@@ -79,12 +79,12 @@ const save = async () => {
                 </label>
             </div>
             <label class="bp-field"><span class="bp-label">Name</span><input v-model="name" class="bp-input" required maxlength="80" placeholder="z. B. Weck BiPo Open 2027"></label>
-            <TournamentFields v-if="type === 'tournament'" v-model="tournamentFields" canRegister />
+            <TournamentFields v-if="type === 'tournament'" v-model="tournamentFields" can-register />
             <label v-if="type === 'league'" class="check"><input v-model="hasFinalFour" type="checkbox"> Final Four am Ende der Saison</label>
             <label class="check"><input v-model="isRanked" type="checkbox"> Zählt für Elo, Profile und Rekorde</label>
             <div class="bp-field">
                 <span class="bp-label">Teams übernehmen aus</span>
-                <MultiSelect v-model="sources" :options="sourceOptions" optionLabel="label" optionValue="value" placeholder="Keine" :maxSelectedLabels="2" selectedItemsLabel="{0} ausgewählt" :showToggleAll="false" aria-label="Teams übernehmen aus" fluid />
+                <MultiSelect v-model="sources" :options="sourceOptions" option-label="label" option-value="value" placeholder="Keine" :max-selected-labels="2" selected-items-label="{0} ausgewählt" :show-toggle-all="false" aria-label="Teams übernehmen aus" fluid />
                 <span class="bp-help">Einzelne Teams lassen sich danach hinzufügen und entfernen.</span>
             </div>
             <button class="bp-btn bp-btn--primary bp-btn--wide" :disabled="isBusy || !name.trim()">Anlegen</button>

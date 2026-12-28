@@ -16,7 +16,6 @@ const MIN_GAMES_STRICT = 20;
 const MIN_RIVAL_GAMES = 3;
 const COMEBACK_DEFICIT = 3;
 
-const firstName = (name: string) => name.split(' ')[0]!;
 const isInYear = (time: number, year: number) => new Date(time).getFullYear() === year;
 const getNight = (time: number) => new Date(time - NIGHT_SHIFT_MS).setHours(0, 0, 0, 0);
 const percentText = (value: number) => `${Math.round(value * 100)} %`;

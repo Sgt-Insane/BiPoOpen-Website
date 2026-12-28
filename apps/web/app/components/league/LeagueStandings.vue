@@ -37,7 +37,7 @@ const openTeam = (id: string) => {
                 <span v-if="slots.relegationSlots" class="bp-zone-relegation">Abstieg in die 2. Liga</span>
             </template>
         </StandingsTable>
-        <LeagueTeamSheet v-model:visible="isTeamOpen" :data="data" :teamId="teamId" @changed="emit('changed')" />
+        <LeagueTeamSheet v-model:visible="isTeamOpen" :data="data" :team-id="teamId" @changed="emit('changed')" />
     </div>
 </template>
 

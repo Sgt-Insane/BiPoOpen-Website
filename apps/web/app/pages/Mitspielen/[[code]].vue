@@ -112,14 +112,14 @@ watch(lobby, (current) => {
             <p v-if="code" class="invite">Du bist in die Lobby <b>{{ code }}</b> eingeladen.</p>
             <ProfilePicker @saved="enterFromRoute(); startSensor()" />
         </template>
-        <LobbyRoom v-else-if="lobby" :lobby="lobby" :isBusy="isBusy" @share="share" @swap="run(swap)" @kind="run(() => setKind($event))" @ready="changeReady" @leave="quit" @add="(guest, side) => run(() => addGuest(guest, side))" @remove="run(() => removePlayer($event))">
+        <LobbyRoom v-else-if="lobby" :lobby="lobby" :is-busy="isBusy" @share="share" @swap="run(swap)" @kind="run(() => setKind($event))" @ready="changeReady" @leave="quit" @add="(guest, side) => run(() => addGuest(guest, side))" @remove="run(() => removePlayer($event))">
             <LocationField v-if="lobby.isHost" ref="locationField" v-model="location" detect />
         </LobbyRoom>
-        <LobbyConnect v-else :state="bumpState" :sensor="sensor" :bumpedAt="bumpedAt" :sway="sway" :direction="direction" :isBusy="isBusy" @activate="startSensor" @bump="search" @create="run(create)" @join="enter" />
+        <LobbyConnect v-else :state="bumpState" :sensor="sensor" :bumped-at="bumpedAt" :sway="sway" :direction="direction" :is-busy="isBusy" @activate="startSensor" @bump="search" @create="run(create)" @join="enter" />
 
         <Transition name="cheers">
             <div v-if="isCheering" class="cheers" aria-live="polite">
-                <div class="cups"><LobbyCup :side="0" isSloshing :direction="1" /><LobbyCup :side="1" isSloshing /></div>
+                <div class="cups"><LobbyCup :side="0" is-sloshing :direction="1" /><LobbyCup :side="1" is-sloshing /></div>
                 <b>Prost!</b>
                 <span>Ihr seid in einer Lobby</span>
             </div>

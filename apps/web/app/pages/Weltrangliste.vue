@@ -50,7 +50,7 @@ const getKey = (players: { id: string }[]) => players.map(({ id }) => id).join('
                         <span class="elo-col-rating">Rating · {{ ELO_TREND_DAYS }} Tage</span>
                     </div>
                     <p v-if="!entries.length" class="bp-empty">Noch keine aktiven {{ noun }}.</p>
-                    <RankingRow v-for="entry in entries" :key="getKey(entry.players)" :entry="entry" :isTeam="isTeam" :expanded="expandedKey === getKey(entry.players)" @update:expanded="expandedKey = $event ? getKey(entry.players) : undefined" />
+                    <RankingRow v-for="entry in entries" :key="getKey(entry.players)" :entry="entry" :is-team="isTeam" :expanded="expandedKey === getKey(entry.players)" @update:expanded="expandedKey = $event ? getKey(entry.players) : undefined" />
                 </div>
             </template>
             <button v-if="!isInactiveOpen && ranking.inactive.length" type="button" class="elo-inactive-toggle" aria-expanded="false" @click="isInactiveOpen = true">

@@ -10,7 +10,8 @@
             <div v-if="team.players.length > 1" class="kn-edit-section">
                 <div class="kn-edit-label">Werfer</div>
                 <div class="kn-edit-chips">
-                    <button v-for="(player, playerIndex) in team.players" :key="playerIndex"
+                    <button
+v-for="(player, playerIndex) in team.players" :key="playerIndex"
                         type="button"
                         class="kn-edit-chip"
                         :class="{ 'kn-edit-chip--active': draft.player === playerIndex }"
@@ -23,7 +24,8 @@
             <div class="kn-edit-section">
                 <div class="kn-edit-label">Ergebnis</div>
                 <div class="kn-edit-chips">
-                    <button v-for="option in OUTCOMES" :key="option.value"
+                    <button
+v-for="option in OUTCOMES" :key="option.value"
                         type="button"
                         class="kn-edit-chip"
                         :class="{ 'kn-edit-chip--active': draft.outcome === option.value }"
@@ -36,7 +38,8 @@
             <div v-if="draft.outcome === 'trickshot'" class="kn-edit-section">
                 <div class="kn-edit-label">Gefangen von</div>
                 <div class="kn-edit-chips">
-                    <button v-for="(player, playerIndex) in team.players" :key="playerIndex"
+                    <button
+v-for="(player, playerIndex) in team.players" :key="playerIndex"
                         type="button"
                         class="kn-edit-chip"
                         :class="{ 'kn-edit-chip--active': draft.catcher === playerIndex }"
@@ -50,7 +53,8 @@
                     <div class="kn-edit-label">Becher <span class="kn-edit-label-hint">gestrichelt = bisher eingetragen</span></div>
                     <div class="kn-edit-pyramid">
                         <div v-for="(row, rowIndex) in CUP_ROWS" :key="rowIndex" class="kn-edit-row">
-                            <button v-for="cup in row" :key="cup"
+                            <button
+v-for="cup in row" :key="cup"
                                 type="button"
                                 class="kn-edit-cup"
                                 :class="{ 'kn-edit-cup--active': draft.cup === cup, 'kn-edit-cup--original': originalCup === cup && draft.cup !== cup }"

@@ -29,7 +29,7 @@ const reload = async () => {
         <p v-else-if="!results.length" class="bp-empty">Kein Spieler gefunden</p>
         <div v-else class="bp-card">
             <button v-for="player in results.slice(0, limit)" :key="player.id" type="button" class="bp-row" @click="open(player)">
-                <PlayerAvatar :name="player.name" :imageId="player.imageId" />
+                <PlayerAvatar :name="player.name" :image-id="player.imageId" />
                 <span class="bp-row-main">
                     <span class="bp-row-title">{{ player.name }}</span>
                     <span class="bp-row-text">{{ player.gameCount === 1 ? '1 Spiel' : `${player.gameCount} Spiele` }}</span>

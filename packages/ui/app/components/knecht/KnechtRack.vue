@@ -66,7 +66,7 @@
                 <button type="button" class="kn-path-button kn-path-button--primary" :disabled="!pathResult" @click="commitPath">Eintragen</button>
             </div>
         </div>
-        <KnechtBallPath v-if="isTarget && (path.length || hold?.active)" :path="path" :problems="pathProblems" :hold="loupe" :geometry="holdGeometry" :hittable="game.hittableCups.value" :ballSize="getBallSize()" />
+        <KnechtBallPath v-if="isTarget && (path.length || hold?.active)" :path="path" :problems="pathProblems" :hold="loupe" :geometry="holdGeometry" :hittable="game.hittableCups.value" :ball-size="getBallSize()" />
 
         <!-- Zusatzbecher waehlen (Bouncer, Bombe) -->
         <div v-if="isTarget && game.pick.value" class="kn-pick" @click.stop>

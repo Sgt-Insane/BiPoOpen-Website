@@ -30,9 +30,9 @@ const rating = computed(() => (props.elo?.length ? Math.round(props.elo.reduce((
     >
         <div class="mt-team">
             <div v-if="side.team?.logoId || side.players.length" class="mt-team-avatars">
-                <PlayerAvatar v-if="side.team?.logoId" isTeam class="mt-avatar" :name="side.team.name" :imageId="side.team.logoId" :grayscale="isLoser" />
+                <PlayerAvatar v-if="side.team?.logoId" is-team class="mt-avatar" :name="side.team.name" :image-id="side.team.logoId" :grayscale="isLoser" />
                 <template v-else>
-                    <PlayerAvatar v-for="({ player }, index) in players" :key="index" class="mt-avatar" :name="player?.name ?? '?'" :imageId="player?.imageId" :grayscale="isLoser" />
+                    <PlayerAvatar v-for="({ player }, index) in players" :key="index" class="mt-avatar" :name="player?.name ?? '?'" :image-id="player?.imageId" :grayscale="isLoser" />
                 </template>
             </div>
             <div class="mt-team-main">
@@ -41,14 +41,14 @@ const rating = computed(() => (props.elo?.length ? Math.round(props.elo.reduce((
                     <div class="mt-team-score">{{ side.score === null ? '–' : formatScore(side.score) }}</div>
                 </div>
                 <div v-if="rating && (showElo || singleDelta !== undefined)" class="mt-team-elo">
-                    <EloChip :rating="rating" :delta="singleDelta" :isAverage="elo!.length > 1" />
+                    <EloChip :rating="rating" :delta="singleDelta" :is-average="elo!.length > 1" />
                 </div>
             </div>
         </div>
 
         <div v-if="isExpanded && players.length > 1" class="mt-team-players">
             <div v-for="({ player, score, elo: playerElo }, index) in players" :key="index" class="mt-team-player">
-                <PlayerAvatar class="mt-player-avatar" :name="player?.name ?? '?'" :imageId="player?.imageId" :grayscale="isLoser" />
+                <PlayerAvatar class="mt-player-avatar" :name="player?.name ?? '?'" :image-id="player?.imageId" :grayscale="isLoser" />
                 <div class="mt-team-player-name">
                     {{ player?.name ?? UNKNOWN_PLAYER }}
                     <EloChip v-if="playerElo" class="mt-team-player-elo" :rating="playerElo.rating" :delta="playerElo.delta" />

@@ -1,0 +1,10 @@
+# Die alte Seite bekommt nur noch Fehlerbehebungen
+packages/frontend
+packages/backend
+# Erzeugte Dateien
+pnpm-lock.yaml
+package-lock.json
+packages/db/prisma/migrations
+packages/db/src/generated
+.nuxt
+.output

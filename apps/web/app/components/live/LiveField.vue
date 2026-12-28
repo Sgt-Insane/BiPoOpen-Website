@@ -32,18 +32,18 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWideChange));
     <div class="LiveField" :class="{ 'is-wide': isWide }">
         <template v-if="isWide">
             <div v-for="side in ([0, 1] as const)" :key="side" class="side" :class="{ 'is-target': isTarget(side) }">
-                <KnechtPlayers :game="field" :teamIndex="side" :compact="isTarget(side)" readonly />
+                <KnechtPlayers :game="field" :team-index="side" :compact="isTarget(side)" readonly />
                 <div class="rack">
-                    <KnechtRack :game="field" :teamIndex="side" :direction="side ? 'right' : 'left'" :isTarget="isTarget(side)" :owners="owners.racks[side]" showDrinkers readonly />
+                    <KnechtRack :game="field" :team-index="side" :direction="side ? 'right' : 'left'" :is-target="isTarget(side)" :owners="owners.racks[side]" show-drinkers readonly />
                 </div>
             </div>
         </template>
         <template v-else>
-            <KnechtPlayers :game="field" :teamIndex="1" :compact="isTarget(1)" readonly />
+            <KnechtPlayers :game="field" :team-index="1" :compact="isTarget(1)" readonly />
             <div v-for="side in ([1, 0] as const)" :key="side" class="rack" :class="{ 'is-target': isTarget(side) }">
-                <KnechtRack :game="field" :teamIndex="side" :direction="side ? 'up' : 'down'" :isTarget="isTarget(side)" :owners="owners.racks[side]" showDrinkers readonly />
+                <KnechtRack :game="field" :team-index="side" :direction="side ? 'up' : 'down'" :is-target="isTarget(side)" :owners="owners.racks[side]" show-drinkers readonly />
             </div>
-            <KnechtPlayers :game="field" :teamIndex="0" :compact="isTarget(0)" readonly />
+            <KnechtPlayers :game="field" :team-index="0" :compact="isTarget(0)" readonly />
         </template>
         <KnechtCelebration :celebration="field.celebration.value" class="celebration" />
     </div>

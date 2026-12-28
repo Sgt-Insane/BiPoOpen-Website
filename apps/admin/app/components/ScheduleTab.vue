@@ -76,15 +76,15 @@ const save = async () => {
                 <p v-if="!seasonGames(stage).length" class="bp-empty">Noch keine Spiele</p>
             </template>
             <div v-else class="matchups">
-                <MatchupCard v-for="matchup in stage.matchups" :key="matchup.id" :data="data" :stage="stage" :matchup="matchup" :canChange="stage.type !== 'group'" @changed="emit('changed')" @change="edit(stage, matchup)" />
+                <MatchupCard v-for="matchup in stage.matchups" :key="matchup.id" :data="data" :stage="stage" :matchup="matchup" :can-change="stage.type !== 'group'" @changed="emit('changed')" @change="edit(stage, matchup)" />
             </div>
         </section>
 
         <BottomSheet v-model:visible="isEditing" fit>
             <template #header><h2 class="sheet-title">Paarung ändern · {{ editing?.stage.name }}</h2></template>
             <form class="edit" @submit.prevent="save">
-                <TeamSelect v-model="team1Id" :teams="options" :excludedIds="[team2Id]" label="Team 1" placeholder="Steht noch nicht fest" showClear />
-                <TeamSelect v-model="team2Id" :teams="options" :excludedIds="[team1Id]" label="Team 2" placeholder="Steht noch nicht fest" showClear />
+                <TeamSelect v-model="team1Id" :teams="options" :excluded-ids="[team2Id]" label="Team 1" placeholder="Steht noch nicht fest" show-clear />
+                <TeamSelect v-model="team2Id" :teams="options" :excluded-ids="[team1Id]" label="Team 2" placeholder="Steht noch nicht fest" show-clear />
                 <p class="bp-help">Normalerweise nicht nötig: Die K.o.-Runde füllt sich nach den Ergebnissen von selbst.</p>
                 <button class="bp-btn bp-btn--primary bp-btn--wide" :disabled="isBusy">Speichern</button>
             </form>

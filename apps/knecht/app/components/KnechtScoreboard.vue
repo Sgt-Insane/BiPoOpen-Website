@@ -1,13 +1,14 @@
 <template>
     <div class="KnechtScoreboard">
-        <div v-for="teamIndex in ([0, 1] as const)" :key="teamIndex"
+        <div
+v-for="teamIndex in ([0, 1] as const)" :key="teamIndex"
             class="kn-score-team"
             :class="{ 'kn-score-team--winner': state.winnerTeamIndex === teamIndex }"
             :style="{ '--kn-team-color': getTeamColor(match, teamIndex) }"
         >
             <div class="kn-score-header">
                 <PlayerAvatar :name="getTeamName(match, teamIndex)" v-bind="getTeamImage(match, teamIndex)" class="kn-score-logo" />
-                <span class="kn-score-name" v-fit-text>{{ getTeamName(match, teamIndex) }}</span>
+                <span v-fit-text class="kn-score-name">{{ getTeamName(match, teamIndex) }}</span>
                 <span v-if="state.winnerTeamIndex === teamIndex" class="kn-win-badge">Sieg</span>
                 <span class="kn-score-total">{{ formatPoints(teamPoints[teamIndex]) }}</span>
             </div>
@@ -42,8 +43,8 @@ import { getAccuracy, getTeamPoints, type KnechtState, type TeamIndex } from '@b
 const props = defineProps<{ match: KnechtMatch; state: KnechtState }>();
 
 const teamPoints = computed(() => getTeamPoints(props.state));
-const stats = computed(() => getKnechtStats(props.match, props.state));
-const statsOf = (teamIndex: TeamIndex) => stats.value.filter(entry => entry.side === teamIndex);
+const allStats = computed(() => getKnechtStats(props.match, props.state));
+const statsOf = (teamIndex: TeamIndex) => allStats.value.filter(entry => entry.side === teamIndex);
 
 const getSpecials = (stats: KnechtPlayerStats) => ([
     stats.bombs && { icon: 'bomb', text: `${stats.bombs} Bombe${stats.bombs > 1 ? 'n' : ''}` },

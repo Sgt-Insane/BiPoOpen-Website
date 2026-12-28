@@ -121,7 +121,7 @@ const applyPicked = () => {
             <div class="grid">
                 <button v-for="team in teams" :key="team.id" type="button" class="pick" role="checkbox" :aria-checked="pickedIds.includes(team.id)" @click="togglePicked(team.id)">
                     <span class="pick-mark"><i class="pi pi-check" /></span>
-                    <PlayerAvatar isTeam :name="team.name" :imageId="team.logoId" />
+                    <PlayerAvatar is-team :name="team.name" :image-id="team.logoId" />
                     {{ team.name }}
                     <small v-if="drawnIds.includes(team.id)">ausgelost</small>
                 </button>
@@ -152,7 +152,7 @@ const applyPicked = () => {
                     <template v-for="(team, side) in drawn" :key="side">
                         <b v-if="side" class="vs">vs</b>
                         <div class="slot" :class="{ 'is-empty': !team }">
-                            <PlayerAvatar v-if="team" isTeam :name="team.name" :imageId="team.logoId" />
+                            <PlayerAvatar v-if="team" is-team :name="team.name" :image-id="team.logoId" />
                             <span v-else class="question">?</span>
                             {{ team?.name ?? (side ? 'Gegner' : 'Team') }}
                         </div>
@@ -168,11 +168,11 @@ const applyPicked = () => {
             <template v-if="pairs.length">
                 <div class="line pairs-head"><b>Ausgeloste Spiele ({{ pairs.length }})</b><button type="button" class="bp-btn bp-btn--small" :disabled="isSpinning" @click="restart">Neu starten</button></div>
                 <div v-for="[home, away] in pairs" :key="home.id" class="pair">
-                    <PlayerAvatar isTeam :name="home.name" :imageId="home.logoId" />
+                    <PlayerAvatar is-team :name="home.name" :image-id="home.logoId" />
                     <span v-fit-text>{{ home.name }}</span>
                     <b class="vs">vs</b>
                     <span v-fit-text class="away">{{ away.name }}</span>
-                    <PlayerAvatar isTeam :name="away.name" :imageId="away.logoId" />
+                    <PlayerAvatar is-team :name="away.name" :image-id="away.logoId" />
                 </div>
             </template>
         </template>

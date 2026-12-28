@@ -27,7 +27,7 @@ const openFirst = async () => {
             <p v-if="!results.length" class="bp-empty">Kein Spieler gefunden</p>
             <div v-else class="list">
                 <NuxtLink v-for="player in results" :key="player.id" :to="getPlayerPath(player)" class="row" @click="emit('done')">
-                    <PlayerAvatar :name="player.name" :imageId="player.imageId" />
+                    <PlayerAvatar :name="player.name" :image-id="player.imageId" />
                     <span v-fit-text class="name">{{ player.name }}</span>
                     <EloChip v-if="player.elo" :rating="player.elo.rating" />
                     <span class="count">{{ formatGameCount(player.gameCount) }}</span>

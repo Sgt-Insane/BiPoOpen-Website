@@ -41,11 +41,11 @@ const text = computed(() => {
     <div class="LobbyConnect">
         <section class="bump bp-card" :class="{ 'is-searching': state === 'searching' }">
             <div v-if="sensor === 'waiting'" class="phones" aria-hidden="true">
-                <span class="phone"><PlayerAvatar :name="name ?? ''" :imageId="player?.imageId" /></span>
+                <span class="phone"><PlayerAvatar :name="name ?? ''" :image-id="player?.imageId" /></span>
                 <span class="spark">✦</span>
                 <span class="phone phone--right"><i class="pi pi-user" /></span>
             </div>
-            <LobbyCup v-else class="cup" :side="side ?? 0" :isSloshing="isSloshing" :sway="isSloshing ? 0 : sway" :direction="direction" />
+            <LobbyCup v-else class="cup" :side="side ?? 0" :is-sloshing="isSloshing" :sway="isSloshing ? 0 : sway" :direction="direction" />
             <h2>{{ state === 'searching' ? 'Suche Gegenüber …' : 'Anstoßen 🍻' }}</h2>
             <p aria-live="polite">{{ text }}</p>
             <span v-if="sensor === 'active'" class="ready" :class="{ 'is-hit': state === 'searching' }">{{ state === 'searching' ? 'Angestoßen!' : 'Bereit, jetzt anstoßen' }}</span>

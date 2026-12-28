@@ -65,7 +65,7 @@ watch(search, () => {
         <div v-if="!games" aria-busy="true"><div v-for="index in 6" :key="index" class="bp-skeleton bp-skeleton-match" /></div>
         <p v-else-if="!games.length" class="bp-empty">{{ search.trim() ? `Keine Spiele mit „${search.trim()}“` : 'Keine Spiele' }}</p>
         <div v-else>
-            <GameCard v-for="game in games" :key="game.id" :game="game" showChip @changed="refresh" />
+            <GameCard v-for="game in games" :key="game.id" :game="game" show-chip @changed="refresh" />
             <button v-if="games.length < total" type="button" class="bp-btn bp-btn--wide" :disabled="isBusy" @click="loadMore">Mehr laden</button>
         </div>
     </div>

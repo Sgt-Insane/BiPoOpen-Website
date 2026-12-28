@@ -11,20 +11,20 @@ const selected = computed(() => props.teams.find(({ id }) => id === teamId.value
     <Select
         v-model="teamId"
         :options="options"
-        optionLabel="name"
-        optionValue="id"
+        option-label="name"
+        option-value="id"
         :filter="teams.length > 8"
-        filterPlaceholder="Team suchen"
+        filter-placeholder="Team suchen"
         :aria-label="label ?? 'Team'"
-        :showClear="showClear"
+        :show-clear="showClear"
         fluid
     >
         <template #value>
-            <span v-if="selected" class="ts-team"><PlayerAvatar isTeam :name="selected.name" :imageId="selected.logoId" />{{ selected.name }}</span>
+            <span v-if="selected" class="ts-team"><PlayerAvatar is-team :name="selected.name" :image-id="selected.logoId" />{{ selected.name }}</span>
             <span v-else class="ts-placeholder">{{ placeholder ?? 'Team wählen' }}</span>
         </template>
         <template #option="{ option }">
-            <span class="ts-team"><PlayerAvatar isTeam :name="option.name" :imageId="option.logoId" />{{ option.name }}</span>
+            <span class="ts-team"><PlayerAvatar is-team :name="option.name" :image-id="option.logoId" />{{ option.name }}</span>
         </template>
     </Select>
 </template>

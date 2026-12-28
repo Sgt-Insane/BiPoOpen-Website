@@ -19,7 +19,7 @@ const hasWon = ({ sides: [side1, side2] }: Game) => (side1.players.some(({ playe
             <h2>Letzte Spiele</h2>
             <button v-if="!hasMore && remaining > 0" type="button" class="all" :disabled="isBusy" @click="loadMore">Alle {{ total.toLocaleString('de-DE') }} <i class="pi pi-angle-right" /></button>
         </div>
-        <GameCard v-for="game in games" :key="game.id" :game="game" showChip showElo @changed="onChanged">
+        <GameCard v-for="game in games" :key="game.id" :game="game" show-chip show-elo @changed="onChanged">
             <template #meta><span class="result" :class="hasWon(game) ? 'is-win' : 'is-loss'">{{ hasWon(game) ? 'Sieg' : 'Niederlage' }}</span></template>
         </GameCard>
         <button v-if="hasMore && remaining > 0" type="button" class="bp-more-button" :disabled="isBusy" @click="loadMore">Mehr anzeigen ({{ remaining.toLocaleString('de-DE') }} weitere)</button>

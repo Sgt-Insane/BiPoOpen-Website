@@ -7,7 +7,7 @@ defineProps<{ player: Player; date: string }>();
 
 <template>
     <div class="DebtDone">
-        <PlayerAvatar :name="player.name" :imageId="player.imageId" />
+        <PlayerAvatar :name="player.name" :image-id="player.imageId" />
         <NuxtLink :to="getPlayerPath(player)" class="name">{{ player.name }}</NuxtLink>
         <slot><span class="date">{{ date }} ✓</span></slot>
     </div>

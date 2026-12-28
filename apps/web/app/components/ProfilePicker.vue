@@ -29,7 +29,7 @@ const remove = () => {
 <template>
     <div class="ProfilePicker bp-card">
         <div v-if="name && !isEditing" class="current">
-            <PlayerAvatar :name="name" :imageId="player?.imageId" />
+            <PlayerAvatar :name="name" :image-id="player?.imageId" />
             <div class="text">
                 <b v-fit-text>{{ name }}</b>
                 <span>Spielt auf diesem Handy</span>

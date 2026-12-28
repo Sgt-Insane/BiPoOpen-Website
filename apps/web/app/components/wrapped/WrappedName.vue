@@ -31,7 +31,7 @@ const start = async () => { if (await run(() => choose(selected.value!.slug))) n
 
     <!-- Ausgewaehlt: klar als Karte mit Haken -->
     <div v-if="selected" class="sn-selected wr-a2">
-        <WrappedAvatar :name="selected.name" :imageId="selected.imageId" :size="48" />
+        <WrappedAvatar :name="selected.name" :image-id="selected.imageId" :size="48" />
         <span class="sn-player-text">
             <b v-fit-text class="sn-player-name">{{ selected.name }}</b>
             <span class="sn-player-sub">{{ getSubline(selected) }}</span>
@@ -66,7 +66,7 @@ const start = async () => { if (await run(() => choose(selected.value!.slug))) n
         <ul v-if="isOpen" id="sn-results" class="sn-results" role="listbox">
             <li v-for="result in results" :key="result.id" role="option" :aria-selected="false">
                 <button type="button" class="sn-result" @pointerdown.prevent @click="pick(result)">
-                    <WrappedAvatar :name="result.name" :imageId="result.imageId" :size="36" />
+                    <WrappedAvatar :name="result.name" :image-id="result.imageId" :size="36" />
                     <span class="sn-player-text">
                         <span class="sn-result-name">{{ result.name }}</span>
                         <span class="sn-player-sub">{{ getSubline(result) }}</span>

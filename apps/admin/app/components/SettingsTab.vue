@@ -54,7 +54,7 @@ const remove = async () => {
     <form class="SettingsTab" @submit.prevent="save">
         <div class="bp-card box">
             <label class="bp-field"><span class="bp-label">Name</span><input v-model="name" class="bp-input" required maxlength="80"></label>
-            <TournamentFields v-if="competition.type === 'tournament'" v-model="fields" :canRegister="!data.detail.stages.length" />
+            <TournamentFields v-if="competition.type === 'tournament'" v-model="fields" :can-register="!data.detail.stages.length" />
             <template v-if="competition.type === 'league'">
                 <label v-for="{ key, label } in SLOTS" :key="key" class="bp-field"><span class="bp-label">{{ label }}</span><input v-model.number="slots[key]" type="number" min="0" max="20" required class="bp-input"></label>
             </template>

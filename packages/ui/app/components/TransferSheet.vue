@@ -80,15 +80,15 @@ const save = async () => {
     <BottomSheet v-model:visible="visible">
         <template #header><h2 class="sheet-title">Spiel übertragen</h2></template>
         <form class="TransferSheet" @submit.prevent="save">
-            <MatchElement :match="game" showChip timestamp="date" compact />
+            <MatchElement :match="game" show-chip timestamp="date" compact />
             <div class="bp-field">
                 <span class="bp-label">Übertragen nach</span>
-                <Select v-model="target" :options="targets" optionLabel="label" optionValue="value" placeholder="Wählen" aria-label="Übertragen nach" fluid />
+                <Select v-model="target" :options="targets" option-label="label" option-value="value" placeholder="Wählen" aria-label="Übertragen nach" fluid />
             </div>
             <template v-if="detail">
                 <div v-for="side in ([0, 1] as const)" :key="side" class="bp-field">
                     <span class="bp-label">{{ getSideName(game.sides[side]) || `Seite ${side + 1}` }} spielte für</span>
-                    <TeamSelect v-model="teamIds[side]" :teams="detail.teams.filter(team => !team.withdrawn)" :excludedIds="[teamIds[side ? 0 : 1]]" />
+                    <TeamSelect v-model="teamIds[side]" :teams="detail.teams.filter(team => !team.withdrawn)" :excluded-ids="[teamIds[side ? 0 : 1]]" />
                 </div>
                 <p v-if="place" class="bp-help">Kommt in: <b>{{ place.stage.name }}</b></p>
                 <p v-else-if="teamIds.every(Boolean)" class="bp-notice">Diese Teams haben dort keine offene Paarung.</p>

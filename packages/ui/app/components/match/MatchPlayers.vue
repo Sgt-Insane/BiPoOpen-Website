@@ -34,7 +34,7 @@ const teams = computed(() => {
         <div v-for="{ side, players } in teams" :key="side" class="team" :style="{ '--side-color': colors[side] }">
             <div v-for="{ key, player, name, shortName, points, throws, accuracy, throwTime, elo, award } in players" :key="key" class="player" :class="{ 'is-open': openKey === key }">
                 <button type="button" class="summary" :aria-expanded="openKey === key" @click="openKey = openKey === key ? undefined : key">
-                    <PlayerAvatar :name="name" :imageId="player?.imageId" class="avatar" />
+                    <PlayerAvatar :name="name" :image-id="player?.imageId" class="avatar" />
                     <span class="main">
                         <span class="name">{{ name }}</span>
                         <EloChip v-if="elo" :rating="elo.rating" :delta="elo.delta" />

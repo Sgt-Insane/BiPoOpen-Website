@@ -123,7 +123,7 @@ const save = async () => {
             <section v-for="side in ([0, 1] as const)" :key="side" class="ge-side" :class="{ 'ge-side--winner': isWinner(side) }">
                 <header class="ge-side-header">
                     <template v-if="!isOpenGame && !canPickTeams">
-                        <PlayerAvatar isTeam :name="getTeam(side)?.name ?? '?'" :imageId="getTeam(side)?.logoId" />
+                        <PlayerAvatar is-team :name="getTeam(side)?.name ?? '?'" :image-id="getTeam(side)?.logoId" />
                         <span v-fit-text class="ge-team-name">{{ getTeam(side)?.name }}</span>
                     </template>
                     <span v-else class="bp-section-title ge-side-label">Team {{ side + 1 }}</span>
@@ -133,16 +133,16 @@ const save = async () => {
 
                 <TeamSelect
                     v-if="canPickTeams"
-                    :modelValue="sides[side].teamId"
+                    :model-value="sides[side].teamId"
                     :teams="teams"
-                    :excludedIds="[sides[side ? 0 : 1].teamId]"
+                    :excluded-ids="[sides[side ? 0 : 1].teamId]"
                     :label="`Team ${side + 1}`"
-                    @update:modelValue="setTeam(side, $event)"
+                    @update:model-value="setTeam(side, $event)"
                 />
 
                 <div v-for="(player, index) in sides[side].players" :key="index" class="ge-player">
                     <div v-if="isOpenGame" class="ge-player-line">
-                        <PlayerInput v-model="player.name" class="ge-player-input" :excludedNames="names.filter(name => name !== player.name)" :label="`Team ${side + 1}, Spieler ${index + 1}`" />
+                        <PlayerInput v-model="player.name" class="ge-player-input" :excluded-names="names.filter(name => name !== player.name)" :label="`Team ${side + 1}, Spieler ${index + 1}`" />
                         <button v-if="sides[side].players.length > 1 && !isLocked" type="button" class="bp-btn" aria-label="Spieler entfernen" @click="sides[side].players.splice(index, 1)"><i class="pi pi-times" /></button>
                     </div>
                     <span v-else-if="hasPlayerScores && sides[side].players.length > 1" class="bp-label">{{ player.name }}</span>

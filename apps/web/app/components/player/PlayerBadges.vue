@@ -36,7 +36,7 @@ const dateFormat = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin' 
             </div>
         </template>
 
-        <Dialog v-model:visible="isOpen" modal dismissableMask :showHeader="false" :style="{ width: '340px', maxWidth: 'calc(100vw - 32px)' }" :aria-label="selected?.label">
+        <Dialog v-model:visible="isOpen" modal dismissable-mask :show-header="false" :style="{ width: '340px', maxWidth: 'calc(100vw - 32px)' }" :aria-label="selected?.label">
             <div v-if="selected" class="detail">
                 <span class="detail-icon" :class="{ 'is-gray': !selected.isUnlocked }">{{ selected.emoji }}</span>
                 <b>{{ selected.label }}</b>

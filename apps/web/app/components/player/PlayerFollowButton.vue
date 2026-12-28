@@ -31,7 +31,7 @@ const toggle = async () => {
 
 <template>
     <button type="button" class="PlayerFollowButton" :class="{ 'is-active': isActive }" :aria-pressed="isActive" :disabled="isBusy || (status === 'active' && !settings)" @click="toggle">
-        <BellIcon :isFilled="isActive" /><span>{{ isActive ? 'Folge ich' : 'Folgen' }}</span>
+        <BellIcon :is-filled="isActive" /><span>{{ isActive ? 'Folge ich' : 'Folgen' }}</span>
     </button>
 </template>
 

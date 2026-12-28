@@ -1,8 +1,6 @@
 import type { Game, GameCreate, GameQuery } from '@bipo/shared';
 import type { LegacyData, LegacyGame } from '@bipo/db/testing';
-import { treaty } from '@elysiajs/eden';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { App } from '../src/app';
 import { startApi, type Api } from './server';
 
 const leagueGame = (id: string, team1: string, team2: string, extra: Partial<LegacyGame>): LegacyGame => ({
@@ -43,14 +41,13 @@ const openGame = (extra: Partial<GameCreate> = {}): GameCreate => ({
 let api: Api;
 let db: Api['db'];
 let baseUrl: string;
-let sessionCookie: string;
 let guest: Api['guest'];
 let admin: Api['admin'];
 let logIn: Api['logIn'];
 
 beforeAll(async () => {
     api = await startApi(data);
-    ({ db, baseUrl, sessionCookie, guest, admin, logIn } = api);
+    ({ db, baseUrl, guest, admin, logIn } = api);
 });
 afterAll(() => api?.stop());
 

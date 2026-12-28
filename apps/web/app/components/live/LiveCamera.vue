@@ -177,7 +177,7 @@ onBeforeUnmount(() => {
     <div class="LiveCamera">
         <section v-if="!isChosen" class="bp-card">
             <h2 class="bp-section-title">Welches Spiel?</h2>
-            <LiveGameCard v-for="live in games" :key="live.id" :live="live" isSelectable @select="choose(live.id)" />
+            <LiveGameCard v-for="live in games" :key="live.id" :live="live" is-selectable @select="choose(live.id)" />
             <p v-if="!games.length">Gerade läuft kein Spiel. Starte auf einem anderen Handy eins im BiPo Knecht, nach dem Anwurf erscheint es hier.</p>
         </section>
 

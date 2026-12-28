@@ -32,7 +32,7 @@ const openProfile = (entry: MvpEntry) => navigateTo(getPlayerPath(entry.player))
             <tr v-for="entry in sorted" :key="entry.player.id" @click="openProfile(entry)">
                 <td :class="`place-${entry.place}`" class="place">{{ entry.place }}</td>
                 <td class="name">
-                    <NuxtLink :to="getPlayerPath(entry.player)" class="player" @click.stop><PlayerAvatar :name="entry.player.name" :imageId="entry.player.imageId" />{{ entry.player.name }}</NuxtLink>
+                    <NuxtLink :to="getPlayerPath(entry.player)" class="player" @click.stop><PlayerAvatar :name="entry.player.name" :image-id="entry.player.imageId" />{{ entry.player.name }}</NuxtLink>
                 </td>
                 <td class="average">{{ formatAverage(entry.average) }}</td>
                 <td>{{ formatScore(entry.hits) }}</td>

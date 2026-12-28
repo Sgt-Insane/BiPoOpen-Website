@@ -97,7 +97,7 @@ const save = async () => {
             <h2 class="bp-section-title">Ohne Gruppe</h2>
             <div class="bp-card">
                 <button v-for="team in unassigned" :key="team.id" type="button" class="bp-row team" :class="{ 'is-selected': team.id === selectedId }" :disabled="isPlayed" @click="selectedId = team.id === selectedId ? undefined : team.id">
-                    <PlayerAvatar isTeam :name="team.name" :imageId="team.logoId" /><span class="bp-row-title">{{ team.name }}</span>
+                    <PlayerAvatar is-team :name="team.name" :image-id="team.logoId" /><span class="bp-row-title">{{ team.name }}</span>
                 </button>
             </div>
         </section>
@@ -109,7 +109,7 @@ const save = async () => {
                     <button v-if="selectedId && !group.includes(selectedId)" type="button" class="bp-btn bp-btn--small" @click="move(selectedId, index)">Hierher</button>
                 </header>
                 <button v-for="id in group" :key="id" type="button" class="bp-row team" :class="{ 'is-selected': id === selectedId }" :aria-pressed="id === selectedId" :disabled="isPlayed" @click="pick(id)">
-                    <PlayerAvatar isTeam :name="getTeam(id)?.name ?? '?'" :imageId="getTeam(id)?.logoId" />
+                    <PlayerAvatar is-team :name="getTeam(id)?.name ?? '?'" :image-id="getTeam(id)?.logoId" />
                     <span class="bp-row-main">
                         <span class="bp-row-title">{{ getTeam(id)?.name }}</span>
                         <span class="bp-row-text">{{ getTeam(id)?.players.map(({ name }) => name).join(' & ') }}</span>

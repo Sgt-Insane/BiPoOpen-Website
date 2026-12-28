@@ -79,14 +79,14 @@ const remove = async () => {
                 <div class="line"><span class="bp-label">Freilose ({{ byes.length }} von {{ byeCount }})</span><button type="button" class="bp-btn bp-btn--small" @click="drawByes">Auslosen</button></div>
                 <div class="byes">
                     <button v-for="team in remaining" :key="team.id" type="button" class="bye" :aria-pressed="byes.includes(team.id)" :disabled="!byes.includes(team.id) && byes.length >= byeCount" @click="toggleBye(team.id)">
-                        <PlayerAvatar isTeam :name="team.name" :imageId="team.logoId" />{{ team.name }}
+                        <PlayerAvatar is-team :name="team.name" :image-id="team.logoId" />{{ team.name }}
                     </button>
                 </div>
             </div>
             <div class="bp-field">
                 <div class="line"><span class="bp-label">Paarungen</span><button type="button" class="bp-btn bp-btn--small" :disabled="byes.length < byeCount" @click="drawPairings">Auslosen</button></div>
                 <div v-for="(pairing, index) in pairings" :key="index" class="pairing">
-                    <TeamSelect v-for="side in ([0, 1] as const)" :key="side" v-model="pairing[side]" :teams="players" :excludedIds="used" :label="`Paarung ${index + 1}, Team ${side + 1}`" showClear />
+                    <TeamSelect v-for="side in ([0, 1] as const)" :key="side" v-model="pairing[side]" :teams="players" :excluded-ids="used" :label="`Paarung ${index + 1}, Team ${side + 1}`" show-clear />
                 </div>
             </div>
             <button class="bp-btn bp-btn--primary bp-btn--wide" :disabled="!!blocker || isBusy">{{ blocker || 'Runde festlegen' }}</button>

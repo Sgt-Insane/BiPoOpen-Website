@@ -9,7 +9,7 @@ const view = computed(() => getLiveView(props.live, Date.now()));
 
 <template>
     <div class="LiveGameCard" :class="{ 'is-paused': live.state.isPaused }">
-        <MatchElement :match="view.game" isLive showChip>
+        <MatchElement :match="view.game" is-live show-chip>
             <template v-if="view.minute !== null" #meta><b class="minute">{{ view.minute }}'</b></template>
             <template #bottom>
                 <!-- Die Flaeche des Links liegt ueber der ganzen Kachel -->

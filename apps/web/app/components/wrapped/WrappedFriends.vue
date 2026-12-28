@@ -22,7 +22,7 @@ const rows = computed(() => {
         <div v-for="({ label, color, players, text, value }, index) in rows" :key="label" class="wr-tile sf-tile" :class="`wr-a${index + 2}`">
             <span class="wr-kick sf-label" :style="{ color }">{{ label }}</span>
             <span class="sf-row">
-                <span class="sf-avatars"><WrappedAvatar v-for="({ id, name, imageId }, position) in players" :key="id" :name="name" :imageId="imageId" :size="44" ring="#0C1E47" :style="{ marginLeft: position ? '-12px' : '0' }" /></span>
+                <span class="sf-avatars"><WrappedAvatar v-for="({ id, name, imageId }, position) in players" :key="id" :name="name" :image-id="imageId" :size="44" ring="#0C1E47" :style="{ marginLeft: position ? '-12px' : '0' }" /></span>
                 <span class="sf-who"><b v-fit-text>{{ getFirstNames(players) }}</b><span>{{ text }}</span></span>
                 <b class="wr-big sf-value" :style="{ color }">{{ value }}</b>
             </span>

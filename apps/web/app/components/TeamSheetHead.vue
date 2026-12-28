@@ -18,7 +18,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown, true));
     <div class="head">
         <!-- pointerdown.stop: sonst startet der Kopf das Ziehen des Fensters -->
         <component :is="team.logoId ? 'button' : 'span'" :type="team.logoId ? 'button' : undefined" class="logo" :aria-label="team.logoId ? `Logo von ${team.name} groß anzeigen` : undefined" @pointerdown.stop @click="isLogoOpen = !!team.logoId">
-            <PlayerAvatar isTeam :name="team.name" :imageId="team.logoId" />
+            <PlayerAvatar is-team :name="team.name" :image-id="team.logoId" />
         </component>
         <div>
             <h2 class="title">{{ team.name }}</h2>

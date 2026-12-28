@@ -15,9 +15,10 @@
             <div class="kn-elbow-hint">{{ card === 'red' ? 'Strafbier' : 'Verwarnung' }} · {{ reason }}: für wen?</div>
             <div v-for="teamIndex in ([0, 1] as const)" :key="teamIndex" class="kn-elbow-team" :style="{ '--kn-team-color': getTeamColor(game.match, teamIndex) }">
                 <div class="kn-elbow-team-name">{{ getTeamName(game.match, teamIndex) }}</div>
-                <button v-for="(player, playerIndex) in game.match.sides[teamIndex].players" :key="playerIndex"
+                <button
+v-for="(player, playerIndex) in game.match.sides[teamIndex].players" :key="playerIndex"
                     type="button" class="kn-elbow-player" @click="choose(teamIndex, playerIndex)">
-                    <span class="kn-elbow-name" v-fit-text>{{ player.name }}</span>
+                    <span v-fit-text class="kn-elbow-name">{{ player.name }}</span>
                     <!-- Bisherige Karten dieser Person -->
                     <span class="kn-elbow-cards">
                         <span v-for="(color, index) in cards(teamIndex, playerIndex)" :key="index" class="kn-elbow-card" :class="color === 'yellow' ? 'kn-elbow-card--yellow' : 'kn-elbow-card--red'"></span>
@@ -35,7 +36,8 @@
             </div>
             <div class="kn-elbow-pyramid" :style="{ '--kn-team-color': getTeamColor(game.match, selected.team) }">
                 <div v-for="(row, rowIndex) in ROWS" :key="rowIndex" class="kn-elbow-row">
-                    <button v-for="cup in row" :key="cup" type="button" class="kn-elbow-cup"
+                    <button
+v-for="cup in row" :key="cup" type="button" class="kn-elbow-cup"
                         :class="{ 'kn-elbow-cup--gone': !standing.includes(cup) }"
                         :disabled="!standing.includes(cup)"
                         @click="game.elbow(selected.team, selected.player, [cup], 'red', reason ?? undefined); $emit('done')">{{ cup + 1 }}</button>

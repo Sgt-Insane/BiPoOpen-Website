@@ -1,20 +1,20 @@
 import { describe, it, expect, vi } from 'vitest';
 import { nextTick, reactive } from 'vue';
 
+import { useKnechtGame } from '../../../packages/ui/app/composables/useKnechtGame';
+import { replay, type KnechtAction } from '@bipo/shared';
+import { createMatch } from './match';
+
 // biPoSound liest localStorage beim Laden des Moduls
 vi.hoisted(() => {
     const store = new Map<string, string>();
-    (globalThis as any).localStorage ??= {
+    (globalThis as { localStorage?: unknown }).localStorage ??= {
         getItem: (key: string) => store.get(key) ?? null,
         setItem: (key: string, value: string) => store.set(key, value),
         removeItem: (key: string) => store.delete(key),
     };
-    (globalThis as any).localStorage.setItem('bipo_knecht_muted', 'true');
+    localStorage.setItem('bipo_knecht_muted', 'true');
 });
-
-import { useKnechtGame } from '../../../packages/ui/app/composables/useKnechtGame';
-import { replay, type KnechtAction } from '@bipo/shared';
-import { createMatch } from './match';
 
 const createGame = () => {
     const game = useKnechtGame(createMatch(['Alice', 'Bob'], ['Charlie', 'David']));

@@ -46,7 +46,7 @@ const columns = computed(() => [
                     <td><span class="rank" :class="zone && `bp-zone-${zone}`">{{ index + 1 }}</span></td>
                     <td class="team">
                         <component :is="row.withdrawn ? 'div' : 'button'" :type="row.withdrawn ? undefined : 'button'" class="team-cell">
-                            <PlayerAvatar isTeam :name="team.name" :imageId="team.logoId" />
+                            <PlayerAvatar is-team :name="team.name" :image-id="team.logoId" />
                             <span class="name">{{ team.shortName ?? team.name }}<small v-if="row.withdrawn">zurückgezogen</small><small v-else-if="showPlayers">{{ team.players.map(({ name }) => name).join(' & ') }}</small></span>
                         </component>
                     </td>

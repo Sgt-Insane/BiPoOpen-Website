@@ -147,7 +147,7 @@ export const useKnechtLive = (options: Options) => {
             if (current !== run) return;
             status.value = 'live';
             if (isAccepted) adopt(live);
-            else if (!isEnded(live)) live.status === 'saving' ? adopt(live) : resolveConflict(live);
+            else if (!isEnded(live)) (live.status === 'saving' ? adopt : resolveConflict)(live);
         } catch (error) {
             // Getrennt oder weggeraeumt: Das klaert die laufende Abfrage
             if (current === run && !isStatus(error, 404)) status.value = 'offline';

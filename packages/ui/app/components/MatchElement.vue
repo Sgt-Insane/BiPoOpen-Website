@@ -54,17 +54,17 @@ const isWinner = (side: 0 | 1) => isFinished.value && props.match.sides[side].sc
             :side="match.sides[side]"
             :elo="match.elo?.[side]"
             :placeholder="placeholders?.[side]"
-            :isWinner="isWinner(side)"
-            :isLoser="isWinner(side ? 0 : 1)"
-            :winColor="match.hasEvents ? getSideColor(match.cupColors, side) : undefined"
-            :isExpanded="isExpanded && !(hasTimeline && isTeamGame)"
-            :showElo="showElo && !compact"
+            :is-winner="isWinner(side)"
+            :is-loser="isWinner(side ? 0 : 1)"
+            :win-color="match.hasEvents ? getSideColor(match.cupColors, side) : undefined"
+            :is-expanded="isExpanded && !(hasTimeline && isTeamGame)"
+            :show-elo="showElo && !compact"
             :compact="compact"
-            :nameGroup="nameGroup"
+            :name-group="nameGroup"
         />
 
         <!-- Knecht-Spiele zeigen die Spieler im Verlauf, sonst stehen sie oben unter dem Team -->
-        <LazyMatchTimeline v-if="isExpanded && hasTimeline" :gameId="match.id!" />
+        <LazyMatchTimeline v-if="isExpanded && hasTimeline" :game-id="match.id!" />
 
         <div v-if="hasDetails" class="mt-footer">
             <button type="button" class="mt-toggle" :aria-expanded="isExpanded" @click="isExpanded = !isExpanded">

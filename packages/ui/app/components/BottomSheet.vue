@@ -2,8 +2,8 @@
 	<Drawer
 		v-model:visible="visible"
 		position="bottom"
-		:blockScroll="true"
-		:showCloseIcon="false"
+		:block-scroll="true"
+		:show-close-icon="false"
 		:pt="{ root: { style: rootStyle } }"
 		@show="onShow"
 		@after-hide="onAfterHide"
@@ -60,6 +60,9 @@
 </template>
 
 <script lang="ts">
+import Drawer from 'primevue/drawer';
+import { blockBodyScroll } from 'primevue/utils';
+
 // Ueber alle Instanzen: wie viele Sheets gerade offen sind
 let openSheetCount = 0;
 </script>
@@ -74,9 +77,6 @@ let openSheetCount = 0;
  * - content: dragging down at scrollTop 0 (or up while half open) moves the sheet, otherwise native scroll
  * - tap on handle toggles large/half (closes when `fit`)
  */
-import Drawer from 'primevue/drawer';
-import { blockBodyScroll } from 'primevue/utils';
-
 const visible = defineModel<boolean>('visible', { default: false });
 
 const props = withDefaults(defineProps<{
@@ -127,7 +127,7 @@ const getSheetEl = () => contentEl.value?.parentElement ?? null;
 // Offsets ascending: index 0 = large (0px), index 1 = half
 const getDetents = () => {
 	if (props.fit) return [0];
-	let sheetHeight = getSheetEl()?.offsetHeight ?? 0;
+	const sheetHeight = getSheetEl()?.offsetHeight ?? 0;
 	return [0, Math.max(0, sheetHeight - window.innerHeight * HALF_HEIGHT_RATIO)];
 };
 
@@ -203,11 +203,11 @@ const startDrag = (y: number) => {
 };
 
 const moveDrag = (y: number) => {
-	let raw = dragStartOffset + (y - dragStartY);
+	const raw = dragStartOffset + (y - dragStartY);
 	// Rubber band above the top detent
 	offset.value = raw < 0 ? -Math.min(RUBBER_BAND_MAX, Math.sqrt(-raw) * 2) : raw;
 
-	let now = performance.now();
+	const now = performance.now();
 	samples.push({ y, t: now });
 	samples = samples.filter((sample) => now - sample.t <= VELOCITY_WINDOW);
 };
@@ -215,26 +215,27 @@ const moveDrag = (y: number) => {
 const endDrag = () => {
 	isDragging.value = false;
 
-	let first = samples[0];
-	let last = samples.at(-1);
-	let velocity = last && first && last.t > first.t ? (last.y - first.y) / (last.t - first.t) : 0; // > 0 = downwards
+	const first = samples[0];
+	const last = samples.at(-1);
+	const velocity = last && first && last.t > first.t ? (last.y - first.y) / (last.t - first.t) : 0; // > 0 = downwards
 
-	let detents = getDetents();
-	let current = offset.value;
+	const detents = getDetents();
+	const current = offset.value;
 
 	if (velocity > VELOCITY_THRESHOLD) {
-		let next = detents.findIndex((detent) => detent > current + 1);
-		next == -1 ? close() : snapTo(next);
+		const next = detents.findIndex((detent) => detent > current + 1);
+		if (next === -1) close();
+		else snapTo(next);
 		return;
 	}
 	if (velocity < -VELOCITY_THRESHOLD) {
-		let previous = detents.map((detent, index) => ({ detent, index })).filter(({ detent }) => detent < current - 1).pop();
+		const previous = detents.map((detent, index) => ({ detent, index })).filter(({ detent }) => detent < current - 1).pop();
 		snapTo(previous ? previous.index : 0);
 		return;
 	}
 
-	let lowest = detents.at(-1) ?? 0;
-	let sheetHeight = getSheetEl()?.offsetHeight ?? 0;
+	const lowest = detents.at(-1) ?? 0;
+	const sheetHeight = getSheetEl()?.offsetHeight ?? 0;
 	if (current > lowest + (sheetHeight - lowest) * CLOSE_THRESHOLD) {
 		close();
 		return;
@@ -303,19 +304,19 @@ const onTouchStart = (event: TouchEvent) => {
 
 const onTouchMove = (event: TouchEvent) => {
 	if (touchMode == 'scroll') return;
-	let touch = event.touches[0]!;
+	const touch = event.touches[0]!;
 
 	if (touchMode == 'undecided') {
-		let dx = touch.clientX - touchStartX;
-		let dy = touch.clientY - touchStartY;
+		const dx = touch.clientX - touchStartX;
+		const dy = touch.clientY - touchStartY;
 		if (Math.max(Math.abs(dx), Math.abs(dy)) < DRAG_SLOP) return;
 
-		let atTop = (contentEl.value?.scrollTop ?? 0) <= 0;
+		const atTop = (contentEl.value?.scrollTop ?? 0) <= 0;
 		// Beim Tippen (Tastatur offen) nie das Sheet ziehen: man wischt, um die Vorschlaege unter dem Feld
 		// zu sehen, und das Sheet klappte dabei zu (Nutzertest, Samsung)
-		let active = document.activeElement;
-		let typing = (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) && !!contentEl.value?.contains(active);
-		let dragsSheet = !typing && Math.abs(dy) > Math.abs(dx) && event.cancelable && (
+		const active = document.activeElement;
+		const typing = (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) && !!contentEl.value?.contains(active);
+		const dragsSheet = !typing && Math.abs(dy) > Math.abs(dx) && event.cancelable && (
 			(dy > 0 && atTop) ||             // pull down at the top of the content
 			(dy < 0 && detentIndex.value > 0) // pull up while half open
 		);

@@ -8,7 +8,7 @@ defineProps<{ series: NonNullable<Wrapped['league']>['final']; isFinal?: boolean
 <template>
     <div class="WrappedSeries" :class="{ 'WrappedSeries--final': isFinal }">
         <span v-for="(team, teamIndex) in [series.winner, series.loser]" :key="teamIndex" class="ws-team" :class="{ 'ws-team--won': teamIndex === 0 }">
-            <WrappedAvatar :name="team.name" :imageId="team.logoId" :size="18" />
+            <WrappedAvatar :name="team.name" :image-id="team.logoId" :size="18" />
             <span v-fit-text class="ws-name">{{ team.name }}</span>
             <b>{{ team.wins }}</b>
         </span>

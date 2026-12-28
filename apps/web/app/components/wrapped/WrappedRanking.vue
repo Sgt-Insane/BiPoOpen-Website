@@ -30,7 +30,7 @@ const rows = computed(() => ranking.value.top.map((row) => {
         <span class="sr-box-head"><span class="wr-label">TOP 5 IM {{ monthLabel }}</span><span class="wr-label">VERLAUF JAN BIS {{ monthShort }}</span></span>
         <div v-for="row in rows" :key="row.player.id" class="sr-row">
             <b class="wr-big sr-rank" :style="{ color: row.rank === 1 ? '#F3CF6B' : '#FFFFFF' }">{{ row.rank }}</b>
-            <WrappedAvatar :name="row.player.name" :imageId="row.player.imageId" :size="34" :ring="row.rank === 1 ? '#F3CF6B' : 'rgba(255,255,255,0.6)'" />
+            <WrappedAvatar :name="row.player.name" :image-id="row.player.imageId" :size="34" :ring="row.rank === 1 ? '#F3CF6B' : 'rgba(255,255,255,0.6)'" />
             <span class="sr-name">
                 <b v-fit-text>{{ row.player.name }}</b>
                 <EloChip :rating="row.rating" />

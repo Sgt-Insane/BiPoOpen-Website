@@ -15,7 +15,7 @@ const latest = computed(() => seasons.value[0]);
 <template>
     <div v-if="latest" class="PlayerLeagueCard bp-card">
         <NuxtLink :to="latest.path" class="team">
-            <PlayerAvatar isTeam :name="latest.team.name" :imageId="latest.team.logoId" />
+            <PlayerAvatar is-team :name="latest.team.name" :image-id="latest.team.logoId" />
             <span class="main"><small>Spielt in der BiPo League für</small><b v-fit-text>{{ latest.team.name }}</b></span>
             <i class="pi pi-chevron-right" />
         </NuxtLink>

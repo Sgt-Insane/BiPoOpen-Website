@@ -52,7 +52,7 @@ usePageMeta(() => `BiPo League ${formatSeason(season.value)}`, 'Tabelle, Spielta
     <div :style="{ '--league-bar-height': `${(leagueOptions.length > 1 ? 48 : 0) + (isCup ? 0 : 45)}px` }">
         <header class="head bp-white-band bp-white-band--top">
             <h1 class="bp-title">BiPo League <InfoWord term="liga" class="info"><i class="pi pi-info-circle" /></InfoWord></h1>
-            <PillSelect v-if="seasonOptions.length > 1" :modelValue="season" :options="seasonOptions" label="Saison" @update:modelValue="navigateTo(`/League/${$event}`)" />
+            <PillSelect v-if="seasonOptions.length > 1" :model-value="season" :options="seasonOptions" label="Saison" @update:model-value="navigateTo(`/League/${$event}`)" />
         </header>
         <div class="bar bp-white-band">
             <SegmentTabs v-if="leagueOptions.length > 1" v-model="league" :options="leagueOptions" label="Liga" class="leagues" />

@@ -9,7 +9,7 @@
                     <PlayerAvatar :name="getTeamName(match, teamIndex)" v-bind="getTeamImage(match, teamIndex)" class="kr-option-avatar" />
                     <span class="kr-option-text">
                         <span class="kr-option-team">{{ getTeamName(match, teamIndex) }}</span>
-                        <span v-if="getPlayerNames(match, teamIndex) !== getTeamName(match, teamIndex)" class="kr-option-players" v-fit-text>{{ getPlayerNames(match, teamIndex) }}</span>
+                        <span v-if="getPlayerNames(match, teamIndex) !== getTeamName(match, teamIndex)" v-fit-text class="kr-option-players">{{ getPlayerNames(match, teamIndex) }}</span>
                     </span>
                     <span class="kr-option-go">beginnt</span>
                 </button>
@@ -22,7 +22,7 @@
             <div v-if="phase === 'rps'" class="kr-status">{{ status }}</div>
             <div v-if="phase === 'rps'" class="kr-hands">
                 <div v-for="teamIndex in ([0, 1] as const)" :key="teamIndex" class="kr-team" :style="{ '--kr-team-color': getTeamColor(match, teamIndex) }">
-                    <span class="kr-name" v-fit-text>{{ getTeamName(match, teamIndex) }}</span>
+                    <span v-fit-text class="kr-name">{{ getTeamName(match, teamIndex) }}</span>
                     <span class="kr-hand" :class="{ 'kr-hand--shaking': shaking, 'kr-hand--winner': winner === teamIndex }">{{ hands[teamIndex] }}</span>
                 </div>
             </div>
@@ -33,7 +33,7 @@
 </template>
 
 <script setup lang="ts">
-import { type TeamIndex } from '@bipo/shared';
+import type { TeamIndex } from '@bipo/shared';
 
 // seed: gleich auf allen Handys (Kennung des Live-Spiels) -> gleiche Haende, gleicher Gewinner.
 // startedTeam: ein anderes Handy hat schon entschieden (dann nur noch kurz zeigen, wer anfaengt).

@@ -65,12 +65,12 @@ const remove = async () => {
         <form class="TeamSheet" @submit.prevent="save">
             <div class="logo">
                 <img v-if="logoPreview" :src="logoPreview" alt="Neues Logo">
-                <ImagePicker isTeam :name="name" :imageId="logoPreview ? null : team?.logoId" :disabled="isBusy" :class="{ 'has-preview': logoPreview }" @picked="setLogo" />
+                <ImagePicker is-team :name="name" :image-id="logoPreview ? null : team?.logoId" :disabled="isBusy" :class="{ 'has-preview': logoPreview }" @picked="setLogo" />
             </div>
             <label class="bp-field"><span class="bp-label">Teamname</span><input v-model="name" class="bp-input" required maxlength="80" autocomplete="off"></label>
             <div v-for="(_, index) in players" :key="index" class="bp-field">
                 <span class="bp-label">{{ players.length > 1 ? `Spieler ${index + 1}` : 'Spieler' }}</span>
-                <PlayerInput v-model="players[index]!" :excludedNames="players.filter((_, other) => other !== index)" :label="`Spieler ${index + 1}`" />
+                <PlayerInput v-model="players[index]!" :excluded-names="players.filter((_, other) => other !== index)" :label="`Spieler ${index + 1}`" />
             </div>
             <label v-if="isLeague" class="bp-field"><span class="bp-label">Kürzel für die Tabelle (nur bei langen Namen)</span><input v-model="shortName" class="bp-input" maxlength="20" autocomplete="off"></label>
             <label v-if="team" class="check"><input v-model="withdrawn" type="checkbox"> Team hat sich zurückgezogen</label>

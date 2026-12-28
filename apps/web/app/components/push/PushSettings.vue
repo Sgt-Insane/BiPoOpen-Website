@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import type { Player, PushCategory } from '@bipo/shared';
 
+// In der Vorlage haelt der Linter das | in einem Typ fuer einen alten Vue-Filter
+type FollowMode = 'all' | 'followed';
+
 const props = defineProps<{ highlighted?: PushCategory }>();
 const { preferences, followedPlayers, usesFollowed, isFollowing, setPreferences, follow, unfollow, followOnly, sendTest, deactivate } = usePush();
 const { isBusy, run } = useAction();
@@ -32,7 +35,7 @@ const add = ({ id, name, slug, imageId }: Player) => {
 <template>
     <div class="PushSettings">
         <div class="active">
-            <span class="icon"><BellIcon isFilled /></span>
+            <span class="icon"><BellIcon is-filled /></span>
             <div><b>Aktiv auf diesem Gerät</b>Einstellungen gelten nur hier</div>
             <button type="button" :disabled="isBusy" @click="test">Test senden</button>
         </div>
@@ -51,7 +54,7 @@ const add = ({ id, name, slug, imageId }: Player) => {
                     <span class="text"><b>{{ title }}</b>{{ text }}</span>
                     <button type="button" role="switch" :aria-checked="preferences[key] !== 'off'" :aria-label="title" @click="setPreferences({ [key]: preferences[key] === 'off' ? 'all' : 'off' })" />
                 </div>
-                <SegmentTabs v-if="key !== 'appUpdates' && preferences[key] !== 'off'" class="mode" :modelValue="(preferences[key] as 'all' | 'followed')" :options="MODES" :label="title" @update:modelValue="setPreferences({ [key]: $event })" />
+                <SegmentTabs v-if="key !== 'appUpdates' && preferences[key] !== 'off'" class="mode" :model-value="(preferences[key] as FollowMode)" :options="MODES" :label="title" @update:model-value="setPreferences({ [key]: $event })" />
             </div>
         </div>
 
@@ -61,11 +64,11 @@ const add = ({ id, name, slug, imageId }: Player) => {
             <div class="bp-card players">
                 <SearchField v-model="query" placeholder="Spieler hinzufügen …" @keydown.enter.prevent="results[0] && add(results[0])" />
                 <button v-for="player in results" :key="player.id" type="button" class="result" @click="add(player)">
-                    <PlayerAvatar :name="player.name" :imageId="player.imageId" /><span v-fit-text>{{ player.name }}</span><i class="pi pi-plus" />
+                    <PlayerAvatar :name="player.name" :image-id="player.imageId" /><span v-fit-text>{{ player.name }}</span><i class="pi pi-plus" />
                 </button>
                 <div v-if="followedPlayers.length" class="chips">
                     <span v-for="player in followedPlayers" :key="player.id">
-                        <PlayerAvatar :name="player.name" :imageId="player.imageId" />{{ player.name }}
+                        <PlayerAvatar :name="player.name" :image-id="player.imageId" />{{ player.name }}
                         <button type="button" :aria-label="`${player.name} entfernen`" @click="unfollow(player)"><i class="pi pi-times" /></button>
                     </span>
                 </div>

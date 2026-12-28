@@ -36,7 +36,7 @@ usePageMeta(() => `${competition.value.name}${isOpen.value ? ' – Anmeldung' : 
             <p v-if="!teams.length" class="bp-empty">{{ isOpen ? 'Noch keine Anmeldungen' : 'Teams und Spielplan folgen' }}</p>
             <div v-else class="bp-card">
                 <div v-for="team in teams" :key="team.id" class="team">
-                    <PlayerAvatar isTeam :name="team.name" :imageId="team.logoId" />
+                    <PlayerAvatar is-team :name="team.name" :image-id="team.logoId" />
                     <span class="names"><b>{{ team.name }}</b><span>{{ team.players.join(' & ') }}</span></span>
                     <span class="state" :class="{ 'is-in': team.isIn }">{{ team.isIn ? 'dabei' : 'angemeldet' }}</span>
                 </div>

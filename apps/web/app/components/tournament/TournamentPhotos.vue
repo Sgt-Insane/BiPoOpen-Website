@@ -45,7 +45,7 @@ onBeforeUnmount(() => observer?.disconnect());
             </button>
         </div>
         <div ref="end" />
-        <PhotoViewer v-if="ids && openIndex !== undefined" :ids="ids" :startIndex="openIndex" @close="openIndex = undefined" />
+        <PhotoViewer v-if="ids && openIndex !== undefined" :ids="ids" :start-index="openIndex" @close="openIndex = undefined" />
     </div>
 </template>
 

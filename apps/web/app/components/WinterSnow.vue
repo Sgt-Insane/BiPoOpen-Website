@@ -7,7 +7,7 @@ const MAX_FLAKES = 45;
 
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 let ctx: CanvasRenderingContext2D | null = null;
-let flakes: Flake[] = [];
+const flakes: Flake[] = [];
 let width = 0;
 let height = 0;
 let frame = 0;

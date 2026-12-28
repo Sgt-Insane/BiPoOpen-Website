@@ -378,12 +378,13 @@ const visibleSections = computed(() => ruleSet.value === 'league' ? leagueSectio
                 <article v-for="rule in section.rules" :key="rule.title" class="ru-rule" :class="{ 'ru-rule--open': openRules.has(rule.title) }">
                     <button type="button" class="ru-head" :aria-expanded="openRules.has(rule.title)" @click="toggleRule(rule.title)">
                         <span class="ru-icon" aria-hidden="true">
+                            <!-- eslint-disable-next-line vue/no-v-html -- feste Zeichnungen aus dieser Datei -->
                             <svg viewBox="0 0 24 24" v-html="icons[rule.icon]"></svg>
                         </span>
 
                         <span class="ru-body">
                             <span class="ru-title">{{ rule.title }}</span>
-                            <span class="ru-summary" v-fit-text>
+                            <span v-fit-text class="ru-summary">
                                 <strong>{{ rule.key }}</strong> · {{ rule.summary }}
                             </span>
                         </span>

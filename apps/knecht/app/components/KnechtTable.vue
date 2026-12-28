@@ -4,7 +4,7 @@
             <!-- Schwebendes Menue (drei Punkte), das Spielfeld bleibt in voller Breite -->
             <KnechtSideBar
                 v-if="game.isStarted.value"
-                :canUndo="undoEnabled"
+                :can-undo="undoEnabled"
                 @undo="game.undo()"
                 @scoreboard="sheet = 'scoreboard'"
                 @timeline="sheet = 'timeline'"
@@ -17,10 +17,10 @@
                  ein Team). Ist das andere Team dran, sieht man den Stand, die Eingabe ist aber gesperrt.
                  Schiri im Hochformat: gleiche Aufteilung oben/unten, aber nichts gedreht (eine Person traegt fuer alle ein). -->
             <div v-if="mode === 'player' || uprightField" class="kn-field kn-field--player">
-                <KnechtPlayers :game="game" :teamIndex="topTeam" :rotated="!twoPhone && !uprightField" :compact="!isThrowing(topTeam)" />
+                <KnechtPlayers :game="game" :team-index="topTeam" :rotated="!twoPhone && !uprightField" :compact="!isThrowing(topTeam)" />
                 <div class="kn-end" :class="{ 'kn-end--target': isTarget(topTeam) }">
-                    <KnechtRack :game="game" :teamIndex="topTeam" direction="up" :isTarget="isTarget(topTeam) && !waitingForOther" :pro="proActive" :owners="cupOwners.racks[topTeam]" :showDrinkers="!twoPhone">
-                        <template #front><KnechtControls v-if="(isTarget(topTeam) && !waitingForOther)" :game="game" :trickshotActive="sheet === 'trickshot'" :pro="proActive" :catchReady="catchWindow?.team === getEnemy(topTeam)" @trickshot="openTrickshot" /></template>
+                    <KnechtRack :game="game" :team-index="topTeam" direction="up" :is-target="isTarget(topTeam) && !waitingForOther" :pro="proActive" :owners="cupOwners.racks[topTeam]" :show-drinkers="!twoPhone">
+                        <template #front><KnechtControls v-if="(isTarget(topTeam) && !waitingForOther)" :game="game" :trickshot-active="sheet === 'trickshot'" :pro="proActive" :catch-ready="catchWindow?.team === getEnemy(topTeam)" @trickshot="openTrickshot" /></template>
                     </KnechtRack>
                 </div>
                 <div class="kn-end" :class="{ 'kn-end--target': isTarget(bottomTeam), 'kn-end--own': twoPhone }">
@@ -28,11 +28,11 @@
                     <transition name="kn-myturn">
                         <div v-if="showMyTurn" class="kn-myturn">🎯 Du bist dran!</div>
                     </transition>
-                    <KnechtRack :game="game" :teamIndex="bottomTeam" :direction="isTarget(bottomTeam) && flipsForThrower ? 'up' : 'down'" :isTarget="isTarget(bottomTeam) && !waitingForOther" :rotated="isTarget(bottomTeam) && flipsForThrower" :pro="proActive" :owners="cupOwners.racks[bottomTeam]" showDrinkers>
-                        <template #front><KnechtControls v-if="(isTarget(bottomTeam) && !waitingForOther)" :game="game" :trickshotActive="sheet === 'trickshot'" :pro="proActive" :catchReady="catchWindow?.team === getEnemy(bottomTeam)" @trickshot="openTrickshot" /></template>
+                    <KnechtRack :game="game" :team-index="bottomTeam" :direction="isTarget(bottomTeam) && flipsForThrower ? 'up' : 'down'" :is-target="isTarget(bottomTeam) && !waitingForOther" :rotated="isTarget(bottomTeam) && flipsForThrower" :pro="proActive" :owners="cupOwners.racks[bottomTeam]" show-drinkers>
+                        <template #front><KnechtControls v-if="(isTarget(bottomTeam) && !waitingForOther)" :game="game" :trickshot-active="sheet === 'trickshot'" :pro="proActive" :catch-ready="catchWindow?.team === getEnemy(bottomTeam)" @trickshot="openTrickshot" /></template>
                     </KnechtRack>
                 </div>
-                <KnechtPlayers :game="game" :teamIndex="bottomTeam" :compact="!isThrowing(bottomTeam)" />
+                <KnechtPlayers :game="game" :team-index="bottomTeam" :compact="!isThrowing(bottomTeam)" />
                 <!-- Zwei Handys, das andere Team ist dran: Feld sichtbar, aber nicht bedienbar -->
                 <!-- Getroffenes Team: wer den Becher trinken muss -->
                 <transition name="kn-drink">
@@ -48,14 +48,14 @@
             <div v-else class="kn-field kn-field--referee" :style="{ gridTemplateColumns: `minmax(0, ${isTarget(leftTeam) ? 3 : 2}fr) minmax(0, ${isTarget(rightTeam) ? 3 : 2}fr)` }">
                 <div v-for="teamIndex in [leftTeam, rightTeam]" :key="teamIndex" class="kn-end" :class="{ 'kn-end--target': isTarget(teamIndex) }">
                     <div class="kn-end-rack">
-                        <KnechtRack :game="game" :teamIndex="teamIndex" :direction="teamIndex === leftTeam ? 'left' : 'right'" :isTarget="isTarget(teamIndex)" :pro="proActive" :owners="cupOwners.racks[teamIndex]" showDrinkers />
+                        <KnechtRack :game="game" :team-index="teamIndex" :direction="teamIndex === leftTeam ? 'left' : 'right'" :is-target="isTarget(teamIndex)" :pro="proActive" :owners="cupOwners.racks[teamIndex]" show-drinkers />
                         <!-- Re-Rack, Bouncer, Trickshot beim werfenden Team, am Rand zum Ziel-Tisch (ueber dem ausgegrauten Dreieck):
                              das Ziel-Dreieck bleibt gross -->
                         <div v-if="isTarget(getEnemy(teamIndex))" class="kn-end-controls" :class="teamIndex === leftTeam ? 'kn-end-controls--right' : 'kn-end-controls--left'">
-                            <KnechtControls :game="game" :trickshotActive="sheet === 'trickshot'" :pro="proActive" :catchReady="catchWindow?.team === teamIndex" @trickshot="openTrickshot" />
+                            <KnechtControls :game="game" :trickshot-active="sheet === 'trickshot'" :pro="proActive" :catch-ready="catchWindow?.team === teamIndex" @trickshot="openTrickshot" />
                         </div>
                     </div>
-                    <KnechtPlayers :game="game" :teamIndex="teamIndex" :compact="!isThrowing(teamIndex)" />
+                    <KnechtPlayers :game="game" :team-index="teamIndex" :compact="!isThrowing(teamIndex)" />
                 </div>
             </div>
 
@@ -86,7 +86,8 @@
             <!-- Knecht Pro: Details zur Kante, freiwillig, verschwindet von selbst -->
             <transition name="kn-edge">
                 <div v-if="edgePrompt" class="kn-edge-overlay" @click.self="edgePrompt = null">
-                    <KnechtEdgeZoom :edge="edgePrompt.edge" :standing="edgePrompt.standing" :canHit="edgeCanHit" :style="{ transform: edgePrompt.flipped ? 'rotate(180deg)' : undefined }"
+                    <KnechtEdgeZoom
+:edge="edgePrompt.edge" :standing="edgePrompt.standing" :can-hit="edgeCanHit" :style="{ transform: edgePrompt.flipped ? 'rotate(180deg)' : undefined }"
                         @update="setEdge" @inside="edgeIntoCup" @activity="restartEdgeTimer" @close="edgePrompt = null" />
                 </div>
             </transition>
@@ -115,7 +116,7 @@
             </transition>
 
             <!-- Lobby-Spiel: Feld steht schon, "Wer faengt an?" als Popup (Team waehlen oder Schnick-Schnack-Schnuck, gleiches Ergebnis auf allen Handys) -->
-            <KnechtRpsPopup v-if="rpsVisible" :match="game.match" :seed="live?.binding?.id ?? ''" :startedTeam="game.startTeamIndex.value" @decided="onRpsDecided" @done="onRpsDone" @back="$emit('lobby')" />
+            <KnechtRpsPopup v-if="rpsVisible" :match="game.match" :seed="live?.binding?.id ?? ''" :started-team="game.startTeamIndex.value" @decided="onRpsDecided" @done="onRpsDone" @back="$emit('lobby')" />
 
             <!-- Wer faengt an? -->
             <div v-if="!game.isStarted.value && !lobbyStart" class="kn-overlay">
@@ -126,7 +127,7 @@
                     <template v-else>Live</template>
                 </button>
                 <!-- Handy gehoert einem Spieler/Tischende (Lobby oder per PIN beigetreten): Farben sind schon gewaehlt -->
-                <KnechtStartTeam :match="game.match" :skipColors="typeof live?.binding?.side === 'number'" @start="startGame" @cancel="isFromLobby ? $emit('lobby') : multiDevice ? confirmAbort() : $emit('exit')" />
+                <KnechtStartTeam :match="game.match" :skip-colors="typeof live?.binding?.side === 'number'" @start="startGame" @cancel="isFromLobby ? $emit('lobby') : multiDevice ? confirmAbort() : $emit('exit')" />
             </div>
 
             <!-- Pause -->
@@ -166,12 +167,12 @@
             </KnechtSheet>
 
             <KnechtSheet :visible="sheet === 'timeline'" title="Spielverlauf" subtitle="Neueste Würfe oben · antippen zum Korrigieren" :flipped="sheetFlipped" @update:visible="sheet = null">
-                <KnechtTimeline :match="game.match" :state="game.state.value" newestFirst editable @edit="openTurnEditor" />
+                <KnechtTimeline :match="game.match" :state="game.state.value" newest-first editable @edit="openTurnEditor" />
             </KnechtSheet>
 
             <!-- Eintrag korrigieren, auch waehrend des Spiels -->
             <KnechtSheet :visible="sheet === 'edit'" title="Eintrag korrigieren" subtitle="Spätere Würfe werden wenn nötig angepasst" :flipped="sheetFlipped" @update:visible="sheet = editTurn = null">
-                <KnechtTurnEditor v-if="editTurn !== null" :game="game" :turnIndex="editTurn" @done="sheet = 'timeline'; editTurn = null" />
+                <KnechtTurnEditor v-if="editTurn !== null" :game="game" :turn-index="editTurn" @done="sheet = 'timeline'; editTurn = null" />
             </KnechtSheet>
 
             <KnechtSheet :visible="sheet === 'trickshot'" title="Trickshot" :subtitle="`${throwerName} hat verfehlt – wer hat den Ball gefangen?`" :flipped="sheetFlipped" @update:visible="sheet = null">
@@ -224,7 +225,7 @@
                 <div class="kn-menu-list">
                     <!-- Einheitlich: Auswahl als Segmente, An/Aus als Schalter (Zustand immer sichtbar), Aktionen als Knoepfe -->
                     <div class="kn-menu-label">Modus</div>
-                    <SegmentTabs v-if="!twoPhone" :modelValue="modeSetting" :options="MODE_OPTIONS" label="Modus" @update:modelValue="setMode" />
+                    <SegmentTabs v-if="!twoPhone" :model-value="modeSetting" :options="MODE_OPTIONS" label="Modus" @update:model-value="setMode" />
                     <div v-if="twoPhone" class="kn-menu-hint">Mit mehreren Handys immer Spieler-Modus, außer dieses Handy trägt für alle ein (unten)</div>
                     <div v-else-if="modeSetting === 'auto'" class="kn-menu-hint">Hochkant = Spieler, quer = Schiedsrichter</div>
                     <div v-else-if="modeSetting === 'referee'" class="kn-menu-hint">Quer: Tisch von der Seite · hochkant: Feld oben/unten, alles richtig herum</div>
@@ -248,7 +249,7 @@
                     <!-- Wie dieses Handy das Spiel zeigt und trackt: je Modus eingestellt, unabhaengig von anderen Handys -->
                     <div class="kn-menu-label">{{ mode === 'player' ? 'Spieler' : 'Schiri' }}-Modus · nur dieses Handy</div>
                     <div class="kn-menu-sublabel">Animationen</div>
-                    <SegmentTabs :modelValue="animationLevel" :options="ANIMATION_OPTIONS" label="Animationen" @update:modelValue="setAnimationLevel" />
+                    <SegmentTabs :model-value="animationLevel" :options="ANIMATION_OPTIONS" label="Animationen" @update:model-value="setAnimationLevel" />
                     <div class="kn-menu-hint">{{ animationLevel === 'all' ? 'Bei jeder Aktion' : animationLevel === 'special' ? 'Nur Bombe, Bouncer, Trickshot, Balls Back, Heaten Up, On Fire & Formationen' : 'Keine großen Animationen' }}</div>
                     <button v-if="proAvailable" type="button" role="switch" class="kn-menu-toggle" :aria-checked="proEnabled" @click="toggleProMode">
                         <KnechtIcon name="miss" />
@@ -308,7 +309,7 @@
         ></span>
 
         <!-- Spielende -->
-        <KnechtGameOver v-if="game.isOver.value" :game="game" :hasReferee="hasReferee" :undoAllowed="lastEntryIsMine" :lockedText="savingText" :save="save" />
+        <KnechtGameOver v-if="game.isOver.value" :game="game" :has-referee="hasReferee" :undo-allowed="lastEntryIsMine" :locked-text="savingText" :save="save" />
     </div>
 </template>
 

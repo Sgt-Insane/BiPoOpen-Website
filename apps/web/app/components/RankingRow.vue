@@ -37,7 +37,7 @@ const formatTrend = (trend: number) => (trend > 0 ? `▲${trend}` : trend < 0 ? 
                     <span v-if="entry.rank !== null" class="elo-trend" :class="entry.trend === null ? 'elo-trend-new' : getClass(entry.trend)">{{ entry.trend === null ? 'neu' : formatTrend(entry.trend) }}</span>
                 </span>
                 <span class="elo-avatars" :class="{ 'elo-avatars-team': entry.players.length > 1 }">
-                    <PlayerAvatar v-for="player in entry.players" :key="player.id" :name="player.name" :imageId="player.imageId" class="elo-avatar" />
+                    <PlayerAvatar v-for="player in entry.players" :key="player.id" :name="player.name" :image-id="player.imageId" class="elo-avatar" />
                 </span>
                 <span class="elo-main">
                     <span v-fit-text class="elo-name" :class="{ 'elo-name-team': isTeam }">{{ name }}</span>
@@ -74,7 +74,7 @@ const formatTrend = (trend: number) => (trend > 0 ? `▲${trend}` : trend < 0 ? 
             <!-- Letzte Spiele, rechts oben die Elo-Aenderung fuer diesen Eintrag -->
             <div class="elo-games">
                 <template v-if="games">
-                    <MatchElement v-for="(game, index) in games" :key="game.id" :match="{ ...game, location: null }" showChip timestamp="date" compact>
+                    <MatchElement v-for="(game, index) in games" :key="game.id" :match="{ ...game, location: null }" show-chip timestamp="date" compact>
                         <template #meta><span class="elo-game-delta" :class="getClass(entry.recent[index]!.delta)">{{ formatDelta(entry.recent[index]!.delta) }}</span></template>
                     </MatchElement>
                 </template>

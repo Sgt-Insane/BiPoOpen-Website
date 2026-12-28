@@ -32,7 +32,7 @@ const RESULTS = { W: { label: 'Sieg', class: 'gs-form-win' }, L: { label: 'Niede
                 <span v-if="shownHighlights.length" class="gs-highlights">
                     <span v-for="highlight in shownHighlights" :key="highlight.kind" class="gs-highlight">
                         <span class="gs-highlight-avatars">
-                            <PlayerAvatar v-for="entity in getAvatars(highlight)" :key="entity.id" :name="entity.name" :imageId="entity.imageId" :isTeam="entity.isTeam" class="gs-avatar gs-avatar--small" />
+                            <PlayerAvatar v-for="entity in getAvatars(highlight)" :key="entity.id" :name="entity.name" :image-id="entity.imageId" :is-team="entity.isTeam" class="gs-avatar gs-avatar--small" />
                             <span v-if="highlight.entities.length > MAX_AVATARS" class="gs-avatar-more">+{{ highlight.entities.length - 1 }}</span>
                         </span>
                         <span class="gs-highlight-text">{{ highlight.text }}</span>
@@ -48,12 +48,12 @@ const RESULTS = { W: { label: 'Sieg', class: 'gs-form-win' }, L: { label: 'Niede
             <!-- Bilanz jedes Teilnehmers an diesem Abend -->
             <ul v-if="activeTab === 'overview'" class="gs-list">
                 <li v-for="{ entity, results, wins, losses, aliases } in session.records" :key="entity.id" class="gs-row">
-                    <PlayerAvatar :name="entity.name" :imageId="entity.imageId" :isTeam="entity.isTeam" class="gs-avatar" />
+                    <PlayerAvatar :name="entity.name" :image-id="entity.imageId" :is-team="entity.isTeam" class="gs-avatar" />
                     <span class="gs-name-cell">
                         <span v-fit-text class="gs-name">{{ entity.name }}</span>
                         <!-- "Liga · Hopfenstreife 2–1" -->
                         <span v-for="alias in aliases" :key="alias.label + alias.team.id" class="gs-alias">
-                            <PlayerAvatar :name="alias.team.name" :imageId="alias.team.imageId" isTeam class="gs-avatar gs-avatar--tiny" />
+                            <PlayerAvatar :name="alias.team.name" :image-id="alias.team.imageId" is-team class="gs-avatar gs-avatar--tiny" />
                             <span class="gs-alias-text">{{ alias.label }} · {{ alias.team.name }} {{ alias.wins }}–{{ alias.losses }}</span>
                         </span>
                     </span>
@@ -64,7 +64,7 @@ const RESULTS = { W: { label: 'Sieg', class: 'gs-form-win' }, L: { label: 'Niede
                 </li>
             </ul>
             <div v-else-if="activeTab === 'games'" class="gs-games">
-                <GameCard v-for="game in session.games" :key="game.id" :game="game" :showChip="showChip" timestamp="clock" @changed="emit('changed')" />
+                <GameCard v-for="game in session.games" :key="game.id" :game="game" :show-chip="showChip" timestamp="clock" @changed="emit('changed')" />
             </div>
             <slot v-else name="tab" :tab="activeTab" />
         </div>

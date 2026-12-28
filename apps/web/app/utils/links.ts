@@ -1,4 +1,3 @@
-import type { Player } from '@bipo/shared';
 
 export { getLivePath, getPlayerPath, getTournamentPath } from '@bipo/shared';
 

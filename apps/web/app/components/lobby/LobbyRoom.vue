@@ -48,7 +48,7 @@ const addGuest = (name: string) => {
                     <h2>{{ name }}</h2>
                     <div v-for="player in players" :key="player.id" class="player">
                         <span class="avatar">
-                            <PlayerAvatar :name="player.name" :imageId="player.imageId" />
+                            <PlayerAvatar :name="player.name" :image-id="player.imageId" />
                             <i v-if="player.hasPhone && player.isReady" class="pi pi-check" role="img" aria-label="Bereit" />
                         </span>
                         <span class="player-name">{{ player.name }}<small v-if="player.id === lobby.myId" class="me">Du</small><small v-else-if="!player.hasPhone">Ohne Handy</small></span>
@@ -56,7 +56,7 @@ const addGuest = (name: string) => {
                     </div>
                     <p v-if="!players.length" class="empty">Wartet auf Spieler …</p>
                     <form v-if="guestSide === side" class="guest" @submit.prevent="addGuest(guestName)">
-                        <PlayerInput v-model="guestName" class="guest-input" label="Spieler ohne Handy" :excludedNames="lobby.players.map(({ name }) => name)" @picked="addGuest($event.name)" />
+                        <PlayerInput v-model="guestName" class="guest-input" label="Spieler ohne Handy" :excluded-names="lobby.players.map(({ name }) => name)" @picked="addGuest($event.name)" />
                         <button type="submit" class="bp-btn bp-btn--primary" aria-label="Hinzufügen" :disabled="!guestName.trim() || isBusy"><i class="pi pi-check" /></button>
                     </form>
                     <button v-else-if="hasRoom(side)" type="button" class="add" @click="openGuest(side)"><i class="pi pi-plus" />Spieler ohne Handy</button>

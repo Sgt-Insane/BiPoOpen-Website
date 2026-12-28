@@ -28,7 +28,7 @@ const formatTally = ({ games, wins }: { games: number; wins: number }) => `${Mat
         <template v-if="detail?.best.length">
             <template v-for="({ player, rank, ...tally }, index) in detail.best" :key="player.id">
                 <NuxtLink v-if="!index" :to="getPlayerPath(player)" class="best">
-                    <PlayerAvatar :name="player.name" :imageId="player.imageId" />
+                    <PlayerAvatar :name="player.name" :image-id="player.imageId" />
                     <span><span class="best-label">👑 Bester Spieler hier</span><b>{{ player.name }}</b><small>{{ formatTally(tally) }}</small></span>
                 </NuxtLink>
                 <NuxtLink v-else :to="getPlayerPath(player)" class="player"><span class="rank">{{ rank }}</span><b>{{ player.name }}</b><small>{{ formatTally(tally) }}</small></NuxtLink>
@@ -36,7 +36,7 @@ const formatTally = ({ games, wins }: { games: number; wins: number }) => `${Mat
             <p class="hint">Nach Siegquote, ab {{ detail.minGames }} Spielen hier</p>
         </template>
         <h3 class="bp-section-title">Letzte Spiele hier</h3>
-        <GameCard v-for="game in games" :key="game.id" :game="game" showChip showElo @changed="onChanged" />
+        <GameCard v-for="game in games" :key="game.id" :game="game" show-chip show-elo @changed="onChanged" />
         <button v-if="remaining > 0" type="button" class="bp-more-button" :disabled="isBusy" @click="loadMore">Ältere Spiele laden</button>
     </div>
 </template>

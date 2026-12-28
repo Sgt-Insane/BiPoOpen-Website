@@ -1,4 +1,4 @@
-import { type EdgeHit } from '@bipo/shared';
+import type { EdgeHit } from '@bipo/shared';
 
 // Kanten-Erkennung ohne Zusatzklick: wer einen Nullwurf eintraegt, tippt dorthin, wo der Ball gelandet ist.
 // Liegt der Tipp knapp neben einem stehenden Becher, war es die Kante dieses Bechers.

@@ -34,7 +34,7 @@
 </template>
 
 <script setup lang="ts">
-import { type EdgeHit } from '@bipo/shared';
+import type { EdgeHit } from '@bipo/shared';
 
 // Knecht Pro: Nahansicht des Bechers, an dessen Kante der Ball war. Jeder Tipp auf den Rand ist eine Kantenberuehrung
 // (beliebig oft: Kante, Doppelkante, 3x Kante ...). Ein Tipp in den Becher: der Ball ist danach doch reingegangen,

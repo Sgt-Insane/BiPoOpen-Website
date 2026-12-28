@@ -17,7 +17,7 @@ const send = (mode: 'share' | 'download') => run(async () => shareWrappedImage(a
         <div class="ss-card">
             <span class="ss-brand"><img src="/favicon.png" alt="" class="ss-logo">BIPO WRAPPED {{ year }}</span>
             <div class="ss-person">
-                <WrappedAvatar :name="player.player.name" :imageId="player.player.imageId" :size="62" ring="#FFFFFF" :ringWidth="2.5" />
+                <WrappedAvatar :name="player.player.name" :image-id="player.player.imageId" :size="62" ring="#FFFFFF" :ring-width="2.5" />
                 <span class="ss-person-text">
                     <b v-fit-text>{{ player.player.name }}</b>
                     <span v-if="type" class="ss-pill" :style="{ background: type.color, color: type.ink }">{{ type.icon }} {{ type.label }}</span>
@@ -30,12 +30,12 @@ const send = (mode: 'share' | 'download') => run(async () => shareWrappedImage(a
             </div>
             <div class="ss-days">
                 <span class="ss-days-head"><span>SPIELTAGE {{ year }}</span><span>{{ player.days }} {{ player.days === 1 ? 'TAG' : 'TAGE' }} AM TISCH</span></span>
-                <WrappedHeatmap :cells="player.heatmap" :palette="HEAT" :gap="1.1" :radius="1.2" :monthSize="8" />
+                <WrappedHeatmap :cells="player.heatmap" :palette="HEAT" :gap="1.1" :radius="1.2" :month-size="8" />
             </div>
             <div v-if="player.partner" class="ss-section">
                 <span class="ss-small">LIEBLINGSPARTNER</span>
                 <span class="ss-partner">
-                    <WrappedAvatar :name="player.partner.player.name" :imageId="player.partner.player.imageId" :size="30" ring="#FFFFFF" />
+                    <WrappedAvatar :name="player.partner.player.name" :image-id="player.partner.player.imageId" :size="30" ring="#FFFFFF" />
                     <span class="ss-partner-text">
                         <b v-fit-text>{{ player.partner.player.name }}</b>
                         <span class="ss-dim">{{ player.partner.games }} {{ player.partner.games === 1 ? 'Spiel' : 'Spiele' }} zusammen · {{ player.partner.wins }} {{ player.partner.wins === 1 ? 'Sieg' : 'Siege' }}</span>

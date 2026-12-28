@@ -18,11 +18,11 @@ usePageMeta('Nackte Meilen', () => `${formatCount(openCount.value, 'Meile', 'Mei
 <template>
     <div class="debts">
         <PageHeader title="Nackte Meilen" />
-        <DebtStats :open="openCount" :done="runs.length" doneLabel="schon gelaufen" />
+        <DebtStats :open="openCount" :done="runs.length" done-label="schon gelaufen" />
         <p class="hint">Wer ein Spiel mit 0 Treffern beendet, schuldet eine nackte Meile. Turnierspiele zählen nicht.<br><NuxtLink to="/Offene-Shots">Offene Shots 🥃 <i class="pi pi-angle-right" /></NuxtLink></p>
         <section>
             <div class="bp-section-head"><h2>Wer noch läuft</h2></div>
-            <DebtList :debtors="debtors" empty="Alle Meilen sind gelaufen." singlesLabel="1 Meile">
+            <DebtList :debtors="debtors" empty="Alle Meilen sind gelaufen." singles-label="1 Meile">
                 <template #default="{ debtor }">
                     <Suspense>
                         <DebtGames :name="`miles-${debtor.player.id}`" :entries="debtor.entries" @changed="refresh()" />

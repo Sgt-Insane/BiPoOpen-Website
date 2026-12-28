@@ -35,7 +35,7 @@ const addWithoutGame = async () => {
         <div v-if="!miles && status !== 'error'" aria-busy="true" class="bp-skeleton" style="height: 420px" />
         <template v-if="miles">
             <label class="bp-field"><span class="bp-label">Gelaufen am</span><input v-model="date" type="date" :max="getToday()" required class="bp-input"></label>
-            <DebtList :debtors="debtors" empty="Alle Meilen sind gelaufen." singlesLabel="1 Meile">
+            <DebtList :debtors="debtors" empty="Alle Meilen sind gelaufen." singles-label="1 Meile">
                 <template #default="{ debtor }">
                     <Suspense>
                         <DebtGames :name="`miles-${debtor.player.id}`" :entries="debtor.entries" @changed="refresh()">
@@ -50,7 +50,7 @@ const addWithoutGame = async () => {
             <form class="bp-field" @submit.prevent="addWithoutGame">
                 <span class="bp-label">Gelaufene Meile ohne Spiel</span>
                 <div class="line">
-                    <PlayerInput v-model="name" class="grow" onlyExisting label="Spieler" />
+                    <PlayerInput v-model="name" class="grow" only-existing label="Spieler" />
                     <button class="bp-btn" :disabled="isBusy || !player || !date">Eintragen</button>
                 </div>
             </form>
@@ -58,7 +58,7 @@ const addWithoutGame = async () => {
                 <h2 class="title">Gelaufen</h2>
                 <div class="bp-card">
                     <button v-for="entry in miles.runs" :key="entry.id" type="button" class="bp-row" :disabled="isBusy" :aria-label="`Meile von ${entry.player.name} zurücknehmen`" @click="remove(entry)">
-                        <PlayerAvatar :name="entry.player.name" :imageId="entry.player.imageId" />
+                        <PlayerAvatar :name="entry.player.name" :image-id="entry.player.imageId" />
                         <span class="bp-row-main">
                             <span class="bp-row-title">{{ entry.player.name }}</span>
                             <span class="bp-row-text">{{ formatShortDate(entry.completedAt) }}{{ entry.gameId ? '' : ' · ohne Spiel' }}</span>

@@ -48,18 +48,18 @@ const isNew = computed(() => !!name.value.trim() && !!players.value.length && !g
     <div class="PlayerInput">
         <AutoComplete
             ref="field"
-            :modelValue="name"
+            :model-value="name"
             :suggestions="suggestions"
             :delay="0"
-            :minLength="1"
-            :completeOnFocus="!name.trim()"
+            :min-length="1"
+            :complete-on-focus="!name.trim()"
             :placeholder="placeholder ?? 'Spieler suchen …'"
             :disabled="disabled"
-            :inputProps="{ autocomplete: 'off', autocapitalize: 'words' }"
-            :ariaLabel="label ?? 'Spieler'"
-            inputClass="bp-input"
+            :input-props="{ autocomplete: 'off', autocapitalize: 'words' }"
+            :aria-label="label ?? 'Spieler'"
+            input-class="bp-input"
             fluid
-            @update:modelValue="name = $event ?? ''"
+            @update:model-value="name = $event ?? ''"
             @option-select="onPicked($event.value)"
             @complete="search($event.query)"
             @clear="onClear"
@@ -67,7 +67,7 @@ const isNew = computed(() => !!name.value.trim() && !!players.value.length && !g
         >
             <template #option="{ option }">
                 <span class="pi-option">
-                    <PlayerAvatar :name="option" :imageId="getPlayer(option)?.imageId" />
+                    <PlayerAvatar :name="option" :image-id="getPlayer(option)?.imageId" />
                     <span class="pi-name">{{ option }}</span>
                     <span class="pi-count">{{ getPlayer(option)?.gameCount }} Spiele</span>
                 </span>

@@ -2,7 +2,8 @@
     <div class="KnechtOwnCup">
         <div class="kn-own-label">Wer hat eigene Becher runtergeworfen?</div>
         <div class="kn-own-players">
-            <button v-for="option in players" :key="`${option.teamIndex}-${option.playerIndex}`"
+            <button
+v-for="option in players" :key="`${option.teamIndex}-${option.playerIndex}`"
                 type="button"
                 class="kn-own-player"
                 :class="{ 'kn-own-player--active': selected?.teamIndex === option.teamIndex && selected?.playerIndex === option.playerIndex }"
@@ -15,7 +16,8 @@
             <div class="kn-own-label">Welche Becher? ({{ cups.length }} gewählt)</div>
             <div class="kn-own-pyramid">
                 <div v-for="(row, rowIndex) in CUP_ROWS" :key="rowIndex" class="kn-own-row">
-                    <button v-for="cup in row" :key="cup"
+                    <button
+v-for="cup in row" :key="cup"
                         type="button"
                         class="kn-own-cup"
                         :class="{ 'kn-own-cup--active': cups.includes(cup) }"

@@ -49,9 +49,9 @@ const entries = computed(() => {
         <p v-if="!data" class="bp-empty">Die Ergebnisse konnten nicht geladen werden.</p>
         <p v-else-if="!games.length" class="bp-empty">{{ query.trim() ? `Keine Spiele mit „${query.trim()}“` : 'Noch keine Spiele' }}</p>
         <div v-else :class="{ 'is-loading': status === 'pending' }">
-            <GameTimeline class="timeline" :entries="entries" showChip @changed="refresh()">
+            <GameTimeline class="timeline" :entries="entries" show-chip @changed="refresh()">
                 <template #session="{ entry, expanded, setExpanded }">
-                    <GameSessionCard :session="entry" :title="formatWeekday(entry.day)" noun="Spieler" showChip :expanded="expanded" @update:expanded="setExpanded" @changed="refresh()" />
+                    <GameSessionCard :session="entry" :title="formatWeekday(entry.day)" noun="Spieler" show-chip :expanded="expanded" @update:expanded="setExpanded" @changed="refresh()" />
                 </template>
             </GameTimeline>
             <button v-if="hasMore" type="button" class="bp-more-button" :disabled="isBusy" @click="loadMore"><i v-if="isBusy" class="pi pi-spin pi-spinner" />Ältere Spiele laden</button>

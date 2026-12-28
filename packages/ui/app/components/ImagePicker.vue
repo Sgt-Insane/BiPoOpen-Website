@@ -46,7 +46,7 @@ const crop = () => {
 
 <template>
     <div class="ImagePicker">
-        <PlayerAvatar :name="name || '?'" :imageId="imageId" :isTeam="isTeam" />
+        <PlayerAvatar :name="name || '?'" :image-id="imageId" :is-team="isTeam" />
         <div class="ip-actions">
             <button type="button" class="bp-btn bp-btn--small" :disabled="disabled" @click="input?.click()">
                 <i class="pi pi-camera" />{{ imageId ? 'Ändern' : isTeam ? 'Logo wählen' : 'Bild wählen' }}
@@ -60,9 +60,9 @@ const crop = () => {
                 ref="cropper"
                 class="ip-cropper"
                 :src="source"
-                :stencilComponent="isTeam ? RectangleStencil : CircleStencil"
-                :resizeImage="{ adjustStencil: false }"
-                imageRestriction="stencil"
+                :stencil-component="isTeam ? RectangleStencil : CircleStencil"
+                :resize-image="{ adjustStencil: false }"
+                image-restriction="stencil"
             />
             <template #footer>
                 <button type="button" class="bp-btn" @click="close">Abbrechen</button>

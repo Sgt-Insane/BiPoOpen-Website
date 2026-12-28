@@ -11,7 +11,7 @@ const rows = computed(() => props.series.teams.map((team, side) => ({
 <template>
     <component :is="isClickable ? 'button' : 'div'" :type="isClickable ? 'button' : undefined" class="LeagueSeriesCard" :class="{ 'is-champion': isFinal && series.winner !== null }" @click="isClickable && emit('open')">
         <span v-for="({ team, name, wins, isWinner, isLoser }, side) in rows" :key="side" class="team" :class="{ 'is-winner': isWinner, 'is-loser': isLoser, 'is-open': !team }">
-            <PlayerAvatar v-if="team" isTeam :name="name" :imageId="team.logoId" :grayscale="isLoser" />
+            <PlayerAvatar v-if="team" is-team :name="name" :image-id="team.logoId" :grayscale="isLoser" />
             <span v-fit-text class="name">{{ name }}</span>
             <span v-if="series.games.length" class="wins">{{ wins }}</span>
         </span>

@@ -8,10 +8,12 @@ const RETRY_MS = 3000;
 
 const api = useApi();
 const id = String(useRoute().params.id);
-const orNull = <T>(request: Promise<T>) => request.catch((error) => {
-    if (error instanceof ApiRequestError && (error.status === 404 || error.status === 422)) return null;
-    throw error;
-});
+function orNull<T>(request: Promise<T>) {
+    return request.catch((error) => {
+        if (error instanceof ApiRequestError && (error.status === 404 || error.status === 422)) return null;
+        throw error;
+    });
+}
 const loadGame = (): Promise<GameDetail | null> => orNull(unwrap(api.games({ id }).get()));
 const { data, error } = await useAsyncData(`live-${id}`, async (): Promise<{ live: LiveGame | null; game: GameDetail | null }> => {
     const live = await orNull(unwrap(api.live({ id }).get({ query: {} })).then(response => response.live));
@@ -79,17 +81,17 @@ usePageMeta(() => `${title.value}: ${names.value.join(' gegen ')}`, () => (isRun
 <template>
     <div class="live">
         <PageHeader :title="title"><template #actions><span v-if="view?.minute != null && isRunning" class="minute">{{ view.minute }}'</span></template></PageHeader>
-        <MatchElement :match="{ ...game, hasEvents: false }" :isLive="isRunning && !view?.isOver" showChip :timestamp="isRunning ? undefined : 'date'">
+        <MatchElement :match="{ ...game, hasEvents: false }" :is-live="isRunning && !view?.isOver" show-chip :timestamp="isRunning ? undefined : 'date'">
             <template v-if="isRunning" #bottom><p class="phase"><b>{{ view!.phase }}</b>{{ live!.status === 'saving' ? 'wird gerade eingetragen' : view!.lastThrow }}</p></template>
         </MatchElement>
         <template v-if="isRunning && live!.state.startSide !== null">
             <ClientOnly><LiveField :key="fieldKey" :live="live!" @reset="fieldKey++" /></ClientOnly>
-            <LiveWinChance v-if="game.events.length > 1 && !view!.isOver" :game="game" :nextSide="view!.nextSide" />
+            <LiveWinChance v-if="game.events.length > 1 && !view!.isOver" :game="game" :next-side="view!.nextSide" />
         </template>
         <NuxtLink v-if="live?.nextId" :to="getLivePath(live.nextId)" class="bp-btn bp-btn--wide next">Zur Revanche <i class="pi pi-angle-right" /></NuxtLink>
         <!-- Bleibt nach dem Ende noch kurz, die Kamera filmt den Jubel mit -->
         <ClientOnly v-if="live"><LiveStream :live="live" /></ClientOnly>
-        <section v-if="game.events.length" class="bp-card"><MatchProgress :game="game" :isLive="isRunning" /></section>
+        <section v-if="game.events.length" class="bp-card"><MatchProgress :game="game" :is-live="isRunning" /></section>
         <p v-else class="bp-empty">{{ isRunning ? 'Noch kein Wurf. Der Spielverlauf erscheint hier von selbst.' : 'Zu diesem Spiel gibt es keinen Spielverlauf.' }}</p>
     </div>
 </template>

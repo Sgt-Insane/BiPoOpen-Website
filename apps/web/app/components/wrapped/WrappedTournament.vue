@@ -79,7 +79,7 @@ const dropPhoto = (id: string) => { photoIds.value = photoIds.value.filter(other
             <span>{{ tournament.champion.players.map(({ name }) => name).join(' & ') }}</span>
         </span>
         <span class="st-avatars">
-            <WrappedAvatar v-for="(player, playerIndex) in tournament.champion.players" :key="player.id" :name="player.name" :imageId="player.imageId" :size="34" ring="#F7CF5E" :style="{ marginLeft: playerIndex ? '-10px' : '0' }" />
+            <WrappedAvatar v-for="(player, playerIndex) in tournament.champion.players" :key="player.id" :name="player.name" :image-id="player.imageId" :size="34" ring="#F7CF5E" :style="{ marginLeft: playerIndex ? '-10px' : '0' }" />
         </span>
     </div>
 

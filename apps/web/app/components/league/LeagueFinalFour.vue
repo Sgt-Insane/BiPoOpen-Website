@@ -23,7 +23,7 @@ const open = ({ id }: Series) => {
             <div class="final">
                 <div v-if="finalFour.final" class="final-slot">
                     <div v-if="finalFour.final.winner !== null" class="champion"><i class="pi pi-trophy" />Meister</div>
-                    <LeagueSeriesCard :series="finalFour.final" isFinal @open="open(finalFour.final)" />
+                    <LeagueSeriesCard :series="finalFour.final" is-final @open="open(finalFour.final)" />
                 </div>
             </div>
             <div v-if="finalFour.thirdPlace" class="third-place">

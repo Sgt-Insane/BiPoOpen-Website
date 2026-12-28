@@ -18,7 +18,7 @@ const groups = computed(() => [false, true].map(isNegative => ({
                     <div class="main">
                         <div class="label">{{ record.label }} <small v-if="record.note">{{ record.note }}</small></div>
                         <div v-if="!record.isHolder || record.holders.length > 1" class="holder">
-                            <span class="avatars"><PlayerAvatar v-for="holder in record.holders" :key="holder.id" :name="holder.name" :imageId="holder.imageId" /></span>
+                            <span class="avatars"><PlayerAvatar v-for="holder in record.holders" :key="holder.id" :name="holder.name" :image-id="holder.imageId" /></span>
                             <span class="names"><span v-for="holder in record.holders" :key="holder.id">{{ holder.name }}</span></span>
                         </div>
                     </div>

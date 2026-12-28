@@ -43,7 +43,7 @@ watch([settings, followed], async () => {
             <div class="bp-skeleton" style="height: 260px; margin-top: 24px" />
         </div>
         <PushSettings v-else-if="status === 'active'" :highlighted="category" />
-        <PushIntro v-else-if="status === 'inactive'" :followName="followed?.name.split(' ')[0]" :isBusy="isBusy" @activate="start" />
+        <PushIntro v-else-if="status === 'inactive'" :follow-name="followed?.name.split(' ')[0]" :is-busy="isBusy" @activate="start" />
         <PushUnavailable v-else :status="status" />
     </div>
 </template>

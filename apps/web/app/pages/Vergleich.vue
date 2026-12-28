@@ -64,10 +64,10 @@ usePageMeta(() => {
         <div class="players card bp-card">
             <div v-for="side in SIDES" :key="side" class="player">
                 <template v-if="profiles[side] && !editing[side]">
-                    <NuxtLink :to="getPlayerPath(profiles[side].player)"><PlayerAvatar :name="profiles[side].player.name" :imageId="profiles[side].player.imageId" /><span v-fit-text class="name">{{ profiles[side].player.name }}</span></NuxtLink>
+                    <NuxtLink :to="getPlayerPath(profiles[side].player)"><PlayerAvatar :name="profiles[side].player.name" :image-id="profiles[side].player.imageId" /><span v-fit-text class="name">{{ profiles[side].player.name }}</span></NuxtLink>
                     <button type="button" class="change" @click="editing[side] = true">ändern</button>
                 </template>
-                <PlayerInput v-else v-model="drafts[side]!" onlyExisting :label="side ? 'Zweiter Spieler' : 'Erster Spieler'" placeholder="Spieler suchen" class="input" @picked="choose(side, $event)" />
+                <PlayerInput v-else v-model="drafts[side]!" only-existing :label="side ? 'Zweiter Spieler' : 'Erster Spieler'" placeholder="Spieler suchen" class="input" @picked="choose(side, $event)" />
             </div>
             <button type="button" class="swap" aria-label="Seiten tauschen" @click="setSlugs([slugs[1], slugs[0]])"><i class="pi pi-arrow-right-arrow-left" /></button>
         </div>

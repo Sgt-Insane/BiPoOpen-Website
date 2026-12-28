@@ -19,7 +19,7 @@ const rows = computed(() => {
         <div class="bp-section-head"><h2>{{ isDouble ? 'Partner & Gegner im Doppel' : 'Gegner im Einzel' }}</h2></div>
         <div class="bp-card">
             <div v-for="{ role, players, games, wins, losses } in rows" :key="role + players.map(({ id }) => id).join()" class="row">
-                <span class="avatars"><PlayerAvatar v-for="player in players" :key="player.id" :name="player.name" :imageId="player.imageId" /></span>
+                <span class="avatars"><PlayerAvatar v-for="player in players" :key="player.id" :name="player.name" :image-id="player.imageId" /></span>
                 <div class="main">
                     <div class="name"><template v-for="(player, index) in players" :key="player.id">{{ index ? ' & ' : '' }}<NuxtLink :to="getPlayerPath(player)" class="link" :class="{ 'is-single': players.length === 1 }">{{ player.name }}</NuxtLink></template></div>
                     <div class="meta"><b :class="{ 'bp-value-down': role === 'Gegner' }">{{ role }}</b> · {{ games }} Spiele</div>

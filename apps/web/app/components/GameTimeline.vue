@@ -50,14 +50,14 @@ const setExpanded = (key: string, value: boolean) => { expanded.value[key] = val
                     <span v-else class="gt-dot" />
                 </div>
 
-                <slot v-if="entry.kind === 'session'" name="session" :entry="(entry as SessionEntry)" :expanded="!!expanded[entry.key]" :setExpanded="(value: boolean) => setExpanded(entry.key, value)" />
+                <slot v-if="entry.kind === 'session'" name="session" :entry="(entry as SessionEntry)" :expanded="!!expanded[entry.key]" :set-expanded="(value: boolean) => setExpanded(entry.key, value)" />
                 <div v-else>
                     <button type="button" class="gt-singles-head" :aria-expanded="!!expanded[entry.key]" @click="setExpanded(entry.key, !expanded[entry.key])">
                         <span class="gt-singles-label"><b>{{ formatSinglesCount(entry.games.length) }}</b><template v-if="entry.day"> · {{ formatDay(entry.day) }}</template></span>
                         <i class="pi gt-chevron" :class="expanded[entry.key] ? 'pi-chevron-up' : 'pi-chevron-down'" />
                     </button>
                     <div v-if="expanded[entry.key]" class="gt-singles-games">
-                        <GameCard v-for="game in entry.games" :key="game.id" :game="game" :showChip="showChip" timestamp="clock" @changed="emit('changed')" />
+                        <GameCard v-for="game in entry.games" :key="game.id" :game="game" :show-chip="showChip" timestamp="clock" @changed="emit('changed')" />
                     </div>
                 </div>
             </div>

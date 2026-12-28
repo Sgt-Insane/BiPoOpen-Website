@@ -19,7 +19,7 @@ const removeImage = () => change(() => unwrap(api['player-images']({ id: props.p
     <BottomSheet v-model:visible="visible">
         <template #header><h2 class="sheet-title">Profilbild ändern</h2></template>
         <p class="bp-help">Wähle ein Bild aus oder mach ein Foto.</p>
-        <ImagePicker :name="player.name" :imageId="player.imageId" canRemove :disabled="isBusy" class="picker" @picked="setImage" @removed="removeImage" />
+        <ImagePicker :name="player.name" :image-id="player.imageId" can-remove :disabled="isBusy" class="picker" @picked="setImage" @removed="removeImage" />
     </BottomSheet>
 </template>
 

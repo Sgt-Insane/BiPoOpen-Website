@@ -59,7 +59,7 @@ usePageMeta(() => player.value.name, () => {
     <div v-if="profile" class="profile">
         <header>
             <button type="button" class="back" aria-label="Zurück" @click="goBack"><i class="pi pi-chevron-left" /></button>
-            <button type="button" class="image" aria-label="Profilbild ändern" @click="isImageOpen = true"><PlayerAvatar :name="player.name" :imageId="player.imageId" /><span><i class="pi pi-pencil" /></span></button>
+            <button type="button" class="image" aria-label="Profilbild ändern" @click="isImageOpen = true"><PlayerAvatar :name="player.name" :image-id="player.imageId" /><span><i class="pi pi-pencil" /></span></button>
             <div><h1>{{ player.name }}</h1><p class="bp-subtitle">{{ summary }}</p><PlayerDebts v-if="debts" :debts="debts" /></div>
             <PlayerFollowButton :player="player" />
         </header>
@@ -76,9 +76,9 @@ usePageMeta(() => player.value.name, () => {
                 <p v-else class="none bp-card">Keine Spiele {{ isDouble ? '2 vs 2' : '1 vs 1' }}{{ period === 'all' ? '' : ' in diesem Zeitraum' }}.</p>
             </section>
             <PlayerThrows v-if="profile.throws" :throws="profile.throws" />
-            <PlayerPeers v-if="stats" :stats="stats" :isDouble="isDouble" />
+            <PlayerPeers v-if="stats" :stats="stats" :is-double="isDouble" />
             <PlayerPlaces v-if="places" :places="places" />
-            <PlayerGames :playerId="player.id" @changed="reload" />
+            <PlayerGames :player-id="player.id" @changed="reload" />
             <NuxtLink :to="{ path: '/Vergleich', query: { a: player.slug } }" class="compare"><i class="pi pi-arrow-right-arrow-left" /> Mit anderem Spieler vergleichen</NuxtLink>
         </template>
         <PlayerImageSheet v-model:visible="isImageOpen" :player="player" @changed="onImageChanged" />

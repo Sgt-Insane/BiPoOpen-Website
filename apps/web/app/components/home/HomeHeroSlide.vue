@@ -10,11 +10,11 @@ defineProps<{ slide: HomeSlide }>();
             <p v-if="slide.subtitle" class="subtitle">{{ slide.subtitle }}</p>
         </div>
 
-        <HomeCountdown v-if="slide.kind === 'countdown'" :startsAt="slide.startsAt" class="body" />
+        <HomeCountdown v-if="slide.kind === 'countdown'" :starts-at="slide.startsAt" class="body" />
         <ol v-else-if="slide.kind === 'league'" class="body box table">
             <li v-for="team in slide.teams" :key="team.name">
                 <b class="place">{{ team.place }}</b>
-                <PlayerAvatar isTeam :name="team.name" :imageId="team.logoId" />
+                <PlayerAvatar is-team :name="team.name" :image-id="team.logoId" />
                 <span v-fit-text class="team">{{ team.name }}</span>
                 <span class="record">{{ team.wins }}–{{ team.losses }} · {{ formatDelta(team.difference) }}</span>
             </li>

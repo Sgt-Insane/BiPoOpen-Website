@@ -88,7 +88,7 @@
             <MatchStory v-if="isStoryOpen" :game="storyGame" />
         </KnechtSheet>
         <KnechtSheet :visible="editTurn !== null" title="Eintrag korrigieren" subtitle="Spätere Würfe werden wenn nötig angepasst" @update:visible="editTurn = null">
-            <KnechtTurnEditor v-if="editTurn !== null" :game="game" :turnIndex="editTurn" @done="editTurn = null" />
+            <KnechtTurnEditor v-if="editTurn !== null" :game="game" :turn-index="editTurn" @done="editTurn = null" />
         </KnechtSheet>
     </div>
 </template>

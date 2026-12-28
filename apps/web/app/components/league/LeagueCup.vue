@@ -50,7 +50,7 @@ const show = (id: string) => {
         </div>
 
         <div v-if="winner" class="winner">
-            <PlayerAvatar isTeam :name="winner.name" :imageId="winner.logoId" />
+            <PlayerAvatar is-team :name="winner.name" :image-id="winner.logoId" />
             <div><p class="bp-subtitle">Pokalsieger</p><h2 class="sheet-title">{{ winner.name }}</h2></div>
         </div>
         <p v-if="!stage" class="bp-empty">Die Begegnungen dieser Runde stehen noch nicht fest.</p>
@@ -58,12 +58,12 @@ const show = (id: string) => {
         <section v-for="{ title, count, teams } in teamLists" :key="title">
             <h2 class="group-title">{{ title }}<span>{{ count }}</span></h2>
             <div class="teams">
-                <div v-for="team in teams" :key="team.id" class="team"><PlayerAvatar isTeam :name="team.name" :imageId="team.logoId" /><span v-fit-text>{{ team.name }}</span></div>
+                <div v-for="team in teams" :key="team.id" class="team"><PlayerAvatar is-team :name="team.name" :image-id="team.logoId" /><span v-fit-text>{{ team.name }}</span></div>
             </div>
         </section>
         <section v-for="{ title, series } in seriesLists" :key="title">
             <h2 class="group-title">{{ title }}<span>{{ series.length }}</span></h2>
-            <div v-if="isSeries" class="teams"><LeagueSeriesCard v-for="entry in series" :key="entry.id" :series="entry" :isFinal="isFinal" @open="show(entry.id)" /></div>
+            <div v-if="isSeries" class="teams"><LeagueSeriesCard v-for="entry in series" :key="entry.id" :series="entry" :is-final="isFinal" @open="show(entry.id)" /></div>
             <template v-for="{ id, games, match } in series" v-else :key="id">
                 <GameCard v-if="games[0]" :game="games[0]" @changed="emit('changed')" />
                 <MatchElement v-else :match="match" compact />

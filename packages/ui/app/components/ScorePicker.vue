@@ -4,7 +4,8 @@
             <i class="pi pi-chevron-left"></i>
         </button>
 
-        <button v-for="score in pageScores" :key="score"
+        <button
+v-for="score in pageScores" :key="score"
             type="button"
             role="radio"
             class="gs-cell"

@@ -13,7 +13,7 @@ const groups = computed(() => [...Map.groupBy(props.entries, ({ id, gameId }) =>
     <div class="DebtGames">
         <div v-for="{ key, entries: rows, game } in groups" :key="key" class="group">
             <slot v-for="entry in rows" :key="entry.id" :entry="entry" />
-            <GameCard v-if="game" :game="game" showChip @changed="emit('changed')" />
+            <GameCard v-if="game" :game="game" show-chip @changed="emit('changed')" />
         </div>
     </div>
 </template>

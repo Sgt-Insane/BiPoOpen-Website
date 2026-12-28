@@ -13,7 +13,7 @@ const openIndex = ref<number>();
                 <img :src="getPhotoUrl(id, 600)" alt="" loading="lazy" referrerpolicy="no-referrer">
             </button>
         </div>
-        <PhotoViewer v-if="openIndex !== undefined" :ids="ids" :startIndex="openIndex" @close="openIndex = undefined" />
+        <PhotoViewer v-if="openIndex !== undefined" :ids="ids" :start-index="openIndex" @close="openIndex = undefined" />
     </section>
 </template>
 

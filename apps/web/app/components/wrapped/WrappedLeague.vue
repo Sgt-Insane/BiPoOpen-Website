@@ -19,7 +19,7 @@ const tableFit = createFitTextGroup();
             <div v-if="rowIndex === FINAL_FOUR" class="sl-cut"><span></span>FINAL 4<span></span></div>
             <div class="sl-row" :class="{ 'sl-row--champion': row.name === champion.name, 'sl-row--seed': rowIndex < FINAL_FOUR }">
                 <b class="sl-place">{{ row.place }}</b>
-                <WrappedAvatar :name="row.name" :imageId="row.logoId" :size="24" />
+                <WrappedAvatar :name="row.name" :image-id="row.logoId" :size="24" />
                 <span v-fit-text="tableFit" class="sl-team">{{ row.name }}</span>
                 <span class="sl-num sl-muted">{{ row.games }}</span>
                 <span class="sl-num sl-muted">{{ row.wins }}</span>
@@ -37,13 +37,13 @@ const tableFit = createFitTextGroup();
             <svg width="18" height="120" viewBox="0 0 18 120" class="sl-lines" aria-hidden="true"><path d="M0 29 H9 V91 H0 M9 60 H18" stroke="rgba(126,214,234,0.7)" stroke-width="1.5" fill="none" /></svg>
             <div class="sl-column sl-column--final">
                 <span class="sl-final-label">FINALE</span>
-                <WrappedSeries :series="league.final" isFinal />
+                <WrappedSeries :series="league.final" is-final />
             </div>
         </div>
     </div>
 
     <div class="wr-tile wr-a4 sl-champion">
-        <WrappedAvatar :name="champion.name" :imageId="champion.logoId" :size="46" />
+        <WrappedAvatar :name="champion.name" :image-id="champion.logoId" :size="46" />
         <span class="sl-champion-text">
             <span class="wr-kick" style="font-size: 10.5px; opacity: .85">MEISTER {{ league.season }}</span>
             <b v-fit-text>{{ champion.name }}</b>

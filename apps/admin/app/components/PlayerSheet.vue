@@ -58,7 +58,7 @@ const remove = async () => {
             </div>
         </template>
         <div class="PlayerSheet">
-            <ImagePicker :name="player.name" :imageId="player.imageId" canRemove :disabled="isBusy" @picked="setImage" @removed="removeImage" />
+            <ImagePicker :name="player.name" :image-id="player.imageId" can-remove :disabled="isBusy" @picked="setImage" @removed="removeImage" />
             <form class="bp-field" @submit.prevent="rename">
                 <label class="bp-label" for="player-name">Name</label>
                 <div class="line">
@@ -70,7 +70,7 @@ const remove = async () => {
             <form class="bp-field" @submit.prevent="merge">
                 <span class="bp-label">Doppelt angelegt? Zusammenführen mit</span>
                 <div class="line">
-                    <PlayerInput v-model="otherName" class="grow" onlyExisting :excludedNames="[player.name]" label="Zusammenführen mit" />
+                    <PlayerInput v-model="otherName" class="grow" only-existing :excluded-names="[player.name]" label="Zusammenführen mit" />
                     <button class="bp-btn bp-btn--danger" :disabled="isBusy || !other">Zusammenführen</button>
                 </div>
                 <p class="bp-help">Der gewählte Spieler bleibt mit seinem Namen, „{{ player.name }}“ verschwindet.</p>

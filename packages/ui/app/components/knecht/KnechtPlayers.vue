@@ -5,8 +5,8 @@
         :style="{ '--kn-team-color': getTeamColor(game.match, teamIndex) }"
     >
         <div class="kn-players-header">
-            <PlayerAvatar v-if="team.team?.logoId" :name="teamName" :imageId="team.team.logoId" isTeam class="kn-team-logo" />
-            <span class="kn-team-name" v-fit-text>{{ teamName }}</span>
+            <PlayerAvatar v-if="team.team?.logoId" :name="teamName" :image-id="team.team.logoId" is-team class="kn-team-logo" />
+            <span v-fit-text class="kn-team-name">{{ teamName }}</span>
             <span v-if="isActive" class="kn-turn-badge"><template v-if="turnBadge === 'Nachwurf'"><InfoWord term="gentleman">Nachwurf</InfoWord> · noch {{ nachwurfThrows }} {{ nachwurfThrows === 1 ? 'Wurf' : 'Würfe' }}</template><template v-else>{{ turnBadge }}</template></span>
             <!-- Airballs bis zum naechsten Shot -->
             <span v-if="airballsTowardsShot > 0" class="kn-shot-pill" :title="`${airballsTowardsShot} von 3 Airballs bis zum Shot`">🥃 {{ airballsTowardsShot }}/3</span>
@@ -30,12 +30,12 @@
             >
                 <PlayerAvatar :name="player.name" v-bind="getPlayerImage(game.match, teamIndex, playerIndex)" class="kn-player-avatar" />
                 <span class="kn-player-text">
-                    <span class="kn-player-name" v-fit-text>
+                    <span v-fit-text class="kn-player-name">
                         {{ player.name }}
                         <span v-if="getFire(playerIndex) === 'on-fire'" class="kn-fire" title="On Fire"><KnechtIcon name="onfire" /><KnechtIcon name="onfire" /></span>
                         <span v-else-if="getFire(playerIndex) === 'heating-up'" class="kn-fire" title="Heaten Up"><KnechtIcon name="heating" /></span>
                     </span>
-                    <span class="kn-player-stats" v-fit-text>{{ getPlayerLine(playerIndex) }}</span>
+                    <span v-fit-text class="kn-player-stats">{{ getPlayerLine(playerIndex) }}</span>
                 </span>
             </button>
         </div>
