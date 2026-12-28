@@ -11,12 +11,12 @@ name: Wrapped-Push
 
 on:
   schedule:
-    - cron: '41 16 4 12 *'   # 4. Dezember, 16:41 UTC = 17:41 Uhr deutscher Zeit
+    - cron: "41 16 4 12 *" # 4. Dezember, 16:41 UTC = 17:41 Uhr deutscher Zeit
   workflow_dispatch:
 
 env:
-  WRAPPED_YEAR: '2026'
-  SEND_AT: '2026-12-04T17:00:00Z'   # 18:00 Uhr deutscher Zeit
+  WRAPPED_YEAR: "2026"
+  SEND_AT: "2026-12-04T17:00:00Z" # 18:00 Uhr deutscher Zeit
 
 jobs:
   announce:

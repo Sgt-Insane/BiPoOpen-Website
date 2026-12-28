@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import logo from '../assets/logo.svg';
+import logo from "../assets/logo.svg";
 </script>
 
 <template>
-    <img :src="logo" alt="BiPo Open">
+  <img :src="logo" alt="BiPo Open" />
 </template>

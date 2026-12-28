@@ -1,11 +1,22 @@
 {
-    "name": "@bipo/shared",
-    "version": "0.0.0",
-    "private": true,
-    "type": "module",
-    "exports": { ".": "./src/index.ts" },
-    "sideEffects": false,
-    "scripts": { "typecheck": "tsc --noEmit", "test": "vitest run" },
-    "dependencies": { "zod": "catalog:" },
-    "devDependencies": { "@types/node": "catalog:", "typescript": "catalog:", "vitest": "^5.1.2" }
+  "name": "@bipo/shared",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "^5.1.2"
+  }
 }

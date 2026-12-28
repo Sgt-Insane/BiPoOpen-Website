@@ -1,3 +1,5 @@
-import { defineConfig } from 'vitest/config';
+import { defineConfig } from "vitest/config";
 
-export default defineConfig({ test: { include: ['test/**/*.spec.ts'], hookTimeout: 30_000 } });
+export default defineConfig({
+  test: { include: ["test/**/*.spec.ts"], hookTimeout: 30_000 },
+});

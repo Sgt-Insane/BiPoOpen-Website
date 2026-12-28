@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        task: [lint, 'format:check', typecheck, test]
+        task: [lint, "format:check", typecheck, test]
     steps:
       - uses: actions/checkout@v7
       # Version aus "packageManager" in package.json

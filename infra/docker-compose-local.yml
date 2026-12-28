@@ -21,7 +21,7 @@ services:
     image: nginx:stable-alpine
     restart: unless-stopped
     ports:
-      - '${HTTP_PORT}:8080'
+      - "${HTTP_PORT}:8080"
     environment:
       PROXY_PORT: 8080
       DNS_RESOLVER: 127.0.0.11
@@ -35,15 +35,15 @@ services:
 
   web:
     <<: *nuxt
-    volumes: ['./apps/web:/app:ro']
+    volumes: ["./apps/web:/app:ro"]
 
   knecht:
     <<: *nuxt
-    volumes: ['./apps/knecht:/app:ro']
+    volumes: ["./apps/knecht:/app:ro"]
 
   admin:
     <<: *nuxt
-    volumes: ['./apps/admin:/app:ro']
+    volumes: ["./apps/admin:/app:ro"]
 
   api:
     <<: *node
@@ -52,7 +52,7 @@ services:
       DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/bipo
       MEDIA_DIR: /media
       # Fuellt eine leere Datenbank beim Start mit den Daten der Live-Seite. Gibt es in prod absichtlich nicht
-      SEED_FROM_LIVE: 'true'
+      SEED_FROM_LIVE: "true"
       # Erstes Admin-Konto, wirkt nur bei leerer Datenbank
       ADMIN_NAME: ${ADMIN_NAME}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
@@ -60,10 +60,16 @@ services:
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-}
-    volumes: ['./apps/api:/app:ro', 'media:/media']
+    volumes: ["./apps/api:/app:ro", "media:/media"]
     # Beim ersten Start laedt sie erst die Live-Daten
     healthcheck:
-      test: ['CMD', 'node', '-e', "fetch('http://localhost:3000/api/health').then(({ ok }) => process.exit(ok ? 0 : 1), () => process.exit(1))"]
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:3000/api/health').then(({ ok }) => process.exit(ok ? 0 : 1), () => process.exit(1))",
+        ]
       interval: 10s
       start_period: 2m
       start_interval: 1s
@@ -76,7 +82,7 @@ services:
     restart: unless-stopped
     # Von anderen Rechnern nicht erreichbar
     ports:
-      - '127.0.0.1:5432:5432'
+      - "127.0.0.1:5432:5432"
     environment:
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
@@ -85,7 +91,7 @@ services:
       # Ab Version 18 liegen die Daten in einem Unterordner je Hauptversion
       - db:/var/lib/postgresql
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U ${DB_USER} -d bipo']
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d bipo"]
       interval: 2s
       timeout: 3s
       retries: 30

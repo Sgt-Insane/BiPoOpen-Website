@@ -7,7 +7,7 @@ packages:
   - packages/ui
 
 catalog:
-  '@types/node': ^26.6.12
+  "@types/node": ^26.6.12
   nuxt: 4.7.1
   typescript: ~5.9.3
   vue: ^3.5.48
@@ -16,6 +16,6 @@ catalog:
 
 # Nur diese Pakete duerfen beim Installieren eigene Skripte ausfuehren
 allowBuilds:
-  '@prisma/engines': true
+  "@prisma/engines": true
   esbuild: true
   prisma: true

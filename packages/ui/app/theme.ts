@@ -1,137 +1,137 @@
-import { definePreset } from '@primeuix/themes';
-import Aura from '@primeuix/themes/aura';
+import { definePreset } from "@primeuix/themes";
+import Aura from "@primeuix/themes/aura";
 
 // Brand colors: --main-color: #EA5160, --secondary-color: #61C3D9
 // Farben in den Komponenten ueber die --bp-* Tokens aus assets/base.css, die schalten selbst zwischen hell und dunkel um
 
 const tabsColors = {
-    tablist: {
-        background: 'var(--bp-surface)',
-        borderColor: 'var(--bp-border)'
-    },
-    // Inhalt unter den Reitern liegt immer auf dem grauen Seitengrund
-    tabpanel: {
-        background: 'var(--page-gray)'
-    },
-    tab: {
-        background: 'transparent',
-        hoverBackground: 'transparent',
-        activeBackground: 'transparent',
-        color: 'var(--bp-text-muted)',
-        hoverColor: 'var(--bp-text-strong)',
-        activeColor: '{primary.color}'
-    },
-    activeBar: {
-        background: '{primary.color}'
-    }
+  tablist: {
+    background: "var(--bp-surface)",
+    borderColor: "var(--bp-border)",
+  },
+  // Inhalt unter den Reitern liegt immer auf dem grauen Seitengrund
+  tabpanel: {
+    background: "var(--page-gray)",
+  },
+  tab: {
+    background: "transparent",
+    hoverBackground: "transparent",
+    activeBackground: "transparent",
+    color: "var(--bp-text-muted)",
+    hoverColor: "var(--bp-text-strong)",
+    activeColor: "{primary.color}",
+  },
+  activeBar: {
+    background: "{primary.color}",
+  },
 };
 
 const datatableColors = {
-    root: {
-        borderColor: 'var(--bp-border)'
-    },
-    headerCell: {
-        background: 'var(--bp-surface)',
-        hoverBackground: 'var(--bp-surface)',
-        selectedBackground: 'var(--bp-surface)',
-        color: 'var(--bp-text-subtle)',
-        hoverColor: 'var(--bp-text-strong)',
-        selectedColor: 'var(--bp-text-strong)'
-    },
-    row: {
-        background: 'var(--bp-surface)',
-        hoverBackground: 'var(--bp-fill-soft)',
-        color: 'var(--bp-text)',
-        hoverColor: 'var(--bp-text)'
-    },
-    footer: {
-        background: 'var(--bp-surface)',
-        color: 'var(--bp-text-subtle)'
-    }
+  root: {
+    borderColor: "var(--bp-border)",
+  },
+  headerCell: {
+    background: "var(--bp-surface)",
+    hoverBackground: "var(--bp-surface)",
+    selectedBackground: "var(--bp-surface)",
+    color: "var(--bp-text-subtle)",
+    hoverColor: "var(--bp-text-strong)",
+    selectedColor: "var(--bp-text-strong)",
+  },
+  row: {
+    background: "var(--bp-surface)",
+    hoverBackground: "var(--bp-fill-soft)",
+    color: "var(--bp-text)",
+    hoverColor: "var(--bp-text)",
+  },
+  footer: {
+    background: "var(--bp-surface)",
+    color: "var(--bp-text-subtle)",
+  },
 };
 const BiPoPreset = definePreset(Aura, {
-    semantic: {
-        primary: {
-            50:  '#fef2f3',
-            100: '#fde6e8',
-            200: '#fbd0d5',
-            300: '#f8a9b2',
-            400: '#f37a88',
-            500: '#EA5160',
-            600: '#d62f42',
-            700: '#b42236',
-            800: '#961f32',
-            900: '#7f1f30',
-            950: '#460c16'
-        },
-        colorScheme: {
-            light: {
-                primary: {
-                    color: '#EA5160',
-                    contrastColor: '#ffffff',
-                    hoverColor: '#d62f42',
-                    activeColor: '#b42236'
-                },
-                highlight: {
-                    background: '#fde6e8',
-                    focusBackground: '#fbd0d5',
-                    color: '#b42236',
-                    focusColor: '#961f32'
-                }
-            },
-            // Flaechen passend zu den --bp-* Tokens in assets/base.css, Markenrot bleibt auch im Dark Mode
-            dark: {
-                surface: {
-                    0:   '#ffffff',
-                    50:  '#ECEEF1',
-                    100: '#C9CDD3',
-                    200: '#ADB2BA',
-                    300: '#979DA6',
-                    400: '#858B94',
-                    500: '#6E747D',
-                    600: '#3A3F46',
-                    700: '#31353C',
-                    800: '#282C32',
-                    900: '#1B1E22',
-                    950: '#121417'
-                },
-                primary: {
-                    color: '#EA5160',
-                    contrastColor: '#ffffff',
-                    hoverColor: '#f37a88',
-                    activeColor: '#f8a9b2'
-                },
-                highlight: {
-                    background: 'rgba(234, 81, 96, 0.18)',
-                    focusBackground: 'rgba(234, 81, 96, 0.26)',
-                    color: '#f37a88',
-                    focusColor: '#f8a9b2'
-                }
-            }
-        }
+  semantic: {
+    primary: {
+      50: "#fef2f3",
+      100: "#fde6e8",
+      200: "#fbd0d5",
+      300: "#f8a9b2",
+      400: "#f37a88",
+      500: "#EA5160",
+      600: "#d62f42",
+      700: "#b42236",
+      800: "#961f32",
+      900: "#7f1f30",
+      950: "#460c16",
     },
-    components: {
-        // Minimale Reiter: linksbuendiger Text, aktiver Reiter rot mit Unterstrich
-        tabs: {
-            // Nur eine feine Linie unter den Reitern, kein Schatten
-            tablist: {
-                borderWidth: '0 0 1px 0'
-            },
-            tab: {
-                borderWidth: '0',
-                margin: '0',
-                padding: '0.75rem 0',
-                fontWeight: '700'
-            },
-            activeBar: {
-                height: '3px',
-                bottom: '0'
-            },
-            colorScheme: {
-                light: tabsColors,
-                dark: tabsColors
-            },
-            css: `
+    colorScheme: {
+      light: {
+        primary: {
+          color: "#EA5160",
+          contrastColor: "#ffffff",
+          hoverColor: "#d62f42",
+          activeColor: "#b42236",
+        },
+        highlight: {
+          background: "#fde6e8",
+          focusBackground: "#fbd0d5",
+          color: "#b42236",
+          focusColor: "#961f32",
+        },
+      },
+      // Flaechen passend zu den --bp-* Tokens in assets/base.css, Markenrot bleibt auch im Dark Mode
+      dark: {
+        surface: {
+          0: "#ffffff",
+          50: "#ECEEF1",
+          100: "#C9CDD3",
+          200: "#ADB2BA",
+          300: "#979DA6",
+          400: "#858B94",
+          500: "#6E747D",
+          600: "#3A3F46",
+          700: "#31353C",
+          800: "#282C32",
+          900: "#1B1E22",
+          950: "#121417",
+        },
+        primary: {
+          color: "#EA5160",
+          contrastColor: "#ffffff",
+          hoverColor: "#f37a88",
+          activeColor: "#f8a9b2",
+        },
+        highlight: {
+          background: "rgba(234, 81, 96, 0.18)",
+          focusBackground: "rgba(234, 81, 96, 0.26)",
+          color: "#f37a88",
+          focusColor: "#f8a9b2",
+        },
+      },
+    },
+  },
+  components: {
+    // Minimale Reiter: linksbuendiger Text, aktiver Reiter rot mit Unterstrich
+    tabs: {
+      // Nur eine feine Linie unter den Reitern, kein Schatten
+      tablist: {
+        borderWidth: "0 0 1px 0",
+      },
+      tab: {
+        borderWidth: "0",
+        margin: "0",
+        padding: "0.75rem 0",
+        fontWeight: "700",
+      },
+      activeBar: {
+        height: "3px",
+        bottom: "0",
+      },
+      colorScheme: {
+        light: tabsColors,
+        dark: tabsColors,
+      },
+      css: `
                 .p-tablist-tab-list {
                     gap: 1.5rem;
                 }
@@ -168,69 +168,70 @@ const BiPoPreset = definePreset(Aura, {
                 .p-tabs-chips .p-tablist-active-bar {
                     display: none;
                 }
-            `
+            `,
+    },
+    // Segment-Auswahl (SelectButton): graue Leiste, aktive Option als weisse Pille
+    selectbutton: {
+      root: {
+        borderRadius: "12px",
+      },
+    },
+    togglebutton: {
+      root: {
+        padding: "0.25rem",
+        fontWeight: "700",
+      },
+      content: {
+        padding: "0.5rem 0.75rem",
+        borderRadius: "9px",
+        checkedShadow:
+          "0px 1px 3px 0px rgba(0, 0, 0, 0.08), 0px 1px 2px 0px rgba(0, 0, 0, 0.06)",
+      },
+      // Aura nimmt im Dark Mode surface.950 fuer die Leiste, das ist genau der graue Seitengrund (--page-gray)
+      // und die Leiste verschwindet. Darum eine Stufe heller, damit sie auf Seitengrund und weissem Band sichtbar bleibt.
+      colorScheme: {
+        dark: {
+          root: {
+            background: "{surface.800}",
+            checkedBackground: "{surface.800}",
+            hoverBackground: "{surface.800}",
+            borderColor: "{surface.800}",
+            checkedBorderColor: "{surface.800}",
+            color: "{surface.300}",
+            hoverColor: "{surface.100}",
+          },
+          content: {
+            checkedBackground: "{surface.600}",
+          },
+          icon: {
+            color: "{surface.300}",
+            hoverColor: "{surface.100}",
+          },
         },
-        // Segment-Auswahl (SelectButton): graue Leiste, aktive Option als weisse Pille
-        selectbutton: {
-            root: {
-                borderRadius: '12px'
-            }
-        },
-        togglebutton: {
-            root: {
-                padding: '0.25rem',
-                fontWeight: '700'
-            },
-            content: {
-                padding: '0.5rem 0.75rem',
-                borderRadius: '9px',
-                checkedShadow: '0px 1px 3px 0px rgba(0, 0, 0, 0.08), 0px 1px 2px 0px rgba(0, 0, 0, 0.06)'
-            },
-            // Aura nimmt im Dark Mode surface.950 fuer die Leiste, das ist genau der graue Seitengrund (--page-gray)
-            // und die Leiste verschwindet. Darum eine Stufe heller, damit sie auf Seitengrund und weissem Band sichtbar bleibt.
-            colorScheme: {
-                dark: {
-                    root: {
-                        background: '{surface.800}',
-                        checkedBackground: '{surface.800}',
-                        hoverBackground: '{surface.800}',
-                        borderColor: '{surface.800}',
-                        checkedBorderColor: '{surface.800}',
-                        color: '{surface.300}',
-                        hoverColor: '{surface.100}'
-                    },
-                    content: {
-                        checkedBackground: '{surface.600}'
-                    },
-                    icon: {
-                        color: '{surface.300}',
-                        hoverColor: '{surface.100}'
-                    }
-                }
-            }
-        },
-        // Tabellen als weisse Karte: kleiner grauer Kopf in Grossbuchstaben, feine Zeilenlinien.
-        // Mit scrollable + frozen (Platz, Name) wischt der Rest seitlich, fixierte Spalten sind linksbuendig.
-        datatable: {
-            headerCell: {
-                padding: '0.5rem 0.375rem',
-                gap: '0.25rem'
-            },
-            columnTitle: {
-                fontWeight: '700'
-            },
-            bodyCell: {
-                padding: '0.375rem 0.375rem'
-            },
-            footer: {
-                padding: '0.5rem 0.75rem',
-                borderWidth: '1px 0 0 0'
-            },
-            colorScheme: {
-                light: datatableColors,
-                dark: datatableColors
-            },
-            css: `
+      },
+    },
+    // Tabellen als weisse Karte: kleiner grauer Kopf in Grossbuchstaben, feine Zeilenlinien.
+    // Mit scrollable + frozen (Platz, Name) wischt der Rest seitlich, fixierte Spalten sind linksbuendig.
+    datatable: {
+      headerCell: {
+        padding: "0.5rem 0.375rem",
+        gap: "0.25rem",
+      },
+      columnTitle: {
+        fontWeight: "700",
+      },
+      bodyCell: {
+        padding: "0.375rem 0.375rem",
+      },
+      footer: {
+        padding: "0.5rem 0.75rem",
+        borderWidth: "1px 0 0 0",
+      },
+      colorScheme: {
+        light: datatableColors,
+        dark: datatableColors,
+      },
+      css: `
                 .p-datatable {
                     overflow: hidden;
                     background: var(--bp-surface);
@@ -425,9 +426,9 @@ const BiPoPreset = definePreset(Aura, {
                         --bp-avatar-size: clamp(1.5rem, calc(1.5rem + (100vw - 360px) * 0.0857), 2.25rem);
                     }
                 }
-            `
-        }
-    }
+            `,
+    },
+  },
 });
 
 export default BiPoPreset;

@@ -1,24 +1,24 @@
 {
-    "name": "@bipo/knecht",
-    "version": "0.0.0",
-    "private": true,
-    "type": "module",
-    "scripts": {
-        "build": "nuxt build",
-        "dev": "nuxt dev --host 0.0.0.0 --port 3002",
-        "typecheck": "nuxt typecheck",
-        "test": "vitest run"
-    },
-    "dependencies": {
-        "@bipo/shared": "workspace:*",
-        "@bipo/ui": "workspace:*",
-        "nuxt": "catalog:",
-        "primevue": "^4.5.4",
-        "vue": "catalog:"
-    },
-    "devDependencies": {
-        "typescript": "catalog:",
-        "vitest": "^5.1.2",
-        "vue-tsc": "catalog:"
-    }
+  "name": "@bipo/knecht",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "nuxt build",
+    "dev": "nuxt dev --host 0.0.0.0 --port 3002",
+    "typecheck": "nuxt typecheck",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@bipo/shared": "workspace:*",
+    "@bipo/ui": "workspace:*",
+    "nuxt": "catalog:",
+    "primevue": "^4.5.4",
+    "vue": "catalog:"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vitest": "^5.1.2",
+    "vue-tsc": "catalog:"
+  }
 }

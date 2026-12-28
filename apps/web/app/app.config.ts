@@ -1,1 +1,1 @@
-export default defineAppConfig({ placePath: '/Karte', playerPath: '/Spieler' });
+export default defineAppConfig({ placePath: "/Karte", playerPath: "/Spieler" });

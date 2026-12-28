@@ -1,252 +1,252 @@
 [
-    {
-        "slug": "2025-26",
-        "label": "2025/26",
-        "divisions": [
-            {
-                "league": 1,
-                "label": "1. Liga",
-                "hasFinalFour": true,
-                "finalFourSeeds": 4,
-                "highlightTopSlots": 4,
-                "promotionSlots": 0,
-                "relegationSlots": 3,
-                "teams": [
-                    {
-                        "teamName": "Hangover Heroes",
-                        "playerName": "David Jones",
-                        "logo": "Hangover-Heroes.webp"
-                    },
-                    {
-                        "teamName": "Hopfenstreife",
-                        "playerName": "Jonas Weck",
-                        "logo": "Hopfenstreife.webp"
-                    },
-                    {
-                        "teamName": "Cupfire Squad",
-                        "playerName": "Matthias Weck",
-                        "logo": "Cupfire-Squad.webp"
-                    },
-                    {
-                        "teamName": "Lokomotive Wiedenbrück",
-                        "playerName": "Simon Weck",
-                        "logo": "Lokomotive-Wiedenbrueck.webp",
-                        "winterLogo": "Lokomotive-Wiedenbrueck-Winter.webp"
-                    },
-                    {
-                        "teamName": "Don Promillo",
-                        "playerName": "Patrick Pohlmann",
-                        "logo": "Don-Promillo.webp"
-                    },
-                    {
-                        "teamName": "Wonne",
-                        "playerName": "Daniel Wonnemann",
-                        "logo": "Wonne.webp"
-                    },
-                    {
-                        "teamName": "El Gunto",
-                        "playerName": "Matthias Gunter",
-                        "logo": "El-Gunto.webp"
-                    },
-                    {
-                        "teamName": "BPC Likör",
-                        "playerName": "Leon Rose",
-                        "logo": "BPC-Likoer.webp"
-                    },
-                    {
-                        "teamName": "Schlauti Saufmann",
-                        "playerName": "Sara Schlautmann",
-                        "logo": "Schlauti-Saufmann.webp"
-                    },
-                    {
-                        "teamName": "FC Pongus Longus",
-                        "playerName": "Jerome Campigotto",
-                        "logo": "FC-Pongus-Longus.webp"
-                    },
-                    {
-                        "teamName": "BPC Knick",
-                        "playerName": "Nick Brinkrolf",
-                        "logo": "BPC-Knick.webp"
-                    },
-                    {
-                        "teamName": "Ostgold",
-                        "playerName": "Giulia Sanio",
-                        "logo": "Ostgold.webp"
-                    },
-                    {
-                        "teamName": "Schaufautomat",
-                        "playerName": "Jens Schauf",
-                        "logo": "BPC-Schauf.webp"
-                    },
-                    {
-                        "teamName": "Anime Dude",
-                        "playerName": "Fritz Falkenreck",
-                        "logo": "Anime-Dude.webp"
-                    },
-                    {
-                        "teamName": "SallyWin All-in",
-                        "playerName": "Sally Hollenbeck",
-                        "logo": "SallyWin-All-in.webp"
-                    }
-                ]
-            }
+  {
+    "slug": "2025-26",
+    "label": "2025/26",
+    "divisions": [
+      {
+        "league": 1,
+        "label": "1. Liga",
+        "hasFinalFour": true,
+        "finalFourSeeds": 4,
+        "highlightTopSlots": 4,
+        "promotionSlots": 0,
+        "relegationSlots": 3,
+        "teams": [
+          {
+            "teamName": "Hangover Heroes",
+            "playerName": "David Jones",
+            "logo": "Hangover-Heroes.webp"
+          },
+          {
+            "teamName": "Hopfenstreife",
+            "playerName": "Jonas Weck",
+            "logo": "Hopfenstreife.webp"
+          },
+          {
+            "teamName": "Cupfire Squad",
+            "playerName": "Matthias Weck",
+            "logo": "Cupfire-Squad.webp"
+          },
+          {
+            "teamName": "Lokomotive Wiedenbrück",
+            "playerName": "Simon Weck",
+            "logo": "Lokomotive-Wiedenbrueck.webp",
+            "winterLogo": "Lokomotive-Wiedenbrueck-Winter.webp"
+          },
+          {
+            "teamName": "Don Promillo",
+            "playerName": "Patrick Pohlmann",
+            "logo": "Don-Promillo.webp"
+          },
+          {
+            "teamName": "Wonne",
+            "playerName": "Daniel Wonnemann",
+            "logo": "Wonne.webp"
+          },
+          {
+            "teamName": "El Gunto",
+            "playerName": "Matthias Gunter",
+            "logo": "El-Gunto.webp"
+          },
+          {
+            "teamName": "BPC Likör",
+            "playerName": "Leon Rose",
+            "logo": "BPC-Likoer.webp"
+          },
+          {
+            "teamName": "Schlauti Saufmann",
+            "playerName": "Sara Schlautmann",
+            "logo": "Schlauti-Saufmann.webp"
+          },
+          {
+            "teamName": "FC Pongus Longus",
+            "playerName": "Jerome Campigotto",
+            "logo": "FC-Pongus-Longus.webp"
+          },
+          {
+            "teamName": "BPC Knick",
+            "playerName": "Nick Brinkrolf",
+            "logo": "BPC-Knick.webp"
+          },
+          {
+            "teamName": "Ostgold",
+            "playerName": "Giulia Sanio",
+            "logo": "Ostgold.webp"
+          },
+          {
+            "teamName": "Schaufautomat",
+            "playerName": "Jens Schauf",
+            "logo": "BPC-Schauf.webp"
+          },
+          {
+            "teamName": "Anime Dude",
+            "playerName": "Fritz Falkenreck",
+            "logo": "Anime-Dude.webp"
+          },
+          {
+            "teamName": "SallyWin All-in",
+            "playerName": "Sally Hollenbeck",
+            "logo": "SallyWin-All-in.webp"
+          }
         ]
-    },
-    {
-        "slug": "2026-27",
-        "label": "2026/27",
-        "hasCup": true,
-        "divisions": [
-            {
-                "league": 1,
-                "label": "1. Liga",
-                "hasFinalFour": true,
-                "finalFourSeeds": 4,
-                "highlightTopSlots": 4,
-                "promotionSlots": 0,
-                "relegationSlots": 3,
-                "teams": [
-                    {
-                        "teamName": "4Fisch",
-                        "playerName": "David Jones",
-                        "logo": "4Fisch.webp"
-                    },
-                    {
-                        "teamName": "Hopfenstreife",
-                        "playerName": "Jonas Weck",
-                        "logo": "Hopfenstreife.webp"
-                    },
-                    {
-                        "teamName": "Sgt. Insane",
-                        "playerName": "Matthias Weck",
-                        "logo": "Sgt-Insane.webp"
-                    },
-                    {
-                        "teamName": "Lokomotive Wiedenbrück",
-                        "playerName": "Simon Weck",
-                        "logo": "Lokomotive-Wiedenbrueck.webp",
-                        "winterLogo": "Lokomotive-Wiedenbrueck-Winter.webp"
-                    },
-                    {
-                        "teamName": "Don Promillo",
-                        "playerName": "Patrick Pohlmann",
-                        "logo": "Don-Promillo.webp"
-                    },
-                    {
-                        "teamName": "Wonne",
-                        "playerName": "Daniel Wonnemann",
-                        "logo": "Wonne.webp"
-                    },
-                    {
-                        "teamName": "El Gunto",
-                        "playerName": "Matthias Gunter",
-                        "logo": "El-Gunto.webp"
-                    },
-                    {
-                        "teamName": "BPC Likör",
-                        "playerName": "Leon Rose",
-                        "logo": "BPC-Likoer.webp"
-                    },
-                    {
-                        "teamName": "Schlauti Saufmann",
-                        "playerName": "Sara Schlautmann",
-                        "logo": "Schlauti-Saufmann.webp"
-                    },
-                    {
-                        "teamName": "Schaufautomat",
-                        "playerName": "Jens Schauf",
-                        "logo": "BPC-Schauf.webp"
-                    },
-                    {
-                        "teamName": "Anime Dude",
-                        "playerName": "Fritz Falkenreck",
-                        "logo": "Anime-Dude.webp",
-                        "withdrawn": true
-                    },
-                    {
-                        "teamName": "SallyWin All-in",
-                        "playerName": "Sally Hollenbeck",
-                        "logo": "SallyWin-All-in.webp"
-                    }
-                ]
-            },
-            {
-                "league": 2,
-                "label": "2. Liga",
-                "hasFinalFour": true,
-                "finalFourSeeds": 4,
-                "highlightTopSlots": 0,
-                "promotionSlots": 3,
-                "relegationSlots": 0,
-                "teams": [
-                    {
-                        "teamName": "Parmigiano Beer-Giano",
-                        "playerName": "Jerome Campigotto",
-                        "logo": "Parmigiano-Beer-Giano.webp"
-                    },
-                    {
-                        "teamName": "Ostgold",
-                        "playerName": "Giulia Sanio",
-                        "logo": "Ostgold.webp"
-                    },
-                    {
-                        "teamName": "JP Pongande",
-                        "playerName": "Janine Pergande",
-                        "logo": "JP-Pongande.webp"
-                    },
-                    {
-                        "teamName": "Bruderluie",
-                        "playerName": "Michael Pohlmann",
-                        "logo": "Bruderluie.webp"
-                    },
-                    {
-                        "teamName": "Shot Queen",
-                        "playerName": "Nele Wonnemann",
-                        "logo": "Shot-Queen.webp"
-                    },
-                    {
-                        "teamName": "Dunk-King",
-                        "playerName": "Fynn Schwedes",
-                        "logo": "Dunk-King.webp"
-                    },
-                    {
-                        "teamName": "LiterLeo",
-                        "playerName": "Leo Heinrichsmeier",
-                        "logo": "LiterLeo.webp"
-                    },
-                    {
-                        "teamName": "Pongskedi Helau",
-                        "playerName": "Christina Zellmer",
-                        "logo": "Pongskedi-Helau.webp"
-                    },
-                    {
-                        "teamName": "Laufbier-Legende",
-                        "playerName": "Dana Pohlmann",
-                        "logo": "Laufbier-Legende.webp"
-                    },
-                    {
-                        "teamName": "Die Bierpong-Pädagogin",
-                        "playerName": "Michelle Langer",
-                        "logo": "Die-Bierpong-Pädagogin.webp"
-                    },
-                    {
-                        "teamName": "Trinkerbell",
-                        "playerName": "Annabell Kramme",
-                        "logo": "Trinkerbell.webp"
-                    },
-                    {
-                        "teamName": "Walter Frosch Gedächtniskapelle e.V.",
-                        "shortName": "1. WFGK",
-                        "playerName": "Leo Straub",
-                        "logo": "Walter-Frosch-GK.webp"
-                    },
-                    {
-                        "teamName": "Michael Weck",
-                        "playerName": "Michael Weck",
-                        "logo": "BiPo-League-Logo.webp"
-                    }
-                ]
-            }
+      }
+    ]
+  },
+  {
+    "slug": "2026-27",
+    "label": "2026/27",
+    "hasCup": true,
+    "divisions": [
+      {
+        "league": 1,
+        "label": "1. Liga",
+        "hasFinalFour": true,
+        "finalFourSeeds": 4,
+        "highlightTopSlots": 4,
+        "promotionSlots": 0,
+        "relegationSlots": 3,
+        "teams": [
+          {
+            "teamName": "4Fisch",
+            "playerName": "David Jones",
+            "logo": "4Fisch.webp"
+          },
+          {
+            "teamName": "Hopfenstreife",
+            "playerName": "Jonas Weck",
+            "logo": "Hopfenstreife.webp"
+          },
+          {
+            "teamName": "Sgt. Insane",
+            "playerName": "Matthias Weck",
+            "logo": "Sgt-Insane.webp"
+          },
+          {
+            "teamName": "Lokomotive Wiedenbrück",
+            "playerName": "Simon Weck",
+            "logo": "Lokomotive-Wiedenbrueck.webp",
+            "winterLogo": "Lokomotive-Wiedenbrueck-Winter.webp"
+          },
+          {
+            "teamName": "Don Promillo",
+            "playerName": "Patrick Pohlmann",
+            "logo": "Don-Promillo.webp"
+          },
+          {
+            "teamName": "Wonne",
+            "playerName": "Daniel Wonnemann",
+            "logo": "Wonne.webp"
+          },
+          {
+            "teamName": "El Gunto",
+            "playerName": "Matthias Gunter",
+            "logo": "El-Gunto.webp"
+          },
+          {
+            "teamName": "BPC Likör",
+            "playerName": "Leon Rose",
+            "logo": "BPC-Likoer.webp"
+          },
+          {
+            "teamName": "Schlauti Saufmann",
+            "playerName": "Sara Schlautmann",
+            "logo": "Schlauti-Saufmann.webp"
+          },
+          {
+            "teamName": "Schaufautomat",
+            "playerName": "Jens Schauf",
+            "logo": "BPC-Schauf.webp"
+          },
+          {
+            "teamName": "Anime Dude",
+            "playerName": "Fritz Falkenreck",
+            "logo": "Anime-Dude.webp",
+            "withdrawn": true
+          },
+          {
+            "teamName": "SallyWin All-in",
+            "playerName": "Sally Hollenbeck",
+            "logo": "SallyWin-All-in.webp"
+          }
         ]
-    }
+      },
+      {
+        "league": 2,
+        "label": "2. Liga",
+        "hasFinalFour": true,
+        "finalFourSeeds": 4,
+        "highlightTopSlots": 0,
+        "promotionSlots": 3,
+        "relegationSlots": 0,
+        "teams": [
+          {
+            "teamName": "Parmigiano Beer-Giano",
+            "playerName": "Jerome Campigotto",
+            "logo": "Parmigiano-Beer-Giano.webp"
+          },
+          {
+            "teamName": "Ostgold",
+            "playerName": "Giulia Sanio",
+            "logo": "Ostgold.webp"
+          },
+          {
+            "teamName": "JP Pongande",
+            "playerName": "Janine Pergande",
+            "logo": "JP-Pongande.webp"
+          },
+          {
+            "teamName": "Bruderluie",
+            "playerName": "Michael Pohlmann",
+            "logo": "Bruderluie.webp"
+          },
+          {
+            "teamName": "Shot Queen",
+            "playerName": "Nele Wonnemann",
+            "logo": "Shot-Queen.webp"
+          },
+          {
+            "teamName": "Dunk-King",
+            "playerName": "Fynn Schwedes",
+            "logo": "Dunk-King.webp"
+          },
+          {
+            "teamName": "LiterLeo",
+            "playerName": "Leo Heinrichsmeier",
+            "logo": "LiterLeo.webp"
+          },
+          {
+            "teamName": "Pongskedi Helau",
+            "playerName": "Christina Zellmer",
+            "logo": "Pongskedi-Helau.webp"
+          },
+          {
+            "teamName": "Laufbier-Legende",
+            "playerName": "Dana Pohlmann",
+            "logo": "Laufbier-Legende.webp"
+          },
+          {
+            "teamName": "Die Bierpong-Pädagogin",
+            "playerName": "Michelle Langer",
+            "logo": "Die-Bierpong-Pädagogin.webp"
+          },
+          {
+            "teamName": "Trinkerbell",
+            "playerName": "Annabell Kramme",
+            "logo": "Trinkerbell.webp"
+          },
+          {
+            "teamName": "Walter Frosch Gedächtniskapelle e.V.",
+            "shortName": "1. WFGK",
+            "playerName": "Leo Straub",
+            "logo": "Walter-Frosch-GK.webp"
+          },
+          {
+            "teamName": "Michael Weck",
+            "playerName": "Michael Weck",
+            "logo": "BiPo-League-Logo.webp"
+          }
+        ]
+      }
+    ]
+  }
 ]
