@@ -2,7 +2,6 @@ import {
   getFinalPlayerPoints,
   getGameEvents,
   getTeamPoints,
-  PUSH_ENDPOINT_HEADER,
   replay,
   type GameCreate,
   type KnechtState,
@@ -88,7 +87,7 @@ export const saveKnechtGame = (
 ) =>
   unwrap(
     api.games.post(toGameCreate(game, referee), {
-      headers: { [PUSH_ENDPOINT_HEADER]: pushSender.endpoint || undefined },
+      headers: getPushSenderHeaders(),
     }),
   );
 

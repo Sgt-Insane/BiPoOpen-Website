@@ -1,4 +1,11 @@
-import type { GameCreate, PushMessage, PushPreferences } from "@bipo/shared";
+import {
+  createLiveState,
+  DEFAULT_PUSH_PREFERENCES,
+  type GameCreate,
+  type LiveState,
+  type PushMessage,
+  type PushPreferences,
+} from "@bipo/shared";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { announceWrapped } from "../src/push/announcements";
 import { createPush, type SendPush } from "../src/push/service";
@@ -15,6 +22,8 @@ const ALL: PushPreferences = {
   openGames: "all",
   leagueGames: "all",
   tournamentResults: "all",
+  liveGames: "all",
+  livestreams: "all",
   appUpdates: "all",
 };
 const device = (name: string) => ({
@@ -53,7 +62,10 @@ it("merkt sich Einstellungen und behaelt sie bei erneuter Anmeldung", async () =
   const { data: created } = await api.guest.push.subscription.put({
     subscription: device("a"),
   });
-  expect(created).toEqual({ preferences: ALL, followedPlayers: [] });
+  expect(created).toEqual({
+    preferences: DEFAULT_PUSH_PREFERENCES,
+    followedPlayers: [],
+  });
   await api.admin.games.post(game(["Anna", "Ben"]));
   const anna = await api.db.player.findFirstOrThrow({
     where: { name: "Anna" },
@@ -137,6 +149,80 @@ it("meldet ein neues Spiel allen, die es sehen wollen, nur nicht dem eintragende
   await api.admin.games.post(game(["Ben", "Anna"], [9.5, 9.5])); // ohne Geraet, also auch an "ich"
   await waitForPush(3);
   expect(sent[0]!.message.title).toBe("🍺 Ben 9,5 : 9,5 Anna");
+});
+
+it("meldet ein Live-Spiel mit dem ersten Wurf und ein Live-Video, je Spiel nur einmal", async () => {
+  await api.admin.games.post(game(["Anna", "Ben"]));
+  const anna = await api.db.player.findFirstOrThrow({
+    where: { name: "Anna" },
+  });
+  const add = (
+    name: string,
+    preferences: Partial<PushPreferences>,
+    followedPlayerIds: string[] = [],
+  ) =>
+    api.guest.push.subscription.put({
+      subscription: device(name),
+      settings: { preferences: { ...ALL, ...preferences }, followedPlayerIds },
+    });
+  await api.guest.push.subscription.put({ subscription: device("neu") }); // anfangs aus
+  await add("folgt", { liveGames: "followed" }, [anna.id]);
+  await add("folgt-niemand", { liveGames: "followed", livestreams: "off" });
+  await add("ich", {});
+  const sender = { "x-push-endpoint": device("ich").endpoint };
+  const { data: created } = await api.admin.live.post(
+    {
+      sides: [{ players: [{ name: "Anna" }] }, { players: [{ name: "Ben" }] }],
+      state: { ...createLiveState(), startSide: 0 },
+      device: { name: null, binding: { side: null, position: null } },
+    },
+    { headers: sender },
+  );
+  const { live, token } = created!;
+  const route = api.guest.live({ id: live.id });
+  const headers = { "x-live-token": token, ...sender };
+  const sync = (version: number, count: number) => {
+    const state: LiveState = {
+      ...createLiveState(),
+      startSide: 0,
+      actions: Array.from({ length: count }, (_, time) => ({
+        type: "throw",
+        player: 0,
+        outcome: "miss",
+        time,
+      })),
+    };
+    return route.put({ version, state }, { headers });
+  };
+  await sync(0, 0);
+  await sync(1, 1);
+  await waitForPush(1);
+  expect(sent[0]).toMatchObject({
+    endpoint: device("folgt").endpoint,
+    message: {
+      title: "🔴 Anna gegen Ben",
+      url: `/Live/${live.id}`,
+      tag: `live-${live.id}`,
+    },
+  });
+  await sync(2, 2);
+  await route.stream.post({ hasAudio: true }, { headers: sender });
+  await waitForPush(2);
+  expect(sent[1]).toMatchObject({
+    endpoint: device("folgt").endpoint,
+    message: { title: "🎥 Anna gegen Ben", tag: `live-${live.id}` },
+  });
+
+  // Neu gestartetes Video und Revanche melden sich nicht nochmal
+  await route.stream.post({ hasAudio: true });
+  await route.status.put({ status: "saving" }, { headers });
+  const { data: next } = await route.rematch.post({}, { headers });
+  const rematch = await api.db.liveGame.findUniqueOrThrow({
+    where: { id: next!.live.id },
+  });
+  expect(rematch.livePushedAt).not.toBeNull();
+  expect(rematch.streamPushedAt).not.toBeNull();
+  expect(sent).toHaveLength(2);
 });
 
 it("vergisst Geraete, die es nicht mehr gibt", async () => {

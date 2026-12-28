@@ -145,11 +145,16 @@ export const usePush = () => {
       (category) => preferences.value[category] === "followed",
     ),
   );
+  // Was von Anfang an aus ist, schaltet erst der Nutzer selbst ein
   const onlyFollowed = (current: PushPreferences): PushPreferences => ({
     ...current,
-    openGames: "followed",
-    leagueGames: "followed",
-    tournamentResults: "followed",
+    ...Object.fromEntries(
+      PUSH_GAME_CATEGORIES.filter(
+        (category) =>
+          current[category] !== "off" ||
+          DEFAULT_PUSH_PREFERENCES[category] !== "off",
+      ).map((category) => [category, "followed"]),
+    ),
   });
 
   return {

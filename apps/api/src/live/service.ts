@@ -194,6 +194,7 @@ export const createLive = (db: Db) => {
       state,
       ...input
     }: Omit<LiveCreate, "device"> & Partial<Pick<LiveCreate, "device">>,
+    pushed?: Pick<LiveRow, "livePushedAt" | "streamPushedAt">,
   ) => {
     const id = crypto.randomUUID();
     const game = await createLiveGameView(tx, id, input);
@@ -205,6 +206,8 @@ export const createLive = (db: Db) => {
         code: await getFreeCode(tx),
         game: toJson(game),
         state: toJson(state),
+        livePushedAt: pushed?.livePushedAt,
+        streamPushedAt: pushed?.streamPushedAt,
         devices: { create: created?.data ?? [] },
       },
       include: liveInclude,
@@ -225,11 +228,12 @@ export const createLive = (db: Db) => {
   return {
     // Bewusst ohne Code: Ein laufendes Spiel filmen darf jeder am Tisch
     startStream: async (id: string, hasAudio: boolean) => {
-      if (!isRunning(await find(id)))
+      const row = await find(id);
+      if (!isRunning(row))
         throw new ApiError(404, "Das Spiel läuft nicht mehr");
-      const started = streams.start(id, hasAudio);
+      const { token } = streams.start(id, hasAudio);
       await announceStream(id);
-      return started;
+      return { token, live: toLiveGame(row) };
     },
     stopStream: async (id: string, token: string) => {
       streams.stop(id, token);
@@ -275,7 +279,7 @@ export const createLive = (db: Db) => {
           throw new ApiError(409, "Das Spiel ist noch nicht eingetragen");
         const { stage, matchupId, location, sides } =
           old.game as unknown as Game;
-        const { row } = await insert(tx, {
+        const input = {
           stageId: stage?.id,
           matchupId,
           location,
@@ -284,7 +288,8 @@ export const createLive = (db: Db) => {
             teamId: team?.id,
             players: players.map(({ player }) => ({ name: player!.name })),
           })) as LiveCreate["sides"],
-        });
+        };
+        const { row } = await insert(tx, input, old);
         await tx.liveDevice.updateMany({
           where: { liveGameId: id },
           data: { liveGameId: row.id },

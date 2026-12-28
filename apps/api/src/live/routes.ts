@@ -1,5 +1,6 @@
 import {
   LIVE_TOKEN_HEADER,
+  PUSH_ENDPOINT_HEADER,
   liveBindingSchema,
   liveCodeSchema,
   liveCreateSchema,
@@ -7,12 +8,14 @@ import {
   liveGameSchema,
   liveSyncSchema,
   streamDescriptionSchema,
+  type LiveGame,
 } from "@bipo/shared";
 import type { Db } from "@bipo/db";
 import { Elysia } from "elysia";
 import { z } from "zod";
 import { authPlugin } from "../auth/plugin";
 import { createLimit, getAddress, MINUTE } from "../limit";
+import type { LivePush } from "./push";
 import type { LiveService } from "./service";
 
 const params = z.object({ id: z.uuid() });
@@ -29,7 +32,7 @@ const changedSchema = z.object({
 });
 
 // Laufende Spiele des BiPo Knecht. Zuschauen darf jeder, eintragen nur ein Geraet mit Schreibrecht (Token)
-export const liveRoutes = (db: Db, live: LiveService) => {
+export const liveRoutes = (db: Db, live: LiveService, push: LivePush) => {
   const createLimiter = createLimit("Zu viele Live-Spiele auf einmal", [
     { max: 5, windowMs: MINUTE },
     { max: 40, windowMs: 60 * MINUTE },
@@ -43,8 +46,21 @@ export const liveRoutes = (db: Db, live: LiveService) => {
     { max: 60, windowMs: MINUTE },
   ]);
   const viewerParams = params.extend({ viewerId: z.uuid() });
-  const getToken = (headers: Record<string, string | undefined>) =>
-    headers[LIVE_TOKEN_HEADER] ?? "";
+  type Headers = Record<string, string | undefined>;
+  const getToken = (headers: Headers) => headers[LIVE_TOKEN_HEADER] ?? "";
+  // Nebenbei: Weder ein Wurf noch das Live-Video wartet auf die Push-Dienste
+  const notify = (
+    category: Parameters<LivePush>[0],
+    game: LiveGame,
+    headers: Headers,
+  ) =>
+    void push(category, game, headers[PUSH_ENDPOINT_HEADER]).catch(
+      console.error,
+    );
+  const notifyFirstThrow = (game: LiveGame, headers: Headers) => {
+    if (game.state.actions.some(({ type }) => type === "throw"))
+      notify("liveGames", game, headers);
+  };
   return (
     new Elysia({ prefix: "/live" })
       .use(authPlugin(db))
@@ -66,8 +82,13 @@ export const liveRoutes = (db: Db, live: LiveService) => {
       )
       .post(
         "/",
-        ({ body, viewer, headers }) =>
-          createLimiter.run({ viewer, headers }, () => live.create(body)),
+        async ({ body, viewer, headers }) => {
+          const created = await createLimiter.run({ viewer, headers }, () =>
+            live.create(body),
+          );
+          notifyFirstThrow(created.live, headers);
+          return created;
+        },
         {
           permission: "game.create",
           body: liveCreateSchema,
@@ -108,8 +129,16 @@ export const liveRoutes = (db: Db, live: LiveService) => {
       )
       .put(
         "/:id",
-        ({ params, body, headers }) =>
-          live.sync(params.id, getToken(headers), body.version, body.state),
+        async ({ params, body, headers }) => {
+          const changed = await live.sync(
+            params.id,
+            getToken(headers),
+            body.version,
+            body.state,
+          );
+          if (changed.isAccepted) notifyFirstThrow(changed.live, headers);
+          return changed;
+        },
         {
           permission: null,
           params,
@@ -140,9 +169,11 @@ export const liveRoutes = (db: Db, live: LiveService) => {
       )
       .post(
         "/:id/stream",
-        ({ params, body, headers }) => {
+        async ({ params, body, headers }) => {
           streamLimiter.take(getAddress(headers));
-          return live.startStream(params.id, body.hasAudio);
+          const started = await live.startStream(params.id, body.hasAudio);
+          notify("livestreams", started.live, headers);
+          return { token: started.token };
         },
         {
           permission: "game.create",

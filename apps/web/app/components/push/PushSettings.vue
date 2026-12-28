@@ -52,6 +52,22 @@ const CATEGORIES: {
     color: "var(--main-color)",
   },
   {
+    key: "liveGames",
+    title: "Spiel ist live",
+    text: "Sobald in einem Live-Spiel der erste Wurf fällt",
+    icon: "pi-play-circle",
+    background: "var(--bp-primary-weak)",
+    color: "var(--main-color)",
+  },
+  {
+    key: "livestreams",
+    title: "Livestream",
+    text: "Wenn jemand ein Spiel filmt und live überträgt",
+    icon: "pi-video",
+    background: "var(--bp-primary-weak)",
+    color: "var(--main-color)",
+  },
+  {
     key: "appUpdates",
     title: "Neuigkeiten",
     text: "Neue Funktionen und dein BiPo Wrapped",

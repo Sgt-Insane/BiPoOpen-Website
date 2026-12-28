@@ -18,16 +18,18 @@ export type PushConfig = {
   subject: string;
 };
 type Target = { endpoint: string; p256dh: string; auth: string };
+type SendOptions = { isUrgent: boolean; ttlSeconds?: number };
 // Gibt false zurueck, wenn es das Geraet nicht mehr gibt
 export type SendPush = (
   target: Target,
   message: PushMessage,
-  isUrgent: boolean,
+  options: SendOptions,
 ) => Promise<boolean>;
 export type GameMessage = {
   category: PushCategory;
   playerIds: string[];
   message: PushMessage;
+  ttlSeconds?: number;
 };
 
 // Laenger als einen Tag offline: Ein Ergebnis ist dann keine Neuigkeit mehr
@@ -37,7 +39,11 @@ const PARALLEL = 20;
 
 const createSender =
   (config: PushConfig): SendPush =>
-  async ({ endpoint, p256dh, auth }, message, isUrgent) => {
+  async (
+    { endpoint, p256dh, auth },
+    message,
+    { isUrgent, ttlSeconds = TTL_SECONDS },
+  ) => {
     try {
       // "high" weckt Android auch im Stromsparmodus, sonst kaeme die Nachricht teils Stunden spaeter
       await webpush.sendNotification(
@@ -45,7 +51,7 @@ const createSender =
         JSON.stringify(message),
         {
           vapidDetails: config,
-          TTL: TTL_SECONDS,
+          TTL: ttlSeconds,
           urgency: isUrgent ? "high" : "normal",
           timeout: TIMEOUT_MS,
         },
@@ -73,13 +79,13 @@ export const createPush = (
   const sendTo = async (
     targets: Target[],
     message: PushMessage,
-    isUrgent: boolean,
+    options: SendOptions,
   ) => {
     if (!send) return;
     for (let index = 0; index < targets.length; index += PARALLEL)
       await Promise.all(
         targets.slice(index, index + PARALLEL).map(async (target) => {
-          if (!(await send(target, message, isUrgent)))
+          if (!(await send(target, message, options)))
             await db.pushSubscription.deleteMany({
               where: { endpoint: target.endpoint },
             });
@@ -144,10 +150,10 @@ export const createPush = (
         where: { endpoint },
       });
       if (!target) throw new ApiError(404, "Dieses Gerät ist nicht angemeldet");
-      await sendTo([target], message, true);
+      await sendTo([target], message, { isUrgent: true });
     },
     notifyGame: async (
-      { category, playerIds, message }: GameMessage,
+      { category, playerIds, message, ttlSeconds }: GameMessage,
       senderEndpoint?: string,
     ) => {
       if (!send) return;
@@ -165,7 +171,7 @@ export const createPush = (
           );
         }),
         message,
-        true,
+        { isUrgent: true, ttlSeconds },
       );
     },
     // Einmalige Nachricht an alle. Der Eintrag zuerst: Ein zweiter Versuch mit demselben key scheitert daran
@@ -179,7 +185,7 @@ export const createPush = (
       const targets = (await db.pushSubscription.findMany()).filter(
         ({ preferences }) => parsePreferences(preferences).appUpdates !== "off",
       );
-      await sendTo(targets, message, false);
+      await sendTo(targets, message, { isUrgent: false });
       await db.announcement.update({
         where: { key },
         data: { recipients: targets.length },

@@ -6,6 +6,7 @@ import { authRoutes } from "./auth/routes";
 import { competitionRoutes } from "./competitions/routes";
 import { ApiError } from "./errors";
 import { gameRoutes } from "./games/routes";
+import { createLivePush } from "./live/push";
 import { liveRoutes } from "./live/routes";
 import { createLive } from "./live/service";
 import { lobbyRoutes } from "./lobbies/routes";
@@ -72,7 +73,7 @@ export const createApp = ({
       .use(statsRoutes(stats))
       .use(competitionRoutes(db, stats, media))
       .use(gameRoutes(db, stats, push))
-      .use(liveRoutes(db, live))
+      .use(liveRoutes(db, live, createLivePush(db, push)))
       .use(lobbyRoutes(db, stats, live))
       .use(mileRoutes(db, stats))
       .use(placeRoutes(db, stats))

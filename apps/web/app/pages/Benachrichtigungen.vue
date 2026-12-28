@@ -33,6 +33,8 @@ const category = (
     "openGames",
     "leagueGames",
     "tournamentResults",
+    "liveGames",
+    "livestreams",
     "appUpdates",
   ] satisfies PushCategory[]
 ).find((key) => key === route.query.kategorie);

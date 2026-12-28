@@ -160,7 +160,10 @@ export const useStreamBroadcast = (onError: (message: string) => void) => {
       const started = {
         gameId,
         ...(await unwrap(
-          getRoute({ gameId }).post({ hasAudio: hasAudio.value }),
+          getRoute({ gameId }).post(
+            { hasAudio: hasAudio.value },
+            { headers: getPushSenderHeaders() },
+          ),
         )),
       };
       if (current !== run) {

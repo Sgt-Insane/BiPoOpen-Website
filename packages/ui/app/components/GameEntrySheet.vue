@@ -1,10 +1,5 @@
 <script setup lang="ts">
-import {
-  KNECHT_PATH,
-  PUSH_ENDPOINT_HEADER,
-  type GameUpdate,
-  type LocationInput,
-} from "@bipo/shared";
+import { KNECHT_PATH, type GameUpdate, type LocationInput } from "@bipo/shared";
 
 const visible = defineModel<boolean>("visible", { required: true });
 // canTrack: Statt das Ergebnis einzutragen, mit dem BiPo Knecht mitzaehlen
@@ -198,11 +193,7 @@ const save = async () => {
               matchupId: matchup?.id,
               sides: newSides,
             },
-            {
-              headers: {
-                [PUSH_ENDPOINT_HEADER]: pushSender.endpoint || undefined,
-              },
-            },
+            { headers: getPushSenderHeaders() },
           ),
         );
       } else {

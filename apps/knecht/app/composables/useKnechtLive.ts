@@ -223,7 +223,10 @@ export const useKnechtLive = (options: Options) => {
     const current = run;
     try {
       const { isAccepted, live } = await unwrap(
-        route().put({ version: binding.value.version, state }, auth()),
+        route().put(
+          { version: binding.value.version, state },
+          { headers: { ...auth().headers, ...getPushSenderHeaders() } },
+        ),
       );
       if (current !== run) return;
       status.value = "live";
@@ -382,7 +385,9 @@ export const useKnechtLive = (options: Options) => {
     savingDeviceId,
     schedulePush,
     host: async (input: LiveCreate) => {
-      const live = await connect(() => unwrap(api.live.post(input)));
+      const live = await connect(() =>
+        unwrap(api.live.post(input, { headers: getPushSenderHeaders() })),
+      );
       // Was seit dem Start passiert ist
       schedulePush(0);
       return live;

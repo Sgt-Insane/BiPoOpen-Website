@@ -12,6 +12,8 @@ export const pushPreferencesSchema = z.object({
   openGames: gameMode,
   leagueGames: gameMode, // Liga und Pokal
   tournamentResults: gameMode,
+  liveGames: gameMode,
+  livestreams: gameMode,
   appUpdates: gameMode.exclude(["followed"]), // Neuigkeiten und Wrapped, ohne Bezug zu Spielern
 });
 export type PushPreferences = z.infer<typeof pushPreferencesSchema>;
@@ -20,11 +22,16 @@ export const PUSH_GAME_CATEGORIES = [
   "openGames",
   "leagueGames",
   "tournamentResults",
+  "liveGames",
+  "livestreams",
 ] as const;
 export const DEFAULT_PUSH_PREFERENCES: PushPreferences = {
   openGames: "all",
   leagueGames: "all",
   tournamentResults: "all",
+  // Erst auf Wunsch, sonst kaemen zu jedem Spiel zwei Nachrichten
+  liveGames: "off",
+  livestreams: "off",
   appUpdates: "all",
 };
 export const MAX_FOLLOWED_PLAYERS = 50;

@@ -7,8 +7,12 @@ const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 type Side = Game["sides"][number];
 const formatScore = (score: number) => String(score).replace(".", ",");
-const getNames = ({ players }: Side) =>
+export const getSideNames = ({ players }: Side) =>
   players.map(({ player }) => player?.name ?? "Unbekannt").join(" & ");
+export const getPlayerIds = ({ sides }: Pick<Game, "sides">) =>
+  sides.flatMap(({ players }) =>
+    players.flatMap(({ player }) => player?.id ?? []),
+  );
 
 // Der Gewinner steht immer vorne: "Max & Tim gewinnen 10 : 7" oder mit Teamnamen "Don Promillo 10 : 3 BPC Likör"
 export const createGameMessage = async (
@@ -22,17 +26,15 @@ export const createGameMessage = async (
   const isDraw = winner.score === loser.score;
   const score = `${formatScore(winner.score)} : ${formatScore(loser.score)}`;
   const common = {
-    playerIds: sides.flatMap(({ players }) =>
-      players.flatMap(({ player }) => player?.id ?? []),
-    ),
+    playerIds: getPlayerIds(game),
     message: { tag: `game-${id}`, image: `/vorschau/spiel/${id}.png` },
   };
 
   if (!competition || !stage) {
     const first = winner.players.find(({ player }) => player)?.player;
     const title = isDraw
-      ? `${getNames(winner)} ${score} ${getNames(loser)}`
-      : `${getNames(winner)} ${winner.players.length > 1 ? "gewinnen" : "gewinnt"} ${score}`;
+      ? `${getSideNames(winner)} ${score} ${getSideNames(loser)}`
+      : `${getSideNames(winner)} ${winner.players.length > 1 ? "gewinnen" : "gewinnt"} ${score}`;
     return {
       ...common,
       category: "openGames",
@@ -41,7 +43,7 @@ export const createGameMessage = async (
         title: `🍺 ${title}`,
         body: isDraw
           ? "Unentschieden · Offenes Spiel"
-          : `gegen ${getNames(loser)} · Offenes Spiel`,
+          : `gegen ${getSideNames(loser)} · Offenes Spiel`,
         url: "/Ergebnisse",
         actions: [
           { action: "game", title: "Spiel ansehen", url: "/Ergebnisse" },
@@ -65,7 +67,7 @@ export const createGameMessage = async (
   });
   const url = getStagePath({ ...details, type: competition.type }, stage);
   const isTournament = competition.type === "tournament";
-  const name = (side: Side) => side.team?.name ?? getNames(side);
+  const name = (side: Side) => side.team?.name ?? getSideNames(side);
   return {
     ...common,
     category: isTournament ? "tournamentResults" : "leagueGames",

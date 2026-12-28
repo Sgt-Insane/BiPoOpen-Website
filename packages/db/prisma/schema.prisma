@@ -399,6 +399,8 @@ model LiveGame {
   savingDeviceId String?   @map("saving_device_id") @db.Uuid // Geraet, das gerade eintraegt
   endedBy        String?   @map("ended_by")
   nextId         String?   @map("next_id") @db.Uuid // Revanche: das Spiel, in dem es weitergeht
+  livePushedAt   DateTime? @map("live_pushed_at") @db.Timestamptz(3) // Nachricht "Spiel ist live" verschickt, auch fuer die Revanche
+  streamPushedAt DateTime? @map("stream_pushed_at") @db.Timestamptz(3) // Nachricht "Livestream" verschickt, auch fuer die Revanche
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
