@@ -65,7 +65,11 @@ export const getServerClock = (): ServerClock =>
     : { offsetMs: null, errorMs: null, synced: false };
 
 // Aktuelle Serverzeit, ohne Abgleich die Uhrzeit dieses Handys
-export const serverNow = () => Math.round(Date.now() + (sample?.offset ?? 0));
+export const toServerTime = (time: number) =>
+  Math.round(time + (sample?.offset ?? 0));
+export const toDeviceTime = (time: number) =>
+  Math.round(time - (sample?.offset ?? 0));
+export const serverNow = () => toServerTime(Date.now());
 
 const measure = async (): Promise<Sample> => {
   const sentAt = Date.now();
@@ -113,11 +117,13 @@ export const syncServerClock = () =>
 // Kommt der erste Abgleich mitten im Spiel und die Uhr ging bisher vor, bleibt es bei der Uhr des Handys: Sonst
 // laegen neue Wuerfe vor den alten.
 const JITTER_MS = 500;
+// at: Moment der Aktion nach der Uhr dieses Handys (z.B. Finger beruehrt das Feld)
 export const nextActionTime = (
   isTaken: (time: number) => boolean = () => false,
+  at = Date.now(),
 ): { time: number; clock: ActionClock } => {
   const isServer = !!sample && serverNow() > lastActionTime - JITTER_MS;
-  let time = Math.max(isServer ? serverNow() : Date.now(), lastActionTime + 1);
+  let time = Math.max(isServer ? toServerTime(at) : at, lastActionTime + 1);
   while (isTaken(time)) time++;
   lastActionTime = time;
   store();

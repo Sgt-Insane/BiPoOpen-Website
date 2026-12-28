@@ -138,4 +138,17 @@ describe("Gemeinsame Uhr", () => {
       clock: "server",
     });
   });
+
+  it("rechnet den Moment der Beruehrung um, nicht den des Eintrags", async () => {
+    const clock = await load();
+    answerWith(AHEAD);
+    await sync(clock);
+    const touched = Date.now();
+    vi.advanceTimersByTime(2000);
+    expect(clock.nextActionTime(() => false, touched)).toEqual({
+      time: touched + AHEAD,
+      clock: "server",
+    });
+    expect(clock.toDeviceTime(touched + AHEAD)).toBe(touched);
+  });
 });

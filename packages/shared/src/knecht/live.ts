@@ -1,7 +1,14 @@
 import { z } from "zod";
 import { dateTimeSchema } from "../date";
 import { gameCreateSchema, gameSchema, type GameDetail } from "../game";
-import { edgeSchema, spotSchema, type GameEvent } from "../gameEvent";
+import {
+  airballSideSchema,
+  edgeSchema,
+  spotSchema,
+  timingSchema,
+  touchesSchema,
+  type GameEvent,
+} from "../gameEvent";
 import {
   getFinalPlayerPoints,
   getTeamPoints,
@@ -21,6 +28,14 @@ const stamp = {
   clock: z.enum(["server", "local"]).optional(),
 };
 
+// Was der Ball beruehrt hat und wie lange er in der Hand war, nur Statistik
+const ballPath = {
+  spot: spotSchema.optional(),
+  edge: edgeSchema.optional(),
+  touches: touchesSchema.optional(),
+};
+const timing = timingSchema.optional();
+
 export const knechtActionSchema: z.ZodType<KnechtAction> = z.discriminatedUnion(
   "type",
   [
@@ -32,14 +47,17 @@ export const knechtActionSchema: z.ZodType<KnechtAction> = z.discriminatedUnion(
       bouncer: z.boolean().optional(),
       extraCups: cups.optional(),
       ...stamp,
-      spot: spotSchema.optional(),
-      edge: edgeSchema.optional(),
+      side: airballSideSchema.optional(),
+      ...ballPath,
+      timing,
     }),
     z.strictObject({
       type: z.literal("trickshot"),
       player: position,
       catcher: position,
       ...stamp,
+      ...ballPath,
+      timing,
     }),
     z.strictObject({ type: z.literal("reRack"), ...stamp }),
     z.strictObject({ type: z.literal("turnStart"), ...stamp }),
@@ -52,7 +70,12 @@ export const knechtActionSchema: z.ZodType<KnechtAction> = z.discriminatedUnion(
       card: z.enum(["yellow", "red"]).optional(),
       reason: z.string().max(80).optional(),
     }),
-    z.strictObject({ type: z.literal("deathcup"), player: position, ...stamp }),
+    z.strictObject({
+      type: z.literal("deathcup"),
+      player: position,
+      ...stamp,
+      timing,
+    }),
     z.strictObject({
       type: z.literal("ownCup"),
       team: teamIndex,
@@ -174,19 +197,21 @@ export const getGameEvents = ({ turns, markers }: KnechtState): GameEvent[] => {
       time: new Date(time),
     }) as GameEvent;
   return [
-    ...turns.flatMap(({ type, data, teamIndex, playerIndex, time }, index) => [
-      // Eine Markierung steht vor dem Wurf mit diesem Index
-      ...markers
-        .filter(({ afterTurnIndex }) => afterTurnIndex === index)
-        .map(toMarker),
-      {
-        type,
-        data,
-        side: teamIndex,
-        position: playerIndex,
-        time: new Date(time),
-      } as GameEvent,
-    ]),
+    ...turns.flatMap(
+      ({ type, data, teamIndex, playerIndex, time, timing }, index) => [
+        // Eine Markierung steht vor dem Wurf mit diesem Index
+        ...markers
+          .filter(({ afterTurnIndex }) => afterTurnIndex === index)
+          .map(toMarker),
+        {
+          type,
+          data: timing ? { ...data, timing } : data,
+          side: teamIndex,
+          position: playerIndex,
+          time: new Date(time),
+        } as GameEvent,
+      ],
+    ),
     ...markers
       .filter(({ afterTurnIndex }) => afterTurnIndex >= turns.length)
       .map(toMarker),

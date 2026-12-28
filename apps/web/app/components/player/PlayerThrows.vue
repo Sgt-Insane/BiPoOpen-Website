@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import type { PlayerProfile } from "@bipo/shared";
+import {
+  MISS_QUADRANTS,
+  QUADRANT_LABELS,
+  type PlayerProfile,
+} from "@bipo/shared";
 
 // Alle Spiele, die mit dem BiPo Knecht gezaehlt wurden
 const props = defineProps<{ throws: NonNullable<PlayerProfile["throws"]> }>();
@@ -30,6 +34,30 @@ const topCups = computed(() =>
     .flatMap((count, index) => (count === maxCount.value ? index + 1 : []))
     .join(", "),
 );
+// ─── Wohin Fehlwuerfe gehen: kurz/lang und links/rechts um die Mitte der Becher, die gerade standen ───
+const missTotal = computed(() =>
+  Object.values(props.throws.missFields).reduce((sum, count) => sum + count, 0),
+);
+const missFields = computed(() => {
+  const max = Math.max(1, ...Object.values(props.throws.missFields));
+  return MISS_QUADRANTS.map((quadrant) => {
+    const count = props.throws.missFields[quadrant];
+    return {
+      quadrant,
+      label: QUADRANT_LABELS[quadrant],
+      title: `${QUADRANT_LABELS[quadrant]}: ${count} von ${missTotal.value} Nullwürfen`,
+      share: Math.round((count / (missTotal.value || 1)) * 100),
+      style: {
+        "--heat": `${Math.round(12 + (count / max) * 88)}%`,
+        color: count / max > 0.55 ? "white" : "var(--bp-text-strong)",
+      },
+    };
+  });
+});
+const airballSides = computed(() => {
+  const { links, rechts } = props.throws.airballSides;
+  return links || rechts ? `${links} / ${rechts}` : null;
+});
 const frontShare = computed(() => {
   const getSum = (counts: number[]) =>
     counts.reduce((sum, count) => sum + count, 0);
@@ -154,6 +182,36 @@ const highlights = computed(() => {
                 >{{ mode === "hits" ? "Treffer" : "Kanten" }} in den vorderen
                 3</span
               >
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="missTotal || airballSides" class="heat">
+        <div class="heat-head"><h3>Wohin du verfehlst</h3></div>
+        <div class="heat-body">
+          <div v-if="missTotal" class="rack">
+            <div class="fields">
+              <div
+                v-for="{ quadrant, label, title, share, style } in missFields"
+                :key="quadrant"
+                :style="style"
+                :title="title"
+              >
+                <b>{{ share }} %</b><span>{{ label }}</span>
+              </div>
+            </div>
+            <span class="thrower">▲ du wirfst von hier</span>
+          </div>
+          <div class="facts">
+            <div v-if="missTotal">
+              <b>{{ missTotal }}</b><span
+                >{{ missTotal === 1 ? "Nullwurf" : "Nullwürfe" }} mit
+                Stelle</span
+              >
+            </div>
+            <div v-if="airballSides">
+              <b>{{ airballSides }}</b><span>Airballs links / rechts</span>
             </div>
           </div>
         </div>
@@ -294,6 +352,32 @@ h3 {
 .cup b {
   font-size: 13px;
   font-weight: 800;
+}
+.fields {
+  display: grid;
+  grid-template-columns: 84px 84px;
+  gap: 4px;
+}
+.fields div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 56px;
+  border: 1.5px solid color-mix(in srgb, var(--main-color) 35%, transparent);
+  border-radius: 10px;
+  background: color-mix(
+    in srgb,
+    var(--main-color) var(--heat),
+    var(--bp-surface)
+  );
+  line-height: 1.2;
+}
+.fields b {
+  font-size: 15px;
+}
+.fields span {
+  font-size: 11px;
 }
 .thrower {
   margin-top: 2px;

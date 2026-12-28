@@ -2,6 +2,11 @@ import type { GameEvent, GameEventType } from "../gameEvent";
 import { splitBomb } from "../knecht/engine";
 import { getCupHistory, getEventCups, getEventScore } from "./cupHistory";
 import { CUP_COUNT } from "./formations";
+import {
+  getMissQuadrants,
+  MISS_QUADRANTS,
+  type MissQuadrant,
+} from "./quadrants";
 import { getPlayerSide, getWinner, type StatGame } from "./statGame";
 
 // Auswertung der Wuerfe aus dem BiPo Knecht
@@ -180,6 +185,11 @@ export const getPlayerThrows = (
   // Becher (0-9, aus Sicht des Werfers), auf die jemand trifft und an deren Kante der Ball landet
   const cupHits = Array.from({ length: CUP_COUNT }, () => 0);
   const cupEdges = Array.from({ length: CUP_COUNT }, () => 0);
+  // Wohin Nullwuerfe und Airballs gehen, soweit die Stelle bekannt ist
+  const missFields = Object.fromEntries(
+    MISS_QUADRANTS.map((quadrant) => [quadrant, 0]),
+  ) as Record<MissQuadrant, number>;
+  const airballSides = { links: 0, rechts: 0 };
   let gameCount = 0,
     wins = 0,
     points = 0;
@@ -216,11 +226,27 @@ export const getPlayerThrows = (
         )
       : gameEvents.filter(isOwn).flatMap(getEventCups);
     for (const cup of hits) cupHits[cup]!++;
-    for (const event of gameEvents)
-      if (event.type === "miss" && event.data.edge && isOwn(event))
+    const quadrants = getMissQuadrants(gameEvents);
+    for (const [index, event] of gameEvents.entries()) {
+      if (!isOwn(event)) continue;
+      if (event.type === "miss" && event.data.edge)
         cupEdges[event.data.edge.cup]!++;
+      const quadrant = quadrants.get(index);
+      if (quadrant) missFields[quadrant]++;
+      if (event.type === "airball" && event.data.side)
+        airballSides[event.data.side]++;
+    }
   }
   return gameCount
-    ? { games: gameCount, wins, points, ...total, cupHits, cupEdges }
+    ? {
+        games: gameCount,
+        wins,
+        points,
+        ...total,
+        cupHits,
+        cupEdges,
+        missFields,
+        airballSides,
+      }
     : null;
 };

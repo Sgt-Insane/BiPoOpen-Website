@@ -69,9 +69,19 @@ describe("Spielverlauf", () => {
       event("miss", 1, 0, 60),
       event("miss", 0, 0, 90),
     ]);
-    expect(getTime(0, 0)).toBe(4);
-    expect(getTime(0, 1)).toBe(6);
-    expect(getTime(1, 0)).toBeNull();
+    expect(getTime(0, 0).average).toBe(4);
+    expect(getTime(0, 1).average).toBe(6);
+    expect(getTime(1, 0).average).toBeNull();
+  });
+
+  it("nimmt nur gemessene Haltezeiten in den Schnitt", () => {
+    const getTime = getThrowTimes([
+      event("miss", 0, 0, 5, { timing: { hold: 4000 } }),
+      event("hit", 0, 0, 9, { cupIndex: 1, timing: { hold: 6000 } }),
+      event("miss", 0, 0, 9, { timing: { hold: 9000, holdEstimated: true } }),
+      event("miss", 0, 0, 9, { timing: { hold: 200_000 } }),
+    ]);
+    expect(getTime(0, 0)).toEqual({ average: 5, count: 2, estimated: 2 });
   });
 
   it("zaehlt gefangene Baelle und die laengste Durststrecke", () => {

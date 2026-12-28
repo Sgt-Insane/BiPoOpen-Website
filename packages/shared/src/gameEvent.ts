@@ -31,6 +31,27 @@ export const edgeSchema = z.strictObject({
   spinOut: z.boolean().optional(), // war im Becher und ist wieder rausgeflogen
 });
 
+// Alle Beruehrungen der Reihe nach: Kante (Becher, Winkel) oder Tisch (Stelle)
+export const touchesSchema = z
+  .array(z.union([edgeContactSchema, spotSchema]))
+  .max(20);
+export type BallTouch = z.infer<typeof touchesSchema>[number];
+// Airball aus Sicht des Werfers, bezogen auf die stehenden Becher
+export const airballSideSchema = z.enum(["links", "rechts"]);
+
+// Zugzeit eines Wurfs in Millisekunden, ohne Pausen. hold: Ball in der Hand bis zum Wurf, gap: Abstand zum Wurf davor.
+// Estimated: nur geschaetzt (Spieler nicht angetippt, anderes Handy, nachgetragen)
+const duration = z.number().min(0).max(3_600_000);
+export const timingSchema = z.strictObject({
+  hold: duration.optional(),
+  holdEstimated: z.boolean().optional(),
+  gap: duration.optional(),
+  gapEstimated: z.boolean().optional(),
+});
+export type ThrowTiming = z.infer<typeof timingSchema>;
+
+const timing = timingSchema.optional();
+const touches = touchesSchema.optional();
 const edge = edgeSchema.optional();
 const bounceSpot = spotSchema.optional(); // wo der Ball vor dem Treffer auf dem Tisch aufkam
 const bouncer = z.boolean().optional();
@@ -39,7 +60,7 @@ const nothing = z.strictObject({});
 const throwSchemas = [
   z.object({
     type: z.literal("hit"),
-    data: z.strictObject({ cupIndex: cup, edge }),
+    data: z.strictObject({ cupIndex: cup, edge, touches, timing }),
   }),
   // cupIndex: nur in einem alten Eintrag
   z.object({
@@ -48,9 +69,14 @@ const throwSchemas = [
       spot: spotSchema.optional(),
       edge,
       cupIndex: cup.optional(),
+      touches,
+      timing,
     }),
   }),
-  z.object({ type: z.literal("airball"), data: nothing }),
+  z.object({
+    type: z.literal("airball"),
+    data: z.strictObject({ side: airballSideSchema.optional(), timing }),
+  }),
   z.object({
     type: z.literal("bomb"),
     data: z.strictObject({
@@ -61,6 +87,8 @@ const throwSchemas = [
       bouncer,
       bounceSpot,
       edge,
+      touches,
+      timing,
     }),
   }),
   z.object({
@@ -70,11 +98,19 @@ const throwSchemas = [
       cupIndex2: cup.optional(),
       bounceSpot,
       edge,
+      touches,
+      timing,
     }),
   }),
   z.object({
     type: z.literal("trickshot"),
-    data: z.strictObject({ catcherIndex: z.number().int().optional() }),
+    data: z.strictObject({
+      catcherIndex: z.number().int().optional(),
+      spot: spotSchema.optional(),
+      edge,
+      touches,
+      timing,
+    }),
   }),
   z.object({
     type: z.literal("onfire"),
@@ -84,6 +120,8 @@ const throwSchemas = [
       bouncer,
       bounceSpot,
       edge,
+      touches,
+      timing,
     }),
   }),
   z.object({
@@ -94,6 +132,8 @@ const throwSchemas = [
       bouncer,
       bounceSpot,
       edge,
+      touches,
+      timing,
     }),
   }),
   // cupIndex fehlt in einem alten Eintrag
@@ -105,11 +145,13 @@ const throwSchemas = [
       bouncer,
       bounceSpot,
       edge,
+      touches,
+      timing,
     }),
   }),
   z.object({
     type: z.literal("deathcup"),
-    data: z.strictObject({ cups: z.array(cup) }),
+    data: z.strictObject({ cups: z.array(cup), timing }),
   }),
   z.object({
     type: z.literal("owncup"),

@@ -331,12 +331,25 @@ const buildAction = (): KnechtAction | null => {
     time: current.time,
     ...(current.clock && { clock: current.clock }),
   };
+  // Die Zugzeit gehoert zum Wurf, egal was daraus wurde
+  const timing = keepTiming(current.timing, draft.player === current.player);
+  // Gefangen: was der Ball vorher beruehrt hat, bleibt
+  const missed =
+    current.type === "trickshot" || current.outcome === "miss"
+      ? {
+          ...(current.spot && { spot: current.spot }),
+          ...(current.edge && { edge: current.edge }),
+          ...(current.touches && { touches: current.touches }),
+        }
+      : {};
   if (draft.outcome === "trickshot")
     return {
       type: "trickshot",
       player: draft.player,
       catcher: draft.catcher,
       ...stamp,
+      ...missed,
+      ...timing,
     };
   if (draft.outcome !== "hit") {
     // Landestelle und Kante eines Nullwurfs bleiben beim Korrigieren erhalten
@@ -344,14 +357,19 @@ const buildAction = (): KnechtAction | null => {
       draft.outcome === "miss" &&
       current.type === "throw" &&
       current.outcome === "miss"
-        ? { spot: current.spot, edge: current.edge }
-        : {};
+        ? { spot: current.spot, edge: current.edge, touches: current.touches }
+        : draft.outcome === "airball" &&
+            current.type === "throw" &&
+            current.outcome === "airball"
+          ? { side: current.side }
+          : {};
     return {
       type: "throw",
       player: draft.player,
       outcome: draft.outcome,
       ...stamp,
       ...keep,
+      ...timing,
     };
   }
   if (draft.cup === undefined || !hittable.value.includes(draft.cup))
@@ -378,6 +396,14 @@ const buildAction = (): KnechtAction | null => {
     bouncer: draft.bouncer,
     extraCups,
     ...stamp,
+    // Kante und Aufprallstelle gehoeren zum Ball, auch wenn Werfer oder Becher korrigiert werden
+    ...(current.type === "throw" &&
+      current.outcome === "hit" && {
+        ...(draft.bouncer && current.spot && { spot: current.spot }),
+        ...(current.edge && { edge: current.edge }),
+        ...(draft.bouncer && current.touches && { touches: current.touches }),
+      }),
+    ...timing,
   };
 };
 

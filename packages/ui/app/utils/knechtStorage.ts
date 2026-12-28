@@ -1,5 +1,6 @@
 import type { KnechtAction, LiveDeviceBinding, TeamIndex } from "@bipo/shared";
 import { getTeamName, type KnechtMatch } from "./knechtMatch";
+import type { TurnClock } from "./knechtTurnClock";
 import { readSetting, writeSetting } from "./settings";
 
 // Laufendes Spiel des BiPo Knecht. Liegt auf dem Geraet, damit es Neuladen, Funkloecher und einen leeren Akku ueberlebt.
@@ -25,6 +26,7 @@ export type StoredKnechtGame = {
   isPaused: boolean;
   live: LiveBinding | null;
   lobby: string | null; // PIN der Lobby, aus der es gestartet wurde
+  clock?: TurnClock; // laufende Uhren der Werfer (nur dieses Handy)
 };
 
 const parse = <T>(text: string | null) => {

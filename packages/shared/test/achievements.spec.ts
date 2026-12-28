@@ -135,6 +135,9 @@ describe("Wuerfe", () => {
           event("miss", 0, { edge: { cup: 4, side: "vorne" } }),
           event("owncup", 0, { cups: [2] }),
           hit(0, 0, 1),
+          event("miss", 0, { spot: { x: -1, y: 0 } }),
+          event("miss", 1, { spot: { x: 1, y: 0 } }),
+          event("airball", 0, { side: "rechts" }),
         ],
       ],
     ]);
@@ -143,9 +146,12 @@ describe("Wuerfe", () => {
       games: 1,
       wins: 1,
       points: 3,
-      throws: 2,
+      throws: 4,
       hits: 1,
       ownCups: 1,
+      // Die Kante vorne an Becher 5 liegt links vom Schwerpunkt
+      missFields: { "kurz-links": 2, "kurz-rechts": 0, "lang-links": 0 },
+      airballSides: { links: 0, rechts: 1 },
     });
     expect(throws.cupHits).toEqual([0, 1, 0, 0, 0, 0, 0, 0, 0, 0]);
     expect(throws.cupEdges[4]).toBe(1);

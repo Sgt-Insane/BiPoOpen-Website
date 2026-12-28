@@ -6,6 +6,7 @@ export * from "./formations";
 export * from "./placeStats";
 export * from "./playerStats";
 export * from "./progress";
+export * from "./quadrants";
 export * from "./records";
 export * from "./schemas";
 export * from "./stageNames";

@@ -7,7 +7,7 @@
 // Jeder genommene Becher bringt genau einem Team einen Punkt (Punkte = Becher), damit
 // der Sieger auch in allen Statistiken der Seite (Summe der Spielerpunkte) vorne liegt.
 
-import type { GameEvent } from "../gameEvent";
+import type { BallTouch, GameEvent, ThrowTiming } from "../gameEvent";
 import { CUP_COUNT } from "../stats/formations";
 
 export const BALLS_PER_ROUND = 2;
@@ -38,6 +38,7 @@ export type Turn = {
   type: ThrowEvent["type"];
   data: ThrowEvent["data"];
   time: number;
+  timing?: ThrowTiming; // Zugzeit
 };
 
 export type KnechtConfig = {
@@ -59,10 +60,22 @@ export type KnechtAction = { clock?: "server" | "local" } & (
       time: number;
       spot?: { x: number; y: number };
       edge?: EdgeHit;
-    }
-  | { type: "trickshot"; player: number; catcher: number; time: number } // player hat verfehlt, catcher wirft den Trickshot
+      touches?: BallTouch[];
+      side?: "links" | "rechts";
+      timing?: ThrowTiming;
+    } // side: Airball
+  | {
+      type: "trickshot";
+      player: number;
+      catcher: number;
+      time: number;
+      spot?: { x: number; y: number };
+      edge?: EdgeHit;
+      touches?: BallTouch[];
+      timing?: ThrowTiming;
+    } // player hat verfehlt, catcher wirft den Trickshot
   | { type: "reRack"; time: number }
-  | { type: "turnStart"; time: number }
+  | { type: "turnStart"; time: number } // frueher in Knecht Pro ("Zug starten"), nur noch in aelteren Spielen
   // Ellenbogen ueber der Tischkante (Schiedsrichter): 1. Call je Person gelb, ab dem 2. rot mit Strafbecher
   | {
       type: "elbow";
@@ -72,8 +85,8 @@ export type KnechtAction = { clock?: "server" | "local" } & (
       time: number;
       card?: "yellow" | "red";
       reason?: string;
-    } // Knecht Pro: Werfer haben die Baelle, die Zeit fuer den Zug laeuft
-  | { type: "deathcup"; player: number; time: number }
+    }
+  | { type: "deathcup"; player: number; time: number; timing?: ThrowTiming }
   | {
       type: "ownCup";
       team: TeamIndex;
@@ -300,6 +313,22 @@ export const getAllowedThrowers = (state: KnechtState): number[] => {
   return free.length > 0 ? free : all;
 };
 
+// Wer kann gerade einen Ball in der Hand haben? Alle, die werfen duerfen, und wer seinen Ball dieser Runde noch vor sich
+// hat (2 gegen 2: beide gleichzeitig, auch waehrend der Mitspieler On Fire weiterwirft).
+export const canHoldBall = (state: KnechtState, player: number): boolean => {
+  if (state.status !== "playing") return false;
+  if (getAllowedThrowers(state).includes(player)) return true;
+  const { round } = state;
+  const opened = round.ballsDone + (round.current ? 1 : 0);
+  if (round.fixedOwners)
+    return round.fixedOwners.slice(opened).includes(player);
+  return (
+    opened < round.ballCount &&
+    player < state.config.playerCounts[state.activeTeamIndex] &&
+    !round.owners.includes(player)
+  );
+};
+
 // Spieler, die in dieser Runde schon geworfen haben (fuer das Ausgrauen)
 export const getPlayersDone = (state: KnechtState): number[] =>
   state.config.playerCounts[state.activeTeamIndex] > 1
@@ -328,6 +357,12 @@ export const getHittableCups = (state: KnechtState): number[] => {
     ...getStandingCups(getTargetRack(state)),
     ...getBombTargets(state),
   ]);
+};
+
+// Becher, auf die gerade gezielt wird (Mitte fuer die Fehlwurf-Felder): die stehenden, am Ende der letzte getroffene
+export const getAimedCups = (state: KnechtState): number[] => {
+  const standing = getStandingCups(getTargetRack(state));
+  return standing.length || !state.decider ? standing : [state.decider.cup];
 };
 
 export type HitPreview = {
@@ -765,14 +800,15 @@ const applyThrow = (
 
   if (!preview) {
     state.streaks[team][action.player] = 0;
-    // Nullwurf: Landestelle und Kante (nur Statistik, aendert nichts am Spielstand)
+    // Nullwurf: Landestelle und Kante, Airball: links oder rechts (nur Statistik, aendert nichts am Spielstand)
     const data =
       action.outcome === "miss"
         ? {
             ...(action.spot && { spot: action.spot }),
             ...(action.edge && { edge: action.edge }),
+            ...(action.touches && { touches: action.touches }),
           }
-        : {};
+        : { ...(action.side && { side: action.side }) };
     pushTurn(
       state,
       {
@@ -960,7 +996,12 @@ const applyTrickshot = (
       playerIndex: action.player,
       teamIndex: team,
       type: "trickshot",
-      data: { catcherIndex: action.catcher },
+      data: {
+        catcherIndex: action.catcher,
+        ...(action.spot && { spot: action.spot }),
+        ...(action.edge && { edge: action.edge }),
+        ...(action.touches && { touches: action.touches }),
+      },
     },
     action.time,
     [],
@@ -1143,9 +1184,9 @@ const applyActionInPlace = (state: KnechtState, action: KnechtAction) => {
   if (state.status !== "playing") fail("Das Spiel ist bereits vorbei");
   state.banner = null;
   state.events = [];
+  const turnsBefore = state.turns.length;
   switch (action.type) {
     case "throw": {
-      const turnsBefore = state.turns.length;
       applyThrow(state, action);
       // Knecht Pro: Treffer ueber die Kante - die Kante gehoert zum Treffer (nur Statistik)
       // Bouncer: wo der Ball auf dem Tisch aufkam (bounceSpot)
@@ -1158,6 +1199,7 @@ const applyActionInPlace = (state: KnechtState, action: KnechtAction) => {
             ...turn.data,
             ...(action.edge && { edge: action.edge }),
             ...(action.spot && { bounceSpot: action.spot }),
+            ...(action.touches && { touches: action.touches }),
           } as Turn["data"];
       }
       break;
@@ -1188,6 +1230,9 @@ const applyActionInPlace = (state: KnechtState, action: KnechtAction) => {
     default:
       fail("Unbekannte Aktion");
   }
+  // Zugzeit gehoert zum Wurf (nur Statistik)
+  if ("timing" in action && action.timing && state.turns[turnsBefore])
+    state.turns[turnsBefore].timing = { ...action.timing };
 };
 
 export const applyAction = (

@@ -1,4 +1,4 @@
-import type { EdgeHit } from "@bipo/shared";
+import type { EdgeHit, MissQuadrant } from "@bipo/shared";
 
 // Kanten-Erkennung ohne Zusatzklick: wer einen Nullwurf eintraegt, tippt dorthin, wo der Ball gelandet ist.
 // Liegt der Tipp knapp neben einem stehenden Becher, war es die Kante dieses Bechers.
@@ -38,7 +38,7 @@ export type RackGeometry = {
 };
 
 // Achsen aus Sicht des Werfers: vorne = Richtung Werfer (Spitze), rechts = von Becher 2 zu Becher 3
-const getAxes = ({ centers }: RackGeometry) => {
+export const getAxes = ({ centers }: RackGeometry) => {
   const right = normalize(sub(centers[2]!, centers[1]!));
   const middle = {
     x: (centers[1]!.x + centers[2]!.x) / 2,
@@ -48,17 +48,23 @@ const getAxes = ({ centers }: RackGeometry) => {
   return { right, front };
 };
 
+// Landestelle: Becherdurchmesser ab Becher 1, x nach rechts, y nach hinten
+export const getSpot = (point: Point, geometry: RackGeometry): Point => {
+  const { right, front } = getAxes(geometry);
+  const diameter = geometry.radius * 2;
+  const fromTip = sub(point, geometry.centers[0]!);
+  return {
+    x: round(dot(fromTip, right) / diameter),
+    y: round(-dot(fromTip, front) / diameter),
+  };
+};
+
 export const classifyMiss = (
   tap: Point,
   geometry: RackGeometry,
 ): { spot: Point; edge?: EdgeHit } => {
   const { right, front } = getAxes(geometry);
-  const diameter = geometry.radius * 2;
-  const fromTip = sub(tap, geometry.centers[0]!);
-  const spot = {
-    x: round(dot(fromTip, right) / diameter),
-    y: round(-dot(fromTip, front) / diameter),
-  };
+  const spot = getSpot(tap, geometry);
 
   let nearestCup = -1;
   let nearestDistance = Infinity;
@@ -132,3 +138,42 @@ export const getEdgeKind = (edge: EdgeHit) =>
 
 export const formatEdge = (edge: EdgeHit) =>
   `${getEdgeKind(edge)} · Becher ${edge.cup + 1}`;
+
+export type ScreenRect = {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+};
+
+// Rechteck des Felds auf dem Bildschirm. Die Richtungen kommen aus der Lage der Becher (Feld gedreht, Schiri quer ...).
+export const getQuadrantRect = (
+  quadrant: MissQuadrant,
+  standing: number[],
+  geometry: RackGeometry,
+  bounds: ScreenRect,
+): ScreenRect | null => {
+  if (!standing.length) return null;
+  const { right, front } = getAxes(geometry);
+  const center = {
+    x:
+      standing.reduce((sum, cup) => sum + geometry.centers[cup]!.x, 0) /
+      standing.length,
+    y:
+      standing.reduce((sum, cup) => sum + geometry.centers[cup]!.y, 0) /
+      standing.length,
+  };
+  const [depth, side] = quadrant.split("-");
+  const rect = { ...bounds };
+  [
+    { axis: right, sign: side === "rechts" ? 1 : -1 },
+    { axis: front, sign: depth === "kurz" ? 1 : -1 },
+  ].forEach(({ axis, sign }) => {
+    if (Math.abs(axis.x) > Math.abs(axis.y)) {
+      if (axis.x * sign > 0) rect.left = center.x;
+      else rect.right = center.x;
+    } else if (axis.y * sign > 0) rect.top = center.y;
+    else rect.bottom = center.y;
+  });
+  return rect;
+};

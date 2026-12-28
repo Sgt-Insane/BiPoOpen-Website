@@ -81,7 +81,12 @@
         </template>
 
         <template v-if="throwTimes.length">
-          <div class="kn-over-section-title">Wurfzeit</div>
+          <div class="kn-over-section-title">
+            Haltezeit
+            <span class="kn-over-section-hint"
+              >Ball in der Hand bis zum Wurf</span
+            >
+          </div>
           <div class="kn-over-times">
             <div
               v-for="entry in throwTimes"
@@ -90,7 +95,18 @@
               :style="{ '--kn-team-color': getTeamColor(match, entry.side) }"
             >
               <span>{{ entry.name }}</span>
-              <strong>Ø {{ formatSeconds(entry.seconds) }}</strong>
+              <span class="kn-over-time-value">
+                <strong>{{
+                  entry.average === null
+                    ? "–"
+                    : `Ø ${formatSeconds(entry.average)}`
+                }}</strong>
+                <small
+                  >{{ entry.count }} gemessen<template v-if="entry.estimated">
+                    · {{ entry.estimated }} geschätzt</template
+                  ></small
+                >
+              </span>
             </div>
           </div>
         </template>
@@ -219,15 +235,20 @@ const duration = computed(() => {
     ? `${formatGameClock((lastTime - match.startedAt) / 1000)} min`
     : "";
 });
-// Knecht Pro: Wurfzeiten, falls "Zug starten" genutzt wurde
+// Nur gemessene Zeiten (Spieler angetippt) zaehlen in den Schnitt
 const formatSeconds = (seconds: number) =>
   `${seconds.toLocaleString("de-DE", { maximumFractionDigits: 1 })} s`;
 const throwTimes = computed(() => {
   const getTime = getThrowTimes(getGameEvents(state.value));
-  return stats.value.flatMap(({ side, position, name }) => {
-    const seconds = getTime(side, position);
-    return seconds === null ? [] : [{ side, position, name, seconds }];
-  });
+  const times = stats.value
+    .map(({ side, position, name }) => ({
+      side,
+      position,
+      name,
+      ...getTime(side, position),
+    }))
+    .filter(({ count, estimated }) => count || estimated);
+  return times.some(({ count }) => count) ? times : [];
 });
 
 const SAVE_LABELS = [
@@ -441,6 +462,16 @@ const submit = async (isRematch: boolean) => {
   border-radius: 10px;
   background: var(--bp-surface);
   font-size: 13px;
+}
+.kn-over-time-value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  white-space: nowrap;
+}
+.kn-over-time-value small {
+  font-size: 10px;
+  color: var(--bp-text-muted);
 }
 .kn-referee {
   width: 100%;

@@ -40,6 +40,7 @@ export const getTurnLabel = (
 ) => {
   // Welche Angaben ein Wurf hat, haengt von seiner Art ab
   const data: {
+    timing?: object;
     catcherIndex?: number;
     edge?: Parameters<typeof formatEdge>[0];
     card?: string;

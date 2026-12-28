@@ -2,6 +2,7 @@ import { z } from "zod";
 import { competitionTypeSchema } from "../competition";
 import { locationSchema } from "../location";
 import { playerSchema } from "../player";
+import { MISS_QUADRANTS } from "./quadrants";
 import { RECORD_KEYS } from "./records";
 
 // Eingaben und Antworten der API zu Statistik, Tabellen und Elo. Filter sind optional, Vorgaben setzt die API:
@@ -138,6 +139,8 @@ export const playerProfileSchema = z.object({
       bestStreak: z.number(),
       cupHits: z.array(z.number()), // Treffer je Becher (0-9), aus Sicht des Werfers
       cupEdges: z.array(z.number()), // Wuerfe an die Kante je Becher
+      missFields: z.record(z.enum(MISS_QUADRANTS), z.number()), // Nullwuerfe je Feld um die stehenden Becher
+      airballSides: z.object({ links: z.number(), rechts: z.number() }),
     })
     .nullable(),
   // Kennzahlen im gewaehlten Zeitraum

@@ -35,7 +35,7 @@ const teams = computed(() => {
     side,
     players: sides[side].players.map(({ player }, position) => {
       const stats = entries[index]!;
-      const time = getTime(side, position);
+      const { average, count } = getTime(side, position);
       return {
         key: `${side}-${position}`,
         player,
@@ -45,9 +45,10 @@ const teams = computed(() => {
         throws: stats.throws,
         accuracy: getAccuracy(stats),
         throwTime:
-          time === null
+          average === null
             ? null
-            : `${time.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`,
+            : `${average.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`,
+        timeCount: count,
         elo:
           player && elo?.[side].find(({ playerId }) => playerId === player.id),
         award: awards[index++],
@@ -75,6 +76,7 @@ const teams = computed(() => {
           throws,
           accuracy,
           throwTime,
+          timeCount,
           elo,
           award,
         } in players"
@@ -123,7 +125,7 @@ const teams = computed(() => {
             >
             <span v-if="throwTime"
               ><b>{{ throwTime }}</b
-              ><small>Ø Wurfzeit</small></span
+              ><small>Ø Haltezeit ({{ timeCount }} gemessen)</small></span
             >
           </div>
           <NuxtLink

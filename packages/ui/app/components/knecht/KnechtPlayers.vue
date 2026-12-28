@@ -7,6 +7,7 @@
       'kn-players--compact': compact,
     }"
     :style="{ '--kn-team-color': getTeamColor(game.match, teamIndex) }"
+    @click="startNextTurn"
   >
     <div class="kn-players-header">
       <PlayerAvatar
@@ -49,7 +50,10 @@
 
     <div
       class="kn-player-list"
-      :class="{ 'kn-player-list--single': team.players.length === 1 }"
+      :class="{
+        'kn-player-list--single': team.players.length === 1,
+        'kn-player-list--readonly': readonly,
+      }"
     >
       <button
         v-for="(player, playerIndex) in team.players"
@@ -57,11 +61,8 @@
         type="button"
         class="kn-player"
         :class="getPlayerClass(playerIndex)"
-        :disabled="
-          readonly ||
-          !isActive ||
-          !game.allowedThrowers.value.includes(playerIndex)
-        "
+        :disabled="!canTake(playerIndex)"
+        @pointerdown="pressedAt = Date.now()"
         @click="choosePlayer(playerIndex)"
       >
         <PlayerAvatar
@@ -89,11 +90,22 @@
             getPlayerLine(playerIndex)
           }}</span>
         </span>
+        <!-- Antippen = Ball in der Hand: die Uhr laeuft bis zum Wurf -->
+        <KnechtBallClock
+          v-if="getBall(playerIndex)"
+          :game="game"
+          :ball="getBall(playerIndex)!"
+        />
+        <i
+          v-else-if="canTake(playerIndex)"
+          class="pi pi-stopwatch kn-player-start"
+          aria-hidden="true"
+        ></i>
       </button>
     </div>
-    <!-- Nutzertest: Neulinge merken nicht, dass man den Werfer umschalten kann. Hinweis, bis einmal umgeschaltet wurde. -->
+    <!-- Nutzertest: Neulinge merken nicht, dass man die Namen antippen kann. Hinweis, bis es einmal jemand gemacht hat. -->
     <div v-if="showThrowerHint" class="kn-thrower-hint">
-      Wirft jemand anderes? Namen antippen.
+      Wer den Ball in der Hand hat: Namen antippen, die Zeit läuft bis zum Wurf.
     </div>
   </div>
 </template>
@@ -142,8 +154,8 @@ const turnBadge = computed(() => {
   return `Am Zug · Ball ${getBallNumber(state.value)}/2`;
 });
 
-// ─── Hinweis zum Werfer-Wechsel ───
-// Bleibt auf diesem Geraet, bis jemand einmal einen anderen Werfer gewaehlt hat oder ein Spiel zu Ende ist.
+// ─── Hinweis zum Antippen ───
+// Bleibt auf diesem Geraet, bis jemand einmal einen Spieler angetippt hat oder ein Spiel zu Ende ist.
 const HINT_KEY = "knechtThrowerHintSeen";
 const readHintSeen = () => {
   try {
@@ -162,11 +174,7 @@ const markHintSeen = () => {
   }
 };
 const showThrowerHint = computed(
-  () =>
-    !props.readonly &&
-    !hintSeen.value &&
-    isActive.value &&
-    props.game.allowedThrowers.value.length > 1,
+  () => !props.readonly && !hintSeen.value && isActive.value,
 );
 watch(
   () => props.game.isOver.value,
@@ -176,13 +184,25 @@ watch(
 );
 
 const choosePlayer = (playerIndex: number) => {
-  if (
-    playerIndex !== props.game.selectedPlayer.value &&
-    props.game.allowedThrowers.value.includes(playerIndex)
-  )
-    markHintSeen();
-  props.game.selectPlayer(playerIndex);
+  markHintSeen();
+  props.game.takeBall(playerIndex, pressedAt ?? undefined);
+  pressedAt = null;
 };
+// Der letzte Ball des Zugs liegt noch auf dem Feld, das andere Team will schon werfen: sein Feld antippen, der Ball ist weg
+const startNextTurn = () => {
+  if (!props.readonly && !isActive.value && props.game.pendingEndsTurn.value)
+    props.game.settlePending();
+};
+// Zeitpunkt, an dem der Finger die Karte beruehrt (Tastatur: keiner)
+let pressedAt: number | null = null;
+
+// Auch fuer den Mitspieler, der noch nicht dran ist, seinen Ball aber schon in der Hand hat
+const canTake = (playerIndex: number) =>
+  !props.readonly && isActive.value && props.game.canTakeBall(playerIndex);
+const getBall = (playerIndex: number) =>
+  isActive.value
+    ? props.game.heldBalls.value.find((ball) => ball.player === playerIndex)
+    : undefined;
 
 const getFire = (playerIndex: number) => {
   if (!isOnFireEnabled(state.value, props.teamIndex)) return "normal";
@@ -216,7 +236,7 @@ const getPlayerClass = (playerIndex: number) => {
     "kn-player--selected": isThrower(playerIndex),
     "kn-player--done":
       isActive.value && props.game.playersDone.value.includes(playerIndex),
-    "kn-player--locked": isActive.value && !allowed,
+    "kn-player--locked": isActive.value && !allowed && !canTake(playerIndex),
     "kn-player--heating-up": getFire(playerIndex) === "heating-up",
     "kn-player--on-fire": getFire(playerIndex) === "on-fire",
   };
@@ -413,6 +433,13 @@ const getPlayerLine = (playerIndex: number) => {
     opacity 0.2s ease,
     box-shadow 0.2s ease;
 }
+/* Noch keine Uhr: zeigt, dass Antippen sie startet */
+.kn-player-start {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-size: 15px;
+  color: var(--bp-text-subtle);
+}
 .kn-player:disabled {
   cursor: default;
 }
@@ -497,7 +524,9 @@ const getPlayerLine = (playerIndex: number) => {
   .kn-player-list {
     gap: 4px;
   }
+  /* Hoch genug, um den Namen am Tisch sicher zu treffen */
   .kn-player {
+    min-height: 40px;
     padding: 3px 7px;
     border-radius: 9px;
   }
@@ -513,8 +542,8 @@ const getPlayerLine = (playerIndex: number) => {
   .kn-thrower-hint {
     display: none;
   }
-  /* 1 gegen 1: der Name steht schon im Kopf, umschalten kann man nicht */
-  .kn-player-list--single {
+  /* 1 gegen 1 nur zuschauen: der Name steht schon im Kopf. Im Spiel startet die Karte die Uhr */
+  .kn-player-list--single.kn-player-list--readonly {
     display: none;
   }
 }

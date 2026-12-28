@@ -12,6 +12,11 @@ import {
   type TeamIndex,
 } from "@bipo/shared";
 import { getEnemy } from "../../../../packages/ui/app/utils/knechtMatch";
+import {
+  isThrowAction,
+  keepTiming,
+  mergeGap,
+} from "../../../../packages/ui/app/utils/knechtTurnClock";
 
 // Nachbearbeiten: eine Aenderung an einem frueheren Eintrag uebernehmen und die spaeteren Eintraege
 // so wenig wie moeglich anpassen, statt die ganze Aenderung abzulehnen.
@@ -128,7 +133,7 @@ const fixAction = (
       notes.push(
         `Werfer ${names(team, fixed.player)} → ${names(team, player)}`,
       );
-      fixed = { ...fixed, player };
+      fixed = { ...fixed, player, ...keepTiming(fixed.timing, false) };
     }
   }
 
@@ -219,6 +224,25 @@ export const planEdit = (
   const tail = replacement
     ? [replacement, ...actions.slice(editIndex + 1)]
     : actions.slice(editIndex + 1);
+  // Geloeschter Wurf: der Abstand des naechsten Wurfs geht jetzt bis zu dem davor
+  const deleted = replacement ? undefined : actions[editIndex];
+  const nextThrow =
+    deleted && isThrowAction(deleted) ? tail.findIndex(isThrowAction) : -1;
+  const follower = tail[nextThrow];
+  if (
+    deleted &&
+    isThrowAction(deleted) &&
+    follower &&
+    isThrowAction(follower) &&
+    follower.timing
+  ) {
+    const { timing, ...rest } = follower;
+    const merged = mergeGap(deleted.timing, timing);
+    tail[nextThrow] = {
+      ...rest,
+      ...(merged && { timing: merged }),
+    } as KnechtAction;
+  }
   for (let offset = 0; offset < tail.length; offset++) {
     const action = tail[offset]!;
     const isEdited = replacement !== null && offset === 0;
