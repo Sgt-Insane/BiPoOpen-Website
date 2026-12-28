@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { createAdmin, type Db } from "@bipo/db";
 import { migrate } from "@bipo/db/migrate";
-import { seedFromLive } from "@bipo/db/seed";
+import { syncFromLive } from "@bipo/db/seed";
 
 // build.mjs legt beide Ordner neben server.mjs
 const getFolder = (name: string) =>
@@ -20,10 +20,10 @@ export const setup = async (
       : "Datenbank ist aktuell",
   );
 
-  // Nur local und staging schalten das ein, prod nie
-  const { SEED_FROM_LIVE, ADMIN_NAME, ADMIN_PASSWORD } = process.env;
-  if (SEED_FROM_LIVE === "true")
-    await seedFromLive(db, mediaFolder, getFolder("league-logos"));
+  // Ersetzt bei jedem Start alle Spieldaten. Nur local und staging schalten das ein, prod nie
+  const { SYNC_FROM_LIVE, ADMIN_NAME, ADMIN_PASSWORD } = process.env;
+  if (SYNC_FROM_LIVE === "true")
+    await syncFromLive(db, mediaFolder, getFolder("league-logos"));
 
   // Erster Zugang zum Admin. Sobald es ein Konto gibt, aendern diese Angaben nichts mehr
   if (ADMIN_NAME && ADMIN_PASSWORD && !(await db.user.count())) {

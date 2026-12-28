@@ -2,6 +2,7 @@
 // Push-Anmeldungen gibt diese API nicht heraus: Von local und staging gehen so nie Nachrichten an echte Nutzer.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { readImageInfo } from "../index";
 import type { LegacyCup, LegacyData } from "./legacy";
 import seasons from "./league-seasons.json";
 import {
@@ -61,10 +62,12 @@ const getLogoStorage = async () => {
   return `${storage}/storage/v1/object/public/${encodeURIComponent("BiPo Open Bilder")}`;
 };
 
-// Der Inhalt je Bild-id. Die Logos der Liga liegen nicht im Netz, sondern im Ordner leagueLogos
+// Der Inhalt je Bild-id. Was schon in mediaFolder liegt, wird nicht noch einmal geladen: Ein neues Bild hat eine neue id.
+// Die Logos der Liga liegen nicht im Netz, sondern im Ordner leagueLogos
 export const fetchLiveImages = async (
   { tournaments }: LegacyData,
   leagueLogos: string,
+  mediaFolder: string,
 ) => {
   const images: LegacyImages = { players: {}, logos: {} };
   const files = new Map<string, Uint8Array>();
@@ -121,6 +124,8 @@ export const fetchLiveImages = async (
   for (let index = 0; index < downloads.length; index += 8)
     await Promise.all(
       downloads.slice(index, index + 8).map(async ({ id, url }) => {
+        const stored = await readFile(join(mediaFolder, id)).catch(() => null);
+        if (stored && readImageInfo(stored)) return files.set(id, stored);
         const response = await fetch(url, {
           signal: AbortSignal.timeout(30_000),
         });

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { hashPassword, verifyPassword, type Db } from "../src/index";
 import type { LegacyData, LegacyGame } from "../src/import/legacy";
+import { load } from "../src/import/load";
 import { getLeagueLogoRef, loadMedia } from "../src/import/media";
 import { report } from "../src/import/report";
 import { getEvents, transform } from "../src/import/transform";
@@ -352,5 +353,37 @@ describe("Datenbank", () => {
       [face, unknown, logo, winterLogo].sort(),
     );
     await rm(folder, { recursive: true });
+  });
+
+  it("ersetzt beim erneuten Import alles ausser Konten und Push-Anmeldungen", async () => {
+    const player = await db.player.findFirstOrThrow({
+      where: { name: "Anna Alt" },
+    });
+    const games = await db.game.count();
+    const user = await db.user.create({
+      data: { name: "Sync", playerId: player.id },
+    });
+    await db.pushSubscription.create({
+      data: {
+        endpoint: "https://push.example/sync",
+        p256dh: "a",
+        auth: "b",
+        preferences: {},
+        follows: { create: { playerId: player.id } },
+      },
+    });
+    await db.game.create({ data: {} });
+    await db.player.create({ data: { name: "Nur hier", slug: "nur-hier" } });
+
+    await load(db, transform(data));
+    expect(await db.game.count()).toBe(games);
+    expect(await db.player.count({ where: { slug: "nur-hier" } })).toBe(0);
+    expect(await report(db, data)).toEqual([]);
+    expect(
+      (await db.user.findUniqueOrThrow({ where: { id: user.id } })).playerId,
+    ).toBe(player.id);
+    expect(await db.pushFollow.count({ where: { playerId: player.id } })).toBe(
+      1,
+    );
   });
 });

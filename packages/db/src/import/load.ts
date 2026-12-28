@@ -1,11 +1,25 @@
 import type { Db } from "../index";
 import type { Rows } from "./transform";
 
-// Schreibt alles in einer Transaktion: entweder ist der Import vollstaendig oder die Datenbank bleibt leer.
+// Ersetzt alle Spieldaten in einer Transaktion: Scheitert der Import, bleibt der alte Stand.
+// Konten und Push-Anmeldungen bleiben, auch ihre Verknuepfung mit Spielern (deren ids sind bei jedem Import gleich).
 export const load = (db: Db, rows: Rows) =>
   db.$transaction(
     async (tx) => {
-      // Reihenfolge nach Fremdschluesseln
+      const users = await tx.user.findMany({
+        where: { playerId: { not: null } },
+        select: { id: true, playerId: true },
+      });
+      const follows = await tx.pushFollow.findMany();
+
+      // Reihenfolge nach Fremdschluesseln, der Rest haengt per Cascade daran
+      await tx.game.deleteMany();
+      await tx.competition.deleteMany();
+      await tx.team.deleteMany();
+      await tx.player.deleteMany();
+      await tx.location.deleteMany();
+      await tx.media.deleteMany();
+
       await tx.player.createMany({ data: rows.players });
       await tx.team.createMany({ data: rows.teams });
       await tx.teamMember.createMany({ data: rows.teamMembers });
@@ -21,6 +35,14 @@ export const load = (db: Db, rows: Rows) =>
       await tx.gameEvent.createMany({ data: rows.gameEvents });
       await tx.shot.createMany({ data: rows.shots });
       await tx.mileRun.createMany({ data: rows.mileRuns });
+
+      const playerIds = new Set(rows.players.map(({ id }) => id));
+      for (const { id, playerId } of users)
+        if (playerId && playerIds.has(playerId))
+          await tx.user.update({ where: { id }, data: { playerId } });
+      await tx.pushFollow.createMany({
+        data: follows.filter(({ playerId }) => playerIds.has(playerId)),
+      });
     },
     { timeout: 120_000, maxWait: 10_000 },
   );
