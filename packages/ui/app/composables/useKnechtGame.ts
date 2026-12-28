@@ -5,6 +5,7 @@ import {
   continueReplay,
   createInitialState,
   findFormation,
+  findMatchFormation,
   getAimedCups,
   getAllowedThrowers,
   getHittableCups,
@@ -141,9 +142,12 @@ export type KnechtCelebrationKind =
   | "airball"
   | "equalizer"
   | "miss"
-  | "owncup";
+  | "owncup"
+  | "mirror-match"
+  | "symmetry-match";
 // teamIndex: wem die Animation zugewandt ist (bei Formationen das Team, das auf diese Becher wirft)
 // note: Zusatz unter dem Namen (z.B. Grund einer Verwarnung)
+// racks: stehende Becher beider Tische (Mirror Match, Symmetry Match), Nummern 1-10
 export type KnechtCelebration = {
   id: number;
   kind: KnechtCelebrationKind;
@@ -151,6 +155,7 @@ export type KnechtCelebration = {
   teamIndex: TeamIndex;
   formation?: Formation;
   note?: string;
+  racks?: { target: number[]; own: number[] };
 };
 
 // Neue benannte Formation der stehenden Becher, je Rack (Team, dem die Becher gehoeren)
@@ -164,6 +169,34 @@ export const getNewFormations = (before: KnechtState, next: KnechtState) =>
     return formation ? [{ rackIndex, formation }] : [];
   });
 
+const getCupNumbers = (rack: KnechtState["racks"][number]) =>
+  getStandingCups(rack).map((index) => index + 1);
+
+// Beide Tische spiegeln sich, weil gerade ein Becher weg ist. Neu aufgestellte Becher (Re-Rack, Verlaengerung) zaehlen nicht
+export const getNewMatchFormation = (
+  before: KnechtState,
+  next: KnechtState,
+  action: KnechtAction,
+) => {
+  if (
+    next.status !== "playing" ||
+    action.type === "reRack" ||
+    next.events.includes("overtime")
+  )
+    return null;
+  const isUnchanged = ([0, 1] as const).every(
+    (side) =>
+      getStandingCups(next.racks[side]).join() ===
+      getStandingCups(before.racks[side]).join(),
+  );
+  return isUnchanged
+    ? null
+    : findMatchFormation([
+        getStandingCups(next.racks[0]),
+        getStandingCups(next.racks[1]),
+      ]);
+};
+
 // Folgen fuer den naechsten Ball/Zug: kommen nach dem Treffer und nach einer neuen Formation
 const FOLLOW_UP_EVENTS: KnechtCelebrationKind[] = [
   "heating-up",
@@ -176,7 +209,8 @@ const FOLLOW_UP_EVENTS: KnechtCelebrationKind[] = [
 // Animationen einer Aktion in der Reihenfolge, in der es am Tisch passiert:
 // 1. der Wurf selbst (letzter Becher, Bombe, Bouncer, Trickshot ...)
 // 2. neue benannte Formation der stehenden Becher
-// 3. was daraus fuer den naechsten Ball/Zug folgt (Heaten Up, On Fire, Balls Back, Nachwurf, Verlaengerung)
+// 3. Mirror Match oder Symmetry Match (beide Tische zusammen)
+// 4. was daraus fuer den naechsten Ball/Zug folgt (Heaten Up, On Fire, Balls Back, Nachwurf, Verlaengerung)
 export const getCelebrations = (
   before: KnechtState,
   next: KnechtState,
@@ -234,7 +268,12 @@ export const getCelebrations = (
     : getNewFormations(before, next).filter(
         (entry) => action.type !== "reRack" || !entry.formation.onlyByThrows,
       );
-  return { throwKinds, formations, followUps };
+  return {
+    throwKinds,
+    formations,
+    matchFormation: getNewMatchFormation(before, next, action),
+    followUps,
+  };
 };
 
 // Kurze Animationen (laufen oft, sollen beim schnellen Eintragen nicht bremsen)
@@ -772,12 +811,8 @@ export const useKnechtGame = (
         : throwingTeam;
     const name =
       playerIndex === null ? "" : getPlayerName(match, nameTeam, playerIndex);
-    const { throwKinds, formations, followUps } = getCelebrations(
-      before,
-      next,
-      action,
-      previous,
-    );
+    const { throwKinds, formations, matchFormation, followUps } =
+      getCelebrations(before, next, action, previous);
     const facing =
       action.type === "elbow"
         ? getEnemy(action.team)
@@ -798,6 +833,19 @@ export const useKnechtGame = (
         teamIndex: getEnemy(rackIndex),
         formation,
       })),
+      ...(matchFormation
+        ? [
+            {
+              kind: matchFormation,
+              player: "",
+              teamIndex: throwingTeam,
+              racks: {
+                target: getCupNumbers(next.racks[getEnemy(throwingTeam)]),
+                own: getCupNumbers(next.racks[throwingTeam]),
+              },
+            },
+          ]
+        : []),
       ...followUps.map((kind) => ({ kind, player: name, teamIndex: facing })),
     ];
   };

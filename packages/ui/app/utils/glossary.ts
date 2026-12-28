@@ -29,6 +29,14 @@ export const GLOSSARY = {
     term: "Re-Rack",
     text: "Die restlichen Becher werden neu aufgestellt, 2× pro Team bei 3, 4 oder 6 Bechern.",
   },
+  mirrorMatch: {
+    term: "Mirror Match",
+    text: "Bei beiden Teams stehen 2 bis 9 Becher so, dass sich die Tische an der Mittellinie spiegeln. Zählt nur durch Würfe, nicht durch einen Re-Rack.",
+  },
+  symmetryMatch: {
+    term: "Symmetry Match",
+    text: "Die stehenden Becher beider Teams sind um den Mittelpunkt des Tischs gedreht gleich. Zählt nur durch Würfe, nicht durch einen Re-Rack.",
+  },
   deathcup: {
     term: "Deathcup",
     text: "Treffer in einen alten, nicht ausgetrunkenen Becher: Das Spiel ist sofort verloren.",

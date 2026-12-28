@@ -6,7 +6,11 @@ import {
   type LiveGame,
 } from "@bipo/shared";
 import { describe, expect, it } from "vitest";
-import { getLiveView, getRackFormation } from "../app/utils/live";
+import {
+  getLiveMatchFormation,
+  getLiveView,
+  getRackFormation,
+} from "../app/utils/live";
 
 const MINUTE = 60_000;
 const START = Date.UTC(2026, 11, 28, 20);
@@ -121,5 +125,23 @@ describe("Stellung auf der Live-Seite", () => {
     game.actions.push({ type: "reRack", time: 999 });
     expect(getStandingCups(game.state().racks[1])).toEqual([0, 1, 2, 4]);
     expect(getRackFormation(game.state(), 1)).toBeNull();
+  });
+
+  it("nennt Mirror Match nicht direkt nach einem Re-Rack", () => {
+    const base = play([]).state();
+    const state = {
+      ...base,
+      racks: base.racks.map((rack) => ({
+        ...rack,
+        hit: [3, 4, 5, 6, 7, 8, 9],
+      })) as typeof base.racks,
+    };
+    expect(getLiveMatchFormation(state)).toBe("mirror-match");
+    expect(
+      getLiveMatchFormation({
+        ...state,
+        markers: [{ kind: "reRack", teamIndex: 0, afterTurnIndex: 0, time: 0 }],
+      }),
+    ).toBeNull();
   });
 });

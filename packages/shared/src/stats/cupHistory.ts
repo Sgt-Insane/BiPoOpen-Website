@@ -1,6 +1,12 @@
 import type { GameEvent } from "../gameEvent";
 import { OVERTIME_FORMATION, RE_RACK_FORMATIONS } from "../knecht/engine";
-import { CUP_COUNT, findFormation, type Formation } from "./formations";
+import {
+  CUP_COUNT,
+  findFormation,
+  findMatchFormation,
+  type Formation,
+  type MatchFormationKind,
+} from "./formations";
 import type { Pair } from "./statGame";
 
 // Welcher Becher wann und von wem abgeraeumt wurde. Re-Rack und Verlaengerung stellen die Becher neu auf:
@@ -57,6 +63,7 @@ export const getCupHistory = (events: GameEvent[]) => {
   // Der Knecht stellt den letzten Becher an die Spitze (0). Angezeigt wird er an seiner alten Stelle
   const lastCups: Pair<number | null> = [null, null];
   const formations: { event: GameEvent; formation: Formation }[] = [];
+  const matchFormations: { event: GameEvent; kind: MatchFormationKind }[] = [];
   const setUp = (owner: 0 | 1, event: GameEvent, cups: number[]) => {
     standing[owner] = new Set(cups);
     lastCups[owner] = null;
@@ -87,6 +94,8 @@ export const getCupHistory = (events: GameEvent[]) => {
     if (standing[owner].size === 1 && last) lastCups[owner] ??= last;
     const formation = findFormation(standing[owner]);
     if (formation) formations.push({ event, formation });
+    const kind = findMatchFormation(standing);
+    if (kind) matchFormations.push({ event, kind });
   }
-  return { racks, formations };
+  return { racks, formations, matchFormations };
 };

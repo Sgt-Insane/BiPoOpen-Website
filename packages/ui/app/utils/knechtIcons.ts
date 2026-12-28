@@ -240,6 +240,26 @@ export const KNECHT_ICONS = {
     { cx: 12, cy: 18.5, r: 2.6, soft: true },
     { d: "M12 1.5v2.5M7.5 2.5l1 1.8M16.5 2.5l-1 1.8" },
   ],
+  // Mirror Match: oben und unten dieselben drei Becher, an der Mittellinie gespiegelt
+  mirrorMatch: [
+    { cx: 5, cy: 3.8, r: 2.3, soft: true },
+    { cx: 12, cy: 3.8, r: 2.3, soft: true },
+    { cx: 8.5, cy: 8.6, r: 2.3, soft: true },
+    { cx: 5, cy: 20.2, r: 2.3, soft: true },
+    { cx: 12, cy: 20.2, r: 2.3, soft: true },
+    { cx: 8.5, cy: 15.4, r: 2.3, soft: true },
+    { d: "M2 12h20" },
+  ],
+  // Symmetry Match: die unteren Becher sind die oberen, um den Punkt in der Mitte gedreht
+  symmetryMatch: [
+    { cx: 5, cy: 3.8, r: 2.3, soft: true },
+    { cx: 12, cy: 3.8, r: 2.3, soft: true },
+    { cx: 8.5, cy: 8.6, r: 2.3, soft: true },
+    { cx: 19, cy: 20.2, r: 2.3, soft: true },
+    { cx: 12, cy: 20.2, r: 2.3, soft: true },
+    { cx: 15.5, cy: 15.4, r: 2.3, soft: true },
+    { cx: 12, cy: 12, r: 1.4, fill: true },
+  ],
   win: [
     { d: "M8 4h8v5a4 4 0 0 1-8 0z", soft: true },
     { d: "M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4" },

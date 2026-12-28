@@ -95,7 +95,9 @@ const getHighlights = (events: GameEvent[], players: StoryPlayer[]) => {
   const formations = [
     ...new Set(
       moments
-        .filter(({ icon }) => icon === "formation")
+        .filter(({ icon }) =>
+          ["formation", "mirrorMatch", "symmetryMatch"].includes(icon),
+        )
         .map(({ title }) => title),
     ),
   ];

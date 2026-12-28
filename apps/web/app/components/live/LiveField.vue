@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import type { LiveGame, TeamIndex } from "@bipo/shared";
+import {
+  MATCH_FORMATION_NAMES,
+  type LiveGame,
+  type TeamIndex,
+} from "@bipo/shared";
 
 // Spielfeld des Knechts zum Zuschauen, nichts antippbar.
 // Schmal: Teams oben und unten wie im Spielermodus. Breit: links und rechts wie beim Schiri. Nur im Browser
@@ -38,6 +42,7 @@ const owners = computed(() => getCupOwners(field.state.value));
 const formations = computed(() =>
   ([0, 1] as const).map((side) => getRackFormation(field.state.value, side)),
 );
+const matchFormation = computed(() => getLiveMatchFormation(field.state.value));
 const isTarget = (side: TeamIndex) =>
   field.state.value.status === "playing" &&
   field.state.value.activeTeamIndex !== side;
@@ -115,6 +120,9 @@ onBeforeUnmount(() => wideQuery.removeEventListener("change", onWideChange));
         readonly
       />
     </template>
+    <span v-if="matchFormation" class="formation is-match">{{
+      MATCH_FORMATION_NAMES[matchFormation]
+    }}</span>
     <KnechtCelebration
       :celebration="field.celebration.value"
       class="celebration"
@@ -153,6 +161,14 @@ onBeforeUnmount(() => wideQuery.removeEventListener("change", onWideChange));
   font-size: 12px;
   font-weight: 700;
   pointer-events: none;
+}
+/* Beide Tische zusammen: mittig zwischen den Racks */
+.formation.is-match {
+  right: auto;
+  bottom: auto;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
 }
 .rack {
   position: relative;

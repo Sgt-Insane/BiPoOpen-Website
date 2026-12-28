@@ -1,3 +1,5 @@
+import type { Pair } from "./statGame";
+
 export const CUP_COUNT = 10;
 
 // Benannte Formationen der noch stehenden Becher. Sobald nach einem Wurf genau diese Becher stehen, zeigt der Knecht
@@ -84,3 +86,33 @@ for (const formation of FORMATIONS) {
 // Stehende Becher als Index (0-9) -> passende Formation
 export const findFormation = (standing: Iterable<number>) =>
   byKey.get(getKey([...standing].map((index) => index + 1))) ?? null;
+
+// ─── Beide Tische zusammen ───
+// Nummern gelten je Rack aus Sicht seines Werfers, die beiden stehen sich gegenueber. Dieselben Nummern auf beiden Seiten
+// sind deshalb um den Mittelpunkt des Tischs gedreht (Symmetry Match), links-rechts vertauschte Nummern sind an der
+// Mittellinie gespiegelt (Mirror Match). Trifft beides zu (Racks in sich symmetrisch), ist es ein Mirror Match
+export type MatchFormationKind = "mirror-match" | "symmetry-match";
+export const MATCH_FORMATION_NAMES: Record<MatchFormationKind, string> = {
+  "mirror-match": "Mirror Match",
+  "symmetry-match": "Symmetry Match",
+};
+// 10 gegen 10 ist der Anfang, 1 gegen 1 kaeme staendig
+const MATCH_FORMATION_CUPS = { min: 2, max: 9 };
+
+// Stehende Becher beider Seiten als Index (0-9)
+export const findMatchFormation = (
+  racks: Pair<Iterable<number>>,
+): MatchFormationKind | null => {
+  const [first, second] = racks.map((rack) =>
+    [...rack].map((index) => index + 1),
+  ) as Pair<number[]>;
+  if (
+    first.length !== second.length ||
+    first.length < MATCH_FORMATION_CUPS.min ||
+    first.length > MATCH_FORMATION_CUPS.max
+  )
+    return null;
+  if (getKey(first.map((cup) => MIRROR[cup - 1]!)) === getKey(second))
+    return "mirror-match";
+  return getKey(first) === getKey(second) ? "symmetry-match" : null;
+};

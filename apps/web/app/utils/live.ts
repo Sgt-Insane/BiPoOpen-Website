@@ -1,5 +1,6 @@
 import {
   findFormation,
+  findMatchFormation,
   getStandingCups,
   replayLiveGame,
   toGameDetail,
@@ -7,6 +8,7 @@ import {
   type GameDetail,
   type KnechtState,
   type LiveGame,
+  type MatchFormationKind,
   type TeamIndex,
 } from "@bipo/shared";
 import {
@@ -34,6 +36,28 @@ export const getRackFormation = (
         rackTeam === rackSide && turnIndex >= reRack.afterTurnIndex,
     );
   return isThrown ? formation : null;
+};
+
+// Mirror Match oder Symmetry Match, solange beide Tische so stehen. Erst wenn nach dem letzten Aufstellen
+// (Re-Rack, Verlaengerung) wieder ein Becher gefallen ist
+export const getLiveMatchFormation = (
+  state: KnechtState,
+): MatchFormationKind | null => {
+  if (state.status !== "playing") return null;
+  const kind = findMatchFormation([
+    getStandingCups(state.racks[0]),
+    getStandingCups(state.racks[1]),
+  ]);
+  if (!kind) return null;
+  const placed = state.markers.findLast(
+    (marker) => marker.kind === "reRack" || marker.kind === "overtime",
+  );
+  return !placed ||
+    getCupOwners(state).removals.some(
+      ({ turnIndex }) => turnIndex >= placed.afterTurnIndex,
+    )
+    ? kind
+    : null;
 };
 
 export type LiveView = {

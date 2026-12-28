@@ -61,6 +61,11 @@
             :formation="formation"
             class="kc-formation-image"
           />
+          <KnechtMatchFormation
+            v-else-if="matchKind && celebration.racks"
+            :kind="matchKind"
+            v-bind="celebration.racks"
+          />
           <!-- Das Piktogramm der Aktion in gross, animiert -->
           <div v-else class="kc-icon">
             <KnechtCelebrationIcon :name="look.icon" :kind="celebration.kind" />
@@ -88,6 +93,10 @@ const formation = computed(() =>
     ? (props.celebration.formation ?? null)
     : null,
 );
+const matchKind = computed(() => {
+  const kind = props.celebration?.kind;
+  return kind === "mirror-match" || kind === "symmetry-match" ? kind : null;
+});
 const look = computed<CelebrationLook>(() => {
   const base = CELEBRATION_LOOKS[props.celebration?.kind ?? "bomb"];
   if (!formation.value) return base;

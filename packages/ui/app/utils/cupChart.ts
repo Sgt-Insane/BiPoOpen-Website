@@ -4,6 +4,7 @@ import {
   getEventScore,
   getMediaUrl,
   getTrickshotThrows,
+  MATCH_FORMATION_NAMES,
   type GameEvent,
   type Pair,
 } from "@bipo/shared";
@@ -40,11 +41,12 @@ const GROUP_WINDOW = 90_000;
 
 export const getCupMoments = (events: GameEvent[]): CupMoment[] => {
   const trickshots = getTrickshotThrows(events);
+  const history = getCupHistory(events);
   const formations = new Map(
-    getCupHistory(events)?.formations.map(({ event, formation }) => [
-      event,
-      formation.name,
-    ]),
+    history?.formations.map(({ event, formation }) => [event, formation.name]),
+  );
+  const matchFormations = new Map(
+    history?.matchFormations.map(({ event, kind }) => [event, kind]),
   );
   const lastOvertime = events.findLastIndex(({ type }) => type === "overtime");
   // Nur der entscheidende letzte Becher, nicht die vor einer Verlaengerung
@@ -124,6 +126,14 @@ export const getCupMoments = (events: GameEvent[]): CupMoment[] => {
     // Stellung der stehenden Becher, z.B. Berliner Mauer: Fahne beim Team, das sie abgeraeumt hat
     const formation = formations.get(event);
     if (formation) add("formation", formation, 4, { side: scoringSide });
+    // Mirror Match und Symmetry Match: Fahne beim Team, dessen Wurf sie ausgeloest hat
+    const kind = matchFormations.get(event);
+    if (kind)
+      add(
+        kind === "mirror-match" ? "mirrorMatch" : "symmetryMatch",
+        MATCH_FORMATION_NAMES[kind],
+        4,
+      );
   }
   return moments;
 };

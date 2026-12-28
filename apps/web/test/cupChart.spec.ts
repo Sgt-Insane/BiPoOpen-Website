@@ -99,6 +99,15 @@ describe("Besondere Momente", () => {
       "Re-Rack",
     ]);
   });
+  it("zeigt Mirror Match und Symmetry Match beim Werfer, der sie ausloest", () => {
+    const getMatches = (cup: number) =>
+      getCupMoments([hit(0, 0, 10, 1), hit(1, 1, 200, cup)])
+        .filter(({ title }) => title.endsWith("Match"))
+        .map(({ title, side, position }) => [title, side, position]);
+    expect(getMatches(2)).toEqual([["Mirror Match", 1, 1]]);
+    expect(getMatches(1)).toEqual([["Symmetry Match", 1, 1]]);
+    expect(getMatches(3)).toEqual([]);
+  });
   it("fasst gleiche Momente desselben Spielers zusammen, der Nachwurf ist keiner", () => {
     const events = [
       event("ballsback", 1, 0, 140, { cupIndex1: 0 }),
