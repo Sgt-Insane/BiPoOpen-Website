@@ -56,7 +56,28 @@ const subscribe = async (applicationServerKey: string) => {
   });
 };
 
-const start = async () => {
+// Der Server hat einen neuen Schluessel: Die alte Anmeldung bekaeme nie wieder eine Nachricht.
+// Die Erlaubnis gilt weiter, das Geraet meldet sich deshalb ohne Nachfrage neu an
+const renew = async (api: ReturnType<typeof useApi>) => {
+  const current = subscription?.options.applicationServerKey;
+  if (!current || Notification.permission !== "granted") return;
+  const { publicKey } = await unwrap(api.push.key.get());
+  if (!publicKey || isSamePushKey(current, publicKey)) return;
+  try {
+    const renewed = await subscribe(publicKey);
+    await unwrap(
+      api.push.subscription.put({ subscription: getDevice(renewed) }),
+    );
+    setSubscription(renewed);
+  } catch (error) {
+    // Ist die alte Anmeldung schon weg, laesst sich alles von Hand wieder einschalten
+    const { pushManager } = await getRegistration();
+    setSubscription(await pushManager.getSubscription());
+    throw error;
+  }
+};
+
+const start = async (api: ReturnType<typeof useApi>) => {
   if (isStarted) return;
   isStarted = true;
 
@@ -83,6 +104,8 @@ const start = async () => {
     setSubscription(
       await (await getRegistration()).pushManager.getSubscription(),
     );
+    // Ohne Netz klappt es beim naechsten Oeffnen
+    await renew(api).catch(console.warn);
     status.value =
       subscription && Notification.permission === "granted"
         ? "active"
@@ -106,7 +129,7 @@ export const usePush = () => {
         ports[0]?.postMessage("ok");
         void router.push(data.url);
       });
-    void start();
+    void start(api);
   });
 
   // Meldet das Geraet dabei wieder an, falls der Server es vergessen hat
