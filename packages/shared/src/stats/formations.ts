@@ -48,7 +48,7 @@ export const FORMATIONS: Formation[] = [
   { name: "Arschlochbecher", cups: allExcept(5), effect: "hole" },
   { name: "Twin Towers", cups: [2, 3], effect: "towers" },
   { name: "Gazastreifen", cups: allExcept(3, 5, 8), effect: "stripe" },
-  { name: "Friedrich Merz", cups: allExcept(2, 3, 5), effect: "hair" },
+  { name: "Friedrich", cups: allExcept(2, 3, 5), effect: "hair" },
   { name: "Sharingan", cups: [1, 3, 4, 7, 9, 10], effect: "eye" }, // gespiegelt: 1 2 6 7 8 10
   { name: "Bierpong Swastika", cups: [1, 3, 4, 5, 7, 9, 10], effect: "spin" }, // Sharingan + 5, Windmuehle mit drei Fluegeln
   {

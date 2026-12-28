@@ -20,8 +20,14 @@ const classes = (shape: KnechtIconShape) => ({
         :cy="shape.cy"
         :r="shape.r"
         :class="classes(shape)"
+        :style="shape.tint ? { fill: shape.tint } : undefined"
       />
-      <path v-else :d="shape.d" :class="classes(shape)" />
+      <path
+        v-else
+        :d="shape.d"
+        :class="classes(shape)"
+        :style="shape.tint ? { fill: shape.tint } : undefined"
+      />
     </template>
   </svg>
 </template>

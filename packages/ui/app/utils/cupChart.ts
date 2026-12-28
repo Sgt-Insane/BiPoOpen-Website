@@ -101,12 +101,8 @@ export const getCupMoments = (events: GameEvent[]): CupMoment[] => {
       add("trickshot", "Trickshot", 8);
     if (type === "owncup") add("owncup", "Eigener Becher", 7);
     if (type === "penalty") {
-      const isPunished = data.card === "red" || cups > 0;
-      add(
-        "penalty",
-        isPunished ? "Strafbier" : "Verwarnung",
-        isPunished ? 7 : 2,
-      );
+      if (data.card === "red" || cups > 0) add("penalty", "Strafbier", 7);
+      else add("warning", "Verwarnung", 2);
     }
     if (index === finalLastCup) add("lastCup", "Letzter Becher", 5);
     // On Fire nur beim Start der Serie, nicht bei jedem weiteren Treffer

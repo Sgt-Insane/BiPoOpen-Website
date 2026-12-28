@@ -165,6 +165,7 @@ watch(lobby, (current) => {
   isStarting.value = true;
   const path = getKnechtJoinPath({ ...current.live, lobby: current.code });
   forget();
+  rememberPlayers(current.players.map(({ name }) => name));
   window.location.assign(path);
 });
 </script>

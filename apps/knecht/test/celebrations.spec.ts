@@ -1,11 +1,19 @@
 import { describe, it, expect } from "vitest";
 import {
   findFormation,
+  getAllowedThrowers,
+  getStandingCups,
   replay,
   type KnechtAction,
   type KnechtConfig,
 } from "@bipo/shared";
-import { getCelebrations } from "../../../packages/ui/app/composables/useKnechtGame";
+import {
+  getCelebrations,
+  isCelebrationShown,
+  type KnechtCelebrationKind,
+} from "../../../packages/ui/app/composables/useKnechtGame";
+import { CELEBRATION_LOOKS } from "../../../packages/ui/app/utils/knechtCelebrationLooks";
+import { KNECHT_ICONS } from "../../../packages/ui/app/utils/knechtIcons";
 
 const DUO: KnechtConfig = { playerCounts: [2, 2], startTeamIndex: 0 };
 const hit = (
@@ -37,6 +45,56 @@ const celebrationsOf = (actions: KnechtAction[]) => {
     followUps,
   };
 };
+
+describe("Aussehen und Auswahl der Animationen", () => {
+  const kinds = Object.keys(CELEBRATION_LOOKS) as KnechtCelebrationKind[];
+
+  it("hat fuer jede Art Titel und ein vorhandenes Symbol", () => {
+    kinds.forEach((kind) => {
+      expect(CELEBRATION_LOOKS[kind].title).toBeTruthy();
+      expect(
+        KNECHT_ICONS[CELEBRATION_LOOKS[kind].icon]?.length,
+      ).toBeGreaterThan(0);
+    });
+    const icons = kinds.map((kind) => CELEBRATION_LOOKS[kind].icon);
+    expect(new Set(icons).size).toBe(icons.length);
+  });
+
+  it('blendet bei "Besondere" nur die kurzen aus', () => {
+    expect(
+      kinds.filter((kind) => !isCelebrationShown(kind, "special")).sort(),
+    ).toEqual(["airball", "equalizer", "hit", "miss"]);
+    expect(kinds.every((kind) => isCelebrationShown(kind, "all"))).toBe(true);
+    expect(kinds.some((kind) => isCelebrationShown(kind, "off"))).toBe(false);
+  });
+
+  it("zeigt Deathcup, eigenen Becher, Verwarnung, Strafbier, Re-Rack und Fang", () => {
+    const last = (...actions: unknown[]) =>
+      celebrationsOf(actions as KnechtAction[]).throwKinds;
+    expect(last({ type: "deathcup", player: 0, time: 0 })).toEqual([
+      "deathcup",
+    ]);
+    expect(
+      last({ type: "elbow", team: 0, player: 0, cups: [], time: 0 }),
+    ).toEqual(["yellow-card"]);
+    expect(
+      last({
+        type: "elbow",
+        team: 0,
+        player: 0,
+        card: "red",
+        cups: [3],
+        time: 0,
+      }),
+    ).toEqual(["red-card"]);
+    expect(
+      last({ type: "ownCup", team: 0, player: 0, cups: [3], time: 0 }),
+    ).toEqual(["owncup"]);
+    expect(last({ type: "trickshot", player: 0, catcher: 1, time: 0 })).toEqual(
+      ["trickshot"],
+    );
+  });
+});
 
 describe("Reihenfolge der Animationen", () => {
   it("zeigt bei Balls Back zuerst die neue Formation, danach Balls Back", () => {
@@ -103,6 +161,46 @@ describe("Reihenfolge der Animationen", () => {
     expect(result.throwKinds).toEqual(["equalizer"]);
     // Erster Treffer ueberhaupt ist kein Ausgleich
     expect(celebrationsOf([hit(0, 0)]).throwKinds).toEqual(["hit"]);
+  });
+
+  it("meldet beim letzten Becher weder Heaten Up noch On Fire (danach wirft niemand weiter)", () => {
+    const miss = (player: number): KnechtAction => ({
+      type: "throw",
+      player,
+      outcome: "miss",
+      time: 0,
+    });
+    // Team 1 raeumt ab, Spieler 0 trifft immer, Spieler 1 nie: seine Serie laeuft bis zum letzten Becher
+    const clear = (warmUp: KnechtAction[]) => {
+      const actions = [...warmUp];
+      for (let guard = 0; guard < 100; guard++) {
+        const { state } = replay(DUO, actions);
+        const standing = getStandingCups(state.racks[1]);
+        if (
+          state.activeTeamIndex === 0 &&
+          standing.length === 1 &&
+          getAllowedThrowers(state).includes(0)
+        )
+          return [...actions, hit(0, standing[0])];
+        const thrower = getAllowedThrowers(state)[0];
+        actions.push(
+          state.activeTeamIndex === 0 && thrower === 0
+            ? hit(0, standing[0])
+            : miss(thrower),
+        );
+      }
+      throw new Error("letzter Becher nicht erreicht");
+    };
+    const actions = clear([]);
+    const { state } = replay(DUO, actions);
+    expect(state.turns.at(-1)!.type).toBe("lastCup");
+    expect(state.streaks[0][0]).toBeGreaterThanOrEqual(3);
+    expect(state.events).not.toContain("on-fire");
+    expect(state.banner).not.toBe("on-fire");
+    expect(celebrationsOf(actions)).toMatchObject({
+      throwKinds: ["lastcup"],
+      followUps: [],
+    });
   });
 
   it("zeigt den Bouncer vor Heaten Up", () => {

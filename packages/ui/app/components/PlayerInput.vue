@@ -9,6 +9,7 @@ const props = defineProps<{
   label?: string;
   excludedNames?: string[];
   onlyExisting?: boolean;
+  recentFirst?: boolean; // zuletzt auf diesem Handy eingetragene Spieler zuerst
   disabled?: boolean;
 }>();
 const emit = defineEmits<{ picked: [player: Player] }>();
@@ -20,13 +21,14 @@ const getPlayer = (value: string) =>
     (player) => getPlayerKey(player.name) === getPlayerKey(value),
   );
 let lastQuery = "";
-// Leere Suche: die aktivsten Spieler
+// Leere Suche: die aktivsten Spieler, beim Eintragen davor die zuletzt eingetragenen
 const search = (query: string) => {
   lastQuery = query;
   const excluded = new Set(props.excludedNames?.map(getPlayerKey));
   suggestions.value = rankPlayers(
     players.value.filter((player) => !excluded.has(getPlayerKey(player.name))),
     query,
+    props.recentFirst ? getRecentPlayers() : [],
   )
     .slice(0, 8)
     .map((player) => player.name);

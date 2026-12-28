@@ -40,7 +40,7 @@
             :class="{ 'kn-edit-chip--active': draft.outcome === option.value }"
             @click="draft.outcome = option.value"
           >
-            <KnechtIcon :name="option.value" /> {{ option.label }}
+            <KnechtIcon :name="EVENT_ICONS[option.value]" /> {{ option.label }}
           </button>
         </div>
       </div>

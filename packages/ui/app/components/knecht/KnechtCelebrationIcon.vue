@@ -32,7 +32,12 @@
         :r="shape.r"
         :class="classes(shape)"
       />
-      <path v-else :d="shape.d" :class="classes(shape)" />
+      <path
+        v-else
+        :d="shape.d"
+        :class="classes(shape)"
+        :style="shape.tint ? { fill: shape.tint } : undefined"
+      />
     </template>
     <!-- Treffer: Bier spritzt aus dem Becher, wenn der Ball eintaucht -->
     <g v-if="kind === 'hit'" class="kci-splash">
@@ -578,12 +583,10 @@ const classes = (shape: KnechtIconShape) => [
     kci-show 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) 0.15s both,
     kci-wiggle 0.25s ease-in-out 0.7s 3 alternate;
 }
-/* Karte in echter Farbe (der Kreis dahinter ist dunkel, siehe KnechtCelebration) */
-.kci--yellow-card .kci-card.kci-soft {
-  fill: #f5c518;
-}
-.kci--red-card .kci-card.kci-soft {
-  fill: #e5484d;
+/* Strafbier: danach kommt der Becher dazu */
+.kci--red-card .kci-cup {
+  transform-origin: 15.8px 21px;
+  animation: kci-land 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) 0.6s both;
 }
 @keyframes kci-show {
   0% {

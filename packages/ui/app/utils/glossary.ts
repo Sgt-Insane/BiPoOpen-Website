@@ -33,6 +33,22 @@ export const GLOSSARY = {
     term: "Deathcup",
     text: "Treffer in einen alten, nicht ausgetrunkenen Becher: Das Spiel ist sofort verloren.",
   },
+  kante: {
+    term: "Kante",
+    text: "Der Ball berührt den Becherrand und springt weg. Fällt er in keinen Becher, ist es ein Nullwurf.",
+  },
+  eigenerBecher: {
+    term: "Eigener Becher",
+    text: "Ein Team wirft einen eigenen Becher um oder trifft ihn: Er zählt für die Gegner.",
+  },
+  verwarnung: {
+    term: "Verwarnung",
+    text: "Gibt der Schiri mit Grund, z. B. beim Ellenbogen-Call. Kostet keinen Becher.",
+  },
+  strafbier: {
+    term: "Strafbier",
+    text: "Strafe mit Grund, z. B. Ellenbogen-Call oder irregulärer Eingriff: Ein eigener Becher kommt vom Tisch und zählt für die Gegner.",
+  },
   letzterBecher: {
     term: "Letzter Becher",
     text: "Muss direkt getroffen werden. Danach darf das andere Team nachwerfen (Gentleman’s Rule).",

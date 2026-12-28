@@ -30,6 +30,10 @@ watch(
 match.cupColors = props.live.state.cupColors;
 
 const owners = computed(() => getCupOwners(field.state.value));
+// Name bleibt stehen, solange die Becher so stehen
+const formations = computed(() =>
+  ([0, 1] as const).map((side) => getRackFormation(field.state.value, side)),
+);
 const isTarget = (side: TeamIndex) =>
   field.state.value.status === "playing" &&
   field.state.value.activeTeamIndex !== side;
@@ -68,6 +72,9 @@ onBeforeUnmount(() => wideQuery.removeEventListener("change", onWideChange));
             show-drinkers
             readonly
           />
+          <span v-if="formations[side]" class="formation">{{
+            formations[side]!.name
+          }}</span>
         </div>
       </div>
     </template>
@@ -93,6 +100,9 @@ onBeforeUnmount(() => wideQuery.removeEventListener("change", onWideChange));
           show-drinkers
           readonly
         />
+        <span v-if="formations[side]" class="formation">{{
+          formations[side]!.name
+        }}</span>
       </div>
       <KnechtPlayers
         :game="field"
@@ -123,6 +133,25 @@ onBeforeUnmount(() => wideQuery.removeEventListener("change", onWideChange));
 .LiveField.is-wide {
   flex-direction: row;
   height: 340px;
+}
+/* Name der Stellung in der Ecke neben den Bechern */
+.formation {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2;
+  max-width: calc(100% - 16px);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--bp-surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  color: var(--bp-text-strong);
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
+}
+.rack {
+  position: relative;
 }
 .rack,
 .side {

@@ -153,9 +153,14 @@ const isUntouched = computed(() =>
       score === null && players.every((player) => player.score === null),
   ),
 );
+// Fuer die Vorschlaege beim naechsten Spiel, nicht beim Bearbeiten alter
+const rememberNames = () => {
+  if (!game.value) rememberPlayers(names.value);
+};
 const track = () =>
   run(async () => {
     await locationField.value?.settle();
+    rememberNames();
     setKnechtLaunch(
       createKnechtMatch(
         sides.value,
@@ -225,6 +230,7 @@ const save = async () => {
     game.value ? "Spiel geändert" : "Spiel eingetragen",
   );
   if (!isSaved) return;
+  rememberNames();
   visible.value = false;
   emit("saved", game.value?.id ?? newId);
 };
@@ -300,6 +306,7 @@ const save = async () => {
             <PlayerInput
               v-model="player.name"
               class="ge-player-input"
+              recent-first
               :excluded-names="names.filter((name) => name !== player.name)"
               :label="`Team ${side + 1}, Spieler ${index + 1}`"
             />

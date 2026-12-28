@@ -97,7 +97,12 @@ const AWARD_RULES: AwardRule[] = [
     icon: "🟨",
     title: "Verwarnt",
     strength: (s) => when(s.penalties > 0, s.penalties),
-    detail: (s) => plural(s.penalties, "Karte kassiert", "Karten kassiert"),
+    detail: (s) =>
+      plural(
+        s.penalties,
+        "Verwarnung oder Strafbier",
+        "Verwarnungen und Strafbiere",
+      ),
   },
   {
     icon: "🔥",

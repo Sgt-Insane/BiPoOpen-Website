@@ -60,7 +60,7 @@ export const EVENT_ICONS = {
   airball: "airball",
   bomb: "bomb",
   bouncer: "bouncer",
-  trickshot: "trickshot",
+  trickshot: "catch", // gefangen, geworfen wird er danach
   onfire: "onfire",
   ballsback: "ballsback",
   lastCup: "lastCup",
@@ -71,6 +71,20 @@ export const EVENT_ICONS = {
   nachwurf: "nachwurf",
   overtime: "overtime",
 } satisfies Partial<Record<GameEvent["type"], KnechtIconName>>;
+
+// Das Symbol der Art des Eintrags. Ausnahmen: der Treffer nach einem Trickshot-Fang, ein Nullwurf an die Kante
+// und eine Verwarnung, die keinen Becher kostet
+export const getEventIcon = (
+  event: Exclude<GameEvent, { type: "turnStart" }>,
+  isTrickshot = false,
+): KnechtIconName => {
+  const { type, data } = event;
+  if (type === "hit" && isTrickshot) return "trickshot";
+  if (type === "miss" && data.edge) return "edge";
+  if (type === "penalty" && data.card !== "red" && !data.cups.length)
+    return "warning";
+  return EVENT_ICONS[type];
+};
 
 type LabelPart = { text: string; term?: GlossaryKey };
 type LogBase = {
@@ -96,14 +110,14 @@ const HIT_LABELS: Partial<Record<GameEvent["type"], LabelPart>> = {
   ballsback: { text: "Balls Back", term: "ballsBack" },
   lastCup: { text: "Letzter Becher", term: "letzterBecher" },
   deathcup: { text: "Deathcup", term: "deathcup" },
-  owncup: { text: "Eigener Becher" },
-  penalty: { text: "Strafbier" },
+  owncup: { text: "Eigener Becher", term: "eigenerBecher" },
+  penalty: { text: "Strafbier", term: "strafbier" },
 };
 const QUIET_LABELS: Partial<Record<GameEvent["type"], LabelPart>> = {
   miss: { text: "Nullwurf", term: "nullwurf" },
   airball: { text: "Airball", term: "airball" },
   trickshot: { text: "Trickshot-Fang", term: "trickshot" },
-  penalty: { text: "Verwarnung" },
+  penalty: { text: "Verwarnung", term: "verwarnung" },
 };
 const MARKER_LABELS = {
   reRack: { text: "Re-Rack", term: "reRack" },
@@ -117,7 +131,8 @@ const getThrowLabel = (
   cups: number,
 ): LabelPart[] => {
   const { type, data } = event;
-  if (type === "miss" && data.edge) return [{ text: getEdgeKind(data.edge) }];
+  if (type === "miss" && data.edge)
+    return [{ text: getEdgeKind(data.edge), term: "kante" }];
   if (type === "airball" && isTrickshot)
     return [{ text: "Airball (Trickshot, zählt nicht)", term: "airball" }];
   if (!cups && !isHit(event))
@@ -177,7 +192,7 @@ export const getThrowLog = (game: ThrowGame): LogRow[] => {
       {
         ...base,
         kind: "throw",
-        icon: type === "hit" && isTrickshot ? "trickshot" : EVENT_ICONS[type],
+        icon: getEventIcon(event, isTrickshot),
         parts: getThrowLabel(event, isTrickshot, cups),
         name: catcher ? `${name} → ${catcher}` : name,
         score: [...score],

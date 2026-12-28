@@ -1,6 +1,7 @@
 // Eigene Piktogramme fuer alle Wurfarten (24x24): minimalistische Linien in currentColor, Flaechen mit
 // dezenter Fuellung in derselben Farbe (soft, angelehnt an das Icon-Set der Webseite), der Ball immer weiss. Becher, Ball und Tisch sehen ueberall gleich aus, damit man die Symbole auf einen Blick unterscheidet.
 
+// tint: feste Farbe der Flaeche, wo sie zur Bedeutung gehoert (Karten: gelb und rot), Kontur bleibt currentColor
 // part: Name des Teils fuer die grosse animierte Version (KnechtCelebrationIcon), z.B. 'ball' oder 'flag'
 export type KnechtIconShape =
   | {
@@ -8,6 +9,7 @@ export type KnechtIconShape =
       fill?: boolean;
       soft?: boolean;
       dashed?: boolean;
+      tint?: string;
       part?: string;
     }
   | {
@@ -17,6 +19,7 @@ export type KnechtIconShape =
       fill?: boolean;
       soft?: boolean;
       ball?: boolean;
+      tint?: string;
       part?: string;
     };
 
@@ -71,6 +74,12 @@ export const KNECHT_ICONS = {
     { d: TABLE },
     ball(7.5, 18.4),
     { d: "M14.5 4.5l5.5 5.5M20 4.5l-5.5 5.5" },
+  ],
+  // Kante: der Ball prallt vom Becherrand ab
+  edge: [
+    ...CUP,
+    ball(18.6, 6.6),
+    { d: "M14.4 6L12.8 4.8M16 2.9L15.2 1.1M20.4 2.5l.8-1.7", part: "bump" },
   ],
   airball: [
     ...SMALL_CUP,
@@ -197,14 +206,25 @@ export const KNECHT_ICONS = {
       part: "glass",
     },
   ],
-  // Karte (Ellenbogen-Call)
-  penalty: [
+  // Verwarnung: gelbe Karte mit Ausrufezeichen
+  warning: [
     {
       d: "M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z",
       soft: true,
+      tint: "#F5C518",
       part: "card",
     },
-    { d: "M10 7h4", part: "card" },
+    { d: "M12 7.5v5.5M12 16.4v.1", part: "card" },
+  ],
+  // Strafbier: rote Karte, davor der Becher, der dafuer getrunken wird
+  penalty: [
+    {
+      d: "M4.5 2h7.5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z",
+      soft: true,
+      tint: "#E5484D",
+      part: "card",
+    },
+    { d: cupPath(15.8, 11.8, 10.5), soft: true, tint: "#FFFFFF", part: "cup" },
   ],
   // Formation: drei Becher hinten, einer vorne, dazu ein Funkeln
   formation: [

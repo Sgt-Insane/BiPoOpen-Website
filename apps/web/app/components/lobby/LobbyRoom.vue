@@ -63,6 +63,7 @@ const openGuest = (side: 0 | 1) => {
 };
 const addGuest = (name: string) => {
   if (!name.trim() || guestSide.value === null) return;
+  rememberPlayers([name]);
   emit("add", name.trim(), guestSide.value);
   guestSide.value = null;
 };
@@ -130,6 +131,7 @@ const addGuest = (name: string) => {
             <PlayerInput
               v-model="guestName"
               class="guest-input"
+              recent-first
               label="Spieler ohne Handy"
               :excluded-names="lobby.players.map(({ name }) => name)"
               @picked="addGuest($event.name)"

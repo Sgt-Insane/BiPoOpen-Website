@@ -150,12 +150,13 @@
       <template v-else>
         <button
           type="button"
-          class="kn-over-button kn-over-button-secondary"
+          class="kn-over-button kn-over-button-secondary kn-over-button-rematch"
           :disabled="saving || !!lockedText"
-          title="Speichern und Revanche"
+          aria-label="Speichern und Revanche"
+          title="Spiel speichern und mit denselben Teams nochmal spielen"
           @click="submit(true)"
         >
-          <i class="pi pi-replay"></i>
+          <i class="pi pi-replay"></i> Revanche
         </button>
         <button
           type="button"
@@ -536,6 +537,10 @@ const submit = async (isRematch: boolean) => {
   border: 1px solid var(--bp-border);
   background: var(--bp-surface);
   color: var(--bp-text);
+}
+.kn-over-button-rematch {
+  width: auto;
+  padding: 0 14px;
 }
 .kn-over-button:disabled {
   opacity: 0.6;

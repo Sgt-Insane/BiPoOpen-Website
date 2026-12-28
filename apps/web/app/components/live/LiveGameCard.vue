@@ -21,13 +21,20 @@ const view = computed(() => getLiveView(props.live, serverNow()));
           class="open"
           @click="emit('select')"
         >
-          <span>{{ view.phase }}</span><i class="pi pi-chevron-right" />
+          <span
+            >{{ view.phase
+            }}<template v-if="view.standing">
+              · Noch {{ view.standing.join(" : ") }} Becher</template
+            ></span
+          ><i class="pi pi-chevron-right" />
         </button>
         <NuxtLink v-else :to="getLivePath(live.id)" class="open">
           <span
             ><i v-if="live.state.isPaused" class="pi pi-pause-circle" />
             {{ view.phase
-            }}<template v-if="view.lastThrow"
+            }}<template v-if="view.standing">
+              · Noch {{ view.standing.join(" : ") }} Becher</template
+            ><template v-if="view.lastThrow"
               ><br /><small>{{ view.lastThrow }}</small></template
             ></span
           >

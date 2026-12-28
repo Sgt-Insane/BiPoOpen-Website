@@ -464,6 +464,9 @@ describe("Spielerkarten", () => {
     expect(game.celebrationGuard.value).toBe(false);
     mount(game);
     expect(cards().map((card) => card.disabled)).toEqual([true, false]);
+    // Klar erkennbar, warum der andere nicht geht
+    expect(cards()[0].textContent).toContain("hat geworfen");
+    expect(cards()[1].textContent).toMatch(/nur .+ wirft/);
     cards()[1].click();
     expect(game.selectedPlayer.value).toBe(1);
     game.tapCup(7); // auch Balls Back: beide wieder frei

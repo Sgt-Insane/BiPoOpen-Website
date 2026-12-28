@@ -205,7 +205,12 @@ const getBall = (playerIndex: number) =>
     : undefined;
 
 const getFire = (playerIndex: number) => {
-  if (!isOnFireEnabled(state.value, props.teamIndex)) return "normal";
+  // Alle Becher geraeumt: die Serie bringt nichts mehr, "On Fire" waere irrefuehrend
+  if (
+    !isOnFireEnabled(state.value, props.teamIndex) ||
+    state.value.cleared[props.teamIndex]
+  )
+    return "normal";
   const streak = state.value.streaks[props.teamIndex][playerIndex] ?? 0;
   return streak >= 3 ? "on-fire" : streak === 2 ? "heating-up" : "normal";
 };
@@ -249,7 +254,15 @@ const getPlayerLine = (playerIndex: number) => {
   if (streak > 0) parts.push(`Serie ${streak}`);
   if (isActive.value && props.game.playersDone.value.includes(playerIndex))
     parts.push("hat geworfen");
-  else if (isThrower(playerIndex)) parts.push("wirft");
+  // Nur einer darf (z.B. der Mitspieler hat schon geworfen, On Fire): sagen, sonst wirkt der andere wie blockiert
+  else if (isThrower(playerIndex))
+    parts.push(
+      !props.readonly &&
+        team.value.players.length > 1 &&
+        props.game.allowedThrowers.value.length === 1
+        ? `nur ${team.value.players[playerIndex]!.name} wirft`
+        : "wirft",
+    );
   return parts.join(" · ");
 };
 </script>
@@ -374,7 +387,7 @@ const getPlayerLine = (playerIndex: number) => {
 }
 .kn-team-name {
   flex: 1;
-  min-width: 0;
+  min-width: 30%; /* langer Hinweis daneben (letzter Becher): der bricht um, nicht der Name in einzelne Buchstaben */
   overflow: hidden;
   white-space: nowrap;
   font-size: 12px;
@@ -384,15 +397,16 @@ const getPlayerLine = (playerIndex: number) => {
   color: var(--kn-team-color);
 }
 .kn-turn-badge {
+  min-width: 0;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: 10px;
   background: var(--kn-team-color);
   color: white;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  white-space: nowrap;
+  text-align: center;
 }
 .kn-team-score {
   font-size: 16px;

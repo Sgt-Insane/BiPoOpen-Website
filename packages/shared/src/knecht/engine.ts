@@ -915,7 +915,8 @@ const applyThrow = (
     state.decider = { teamIndex: team, cup };
   }
 
-  if (onFireEnabled) {
+  // Letzter Becher: danach wirft er nicht weiter, also weder Heaten Up noch On Fire melden
+  if (onFireEnabled && preview.type !== "lastCup") {
     if (streakBefore + 1 === 2) state.banner = "heating-up";
     if (streakBefore + 1 >= 3) state.banner = "on-fire";
     if (streakBefore + 1 >= 2)

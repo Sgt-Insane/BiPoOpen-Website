@@ -455,7 +455,7 @@
             class="kn-menu-button kn-special-button"
             @click="sheet = 'warning'"
           >
-            <KnechtIcon name="penalty" />
+            <KnechtIcon name="warning" />
             <span
               >Verwarnung
               <small>z. B. Ellenbogen-Call · kostet keinen Becher</small></span
@@ -631,7 +631,7 @@
               animationLevel === "all"
                 ? "Bei jeder Aktion"
                 : animationLevel === "special"
-                  ? "Nur Bombe, Bouncer, Trickshot, Balls Back, Heaten Up, On Fire & Formationen"
+                  ? "Alle außer Treffer, Nullwurf, Airball & Ausgleich"
                   : "Keine großen Animationen"
             }}
           </div>
@@ -760,9 +760,9 @@
       }"
     ></span>
 
-    <!-- Spielende -->
+    <!-- Spielende (nach dem Deathcup erst dessen Animation, sonst laege der Bildschirm sofort darueber) -->
     <KnechtGameOver
-      v-if="game.isOver.value"
+      v-if="game.isOver.value && !deathcupPlaying"
       :game="game"
       :has-referee="hasReferee"
       :undo-allowed="lastEntryIsMine"
@@ -1009,7 +1009,7 @@ const mode = computed<KnechtMode>(() =>
         : "referee"
       : modeSetting.value,
 );
-// Animationen sind je Modus eingestellt (Spieler: alle, Schiri: nur besondere)
+// Animationen sind je Modus eingestellt (Standard: nur besondere)
 watch(
   mode,
   (value) => {
@@ -1168,6 +1168,10 @@ watch(
     }, 2500);
   },
 );
+const deathcupPlaying = computed(
+  () => game.celebration.value?.kind === "deathcup",
+);
+
 // ─── Mehrere Handys: Werfer auf den getroffenen Bechern, Trinker fuer das getroffene Team ───
 // Alle Modi: Werfer auf dem Becherplatz, darunter wer trinkt. Den Hinweis "... trinkt" gibt es nur mit mehreren
 // Handys (auf einem gemeinsamen Handy wuerde er die Becher verdecken, auf die gerade geworfen wird).
@@ -1191,20 +1195,10 @@ watch(
     const me =
       myPlayer.value !== null &&
       fresh.some((removal) => removal.drinker === myPlayer.value);
-    const names = [
-      ...new Set(
-        fresh.map((removal) =>
-          removal.drinker === myPlayer.value
-            ? "Du"
-            : (team.players[removal.drinker]?.name ?? ""),
-        ),
-      ),
-    ];
-    const cups = fresh.length === 1 ? "den Becher" : `${fresh.length} Becher`;
     drinkNotice.value = {
       id: Date.now(),
       me,
-      text: `🍺 ${names.join(" & ")} ${names.length === 1 && names[0] === "Du" ? "trinkst" : names.length > 1 ? "trinken" : "trinkt"} ${cups}`,
+      text: `🍺 ${getDrinkText(fresh.map((removal) => team.players[removal.drinker]?.name ?? ""))}`,
     };
     if (me) vibratePattern([120, 60, 120]);
     if (drinkTimer) clearTimeout(drinkTimer);

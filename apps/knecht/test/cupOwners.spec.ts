@@ -4,7 +4,10 @@ import {
   createInitialState,
   type KnechtAction,
 } from "@bipo/shared";
-import { getCupOwners } from "../../../packages/ui/app/utils/knechtCupOwners";
+import {
+  getCupOwners,
+  getDrinkText,
+} from "../../../packages/ui/app/utils/knechtCupOwners";
 
 const play = (
   playerCounts: [number, number],
@@ -94,5 +97,13 @@ describe("Becher: Werfer und Trinker", () => {
     expect([...rack.values()].map((removal) => removal.cup).sort()).toEqual([
       0, 1, 2, 3,
     ]);
+  });
+
+  it("nennt im Hinweis immer die Namen der Trinker", () => {
+    expect(getDrinkText(["Janine"])).toBe("Janine trinkt den Becher");
+    expect(getDrinkText(["Janine", "Janine"])).toBe("Janine trinkt 2 Becher");
+    expect(getDrinkText(["Janine", "Simon", "Janine"])).toBe(
+      "Janine & Simon trinken 3 Becher",
+    );
   });
 });
