@@ -9,6 +9,7 @@
         'kn-rack--waiting': !isTarget,
         'kn-rack--rotated': rotated,
         'kn-rack--picking': !!game.pick.value,
+        'kn-rack--locked': isTarget && !readonly && game.needsPlayer.value,
         'kn-rack--readonly': readonly,
       },
     ]"
@@ -21,113 +22,131 @@
     @contextmenu="onContextMenu"
     @dragstart.prevent
   >
-    <!-- Hinter den Bechern: Airball (Ball ueber den Tisch), nach Kante/Tisch und beim Trickshot "Vom Tisch" -->
+    <!-- Hinter den Bechern: Airball (Ball ueber den Tisch), nach Kante oder Tisch "Vom Tisch" -->
     <div
       v-if="isTarget && !readonly"
       class="kn-zone kn-zone-airball"
-      :class="{ 'kn-zone--off-table': game.offTableZone.value }"
+      :class="{
+        'kn-zone--off-table': !!game.pendingBall.value,
+        'kn-zone--aimed': !!airballAt,
+      }"
       @click.stop="onClick('airball')"
     >
       <span class="kn-zone-label"
-        ><KnechtIcon :name="game.offTableZone.value ? 'offTable' : 'airball'" />
-        {{ game.offTableZone.value ? "Vom Tisch" : "Airball" }}</span
+        ><KnechtIcon :name="game.pendingBall.value ? 'offTable' : 'airball'" />
+        {{ game.pendingBall.value ? "Vom Tisch" : "Airball" }}</span
       >
     </div>
 
-    <div class="kn-pyramid">
-      <div v-for="(row, rowIndex) in CUP_ROWS" :key="rowIndex" class="kn-row">
-        <button
-          v-for="cup in row"
-          :key="cup"
-          type="button"
-          class="kn-cup"
-          :class="getCupClass(cup)"
-          :disabled="!isTarget || readonly"
-          :data-cup="cup"
-          :aria-label="`Becher ${cup + 1}`"
-          @click.stop="onClick(cup)"
-        >
-          <KnechtIcon
-            v-if="getCupMark(cup)"
-            :name="getCupMark(cup)!"
-            class="kn-cup-mark"
-          />
-          <!-- In dieser Runde getroffen: der Ball liegt im Becher. Grosse Bombe in der Mitte, falls ein Treffer hier eine Bombe waere -->
-          <!-- Mit mehreren Handys: wer den Becher abgeraeumt hat (und auf der eigenen Seite: wer trinkt) -->
-          <template v-else-if="getOwner(cup)">
-            <PlayerAvatar
-              v-bind="
-                getPlayer(
-                  getOwner(cup)!.thrower.teamIndex,
-                  getOwner(cup)!.thrower.playerIndex,
-                )
-              "
-              class="kn-cup-owner"
+    <!-- Eines der vier Tischfelder: moeglichst quadratisch, die Becher stehen hinten. Drumherum ist kein Tisch -->
+    <div class="kn-table">
+      <div class="kn-pyramid">
+        <div v-for="(row, rowIndex) in CUP_ROWS" :key="rowIndex" class="kn-row">
+          <button
+            v-for="cup in row"
+            :key="cup"
+            type="button"
+            class="kn-cup"
+            :class="getCupClass(cup)"
+            :disabled="!isTarget || readonly"
+            :data-cup="cup"
+            :aria-label="`Becher ${cup + 1}`"
+            @click.stop="onClick(cup)"
+          >
+            <KnechtIcon
+              v-if="getCupMark(cup)"
+              :name="getCupMark(cup)!"
+              class="kn-cup-mark"
             />
-            <span v-if="pending.has(cup)" class="kn-cup-owner-ball"></span>
-            <span
-              v-if="showDrinkers"
-              class="kn-cup-drinker"
-              :title="`${getPlayer(teamIndex, getOwner(cup)!.drinker).name} trinkt`"
-              >🍺
-              {{
-                getInitials(getPlayer(teamIndex, getOwner(cup)!.drinker).name)
-              }}</span
-            >
-            <span
-              v-if="isBombTarget(cup)"
-              class="kn-cup-bomb-mark"
-              title="Treffer hier = Bombe"
-              ><KnechtIcon name="bomb"
-            /></span>
-          </template>
-          <template v-else-if="pending.has(cup)">
-            <span class="kn-cup-ball"></span>
-            <span
-              v-if="isBombTarget(cup)"
-              class="kn-cup-bomb-mark"
-              title="Treffer hier = Bombe"
-              ><KnechtIcon name="bomb"
-            /></span>
-          </template>
-          <span v-else class="kn-cup-number">{{ cup + 1 }}</span>
-        </button>
+            <!-- In dieser Runde getroffen: der Ball liegt im Becher. Grosse Bombe in der Mitte, falls ein Treffer hier eine Bombe waere -->
+            <!-- Mit mehreren Handys: wer den Becher abgeraeumt hat (und auf der eigenen Seite: wer trinkt) -->
+            <template v-else-if="getOwner(cup)">
+              <PlayerAvatar
+                v-bind="
+                  getPlayer(
+                    getOwner(cup)!.thrower.teamIndex,
+                    getOwner(cup)!.thrower.playerIndex,
+                  )
+                "
+                class="kn-cup-owner"
+              />
+              <span v-if="pending.has(cup)" class="kn-cup-owner-ball"></span>
+              <span
+                v-if="showDrinkers"
+                class="kn-cup-drinker"
+                :title="`${getPlayer(teamIndex, getOwner(cup)!.drinker).name} trinkt`"
+                >🍺
+                {{
+                  getInitials(getPlayer(teamIndex, getOwner(cup)!.drinker).name)
+                }}</span
+              >
+              <span
+                v-if="isBombTarget(cup)"
+                class="kn-cup-bomb-mark"
+                title="Treffer hier = Bombe"
+                ><KnechtIcon name="bomb"
+              /></span>
+            </template>
+            <template v-else-if="pending.has(cup)">
+              <span class="kn-cup-ball"></span>
+              <span
+                v-if="isBombTarget(cup)"
+                class="kn-cup-bomb-mark"
+                title="Treffer hier = Bombe"
+                ><KnechtIcon name="bomb"
+              /></span>
+            </template>
+            <span v-else class="kn-cup-number">{{ cup + 1 }}</span>
+          </button>
+        </div>
       </div>
-    </div>
 
-    <!-- Vor und neben den Bechern: Nullwurf -->
-    <div v-if="!readonly" class="kn-front">
-      <span
-        v-if="isTarget && !game.pick.value"
-        class="kn-zone-label kn-zone-label-miss"
+      <!-- Pro-Modus: auf das gesperrte Feld getippt -->
+      <div
+        v-if="warning && isTarget && game.needsPlayer.value"
+        :key="game.playerAsked.value"
+        class="kn-player-warning"
+        role="alert"
       >
-        <template v-if="game.pendingBall.value"
-          ><span
-            >Wohin danach?<br />Becher = rein · Tisch = bleibt liegen</span
-          ></template
+        <i class="pi pi-stopwatch"></i> Erst Spieler antippen!
+      </div>
+
+      <!-- Vor und neben den Bechern: Nullwurf -->
+      <div v-if="!readonly" class="kn-front">
+        <span
+          v-if="isTarget && !game.pick.value"
+          class="kn-zone-label kn-zone-label-miss"
         >
-        <template v-else-if="game.bouncerArmed.value"
-          ><KnechtIcon name="bouncer" />
-          <span
-            >Bouncer · in welchen Becher?<br />Daneben = Nullwurf</span
-          ></template
-        >
-        <template v-else-if="game.trickshotPending.value"
-          ><KnechtIcon name="trickshot" />
-          <span
-            >Trickshot:
-            {{ getPlayer(getEnemy(teamIndex), game.selectedPlayer.value).name }}
-            wirft<br />Tisch = Nullwurf</span
-          ></template
-        >
-        <template v-else
-          ><KnechtIcon name="miss" />
-          <span
-            >Tisch tippen = Nullwurf<br />Halten = Kante / Bouncer</span
-          ></template
-        >
-      </span>
-      <slot name="front"></slot>
+          <template v-if="game.needsPlayer.value"
+            ><i class="pi pi-stopwatch"></i>
+            <span
+              >Erst antippen, wer wirft<br />Dann den Ball eintragen</span
+            ></template
+          >
+          <template v-else-if="game.pendingBall.value"
+            ><span
+              >Wohin danach?<br />Becher = rein · Tisch = bleibt liegen</span
+            ></template
+          >
+          <template v-else-if="game.trickshotPending.value"
+            ><KnechtIcon name="trickshot" />
+            <span
+              >Trickshot:
+              {{
+                getPlayer(getEnemy(teamIndex), game.selectedPlayer.value).name
+              }}
+              wirft<br />Tisch = Nullwurf</span
+            ></template
+          >
+          <template v-else
+            ><KnechtIcon name="miss" />
+            <span
+              >Tisch tippen = Nullwurf<br />Halten = Kante / Bouncer</span
+            ></template
+          >
+        </span>
+        <slot name="front"></slot>
+      </div>
     </div>
 
     <!-- Ball an der Kante oder auf dem Tisch (Halten), danach "Wohin danach?" -->
@@ -141,19 +160,28 @@
       :flipped="rotated"
     />
 
-    <!-- Nullwurf: das Feld (kurz/lang, links/rechts) leuchtet kurz auf -->
+    <!-- Gehaltener Ball ueber der Airball-Zone: loslassen = Airball (bzw. "Vom Tisch") -->
+    <Teleport v-if="airballAt && geometry" to="body">
+      <span
+        class="kn-landed kn-landed--held"
+        :style="{
+          left: `${airballAt.x}px`,
+          top: `${airballAt.y}px`,
+          width: `${geometry.radius * 2 * BALL_TO_CUP}px`,
+          height: `${geometry.radius * 2 * BALL_TO_CUP}px`,
+        }"
+        aria-hidden="true"
+      ></span>
+    </Teleport>
+
+    <!-- Nullwurf: der Ball bleibt kurz genau an der getippten Stelle liegen -->
     <Teleport v-if="flash" to="body">
-      <div
+      <span
         :key="flash.id"
-        class="kn-quadrant"
+        class="kn-landed"
         :style="flash.style"
         aria-hidden="true"
-      >
-        <span
-          :style="{ transform: flash.turned ? 'rotate(180deg)' : undefined }"
-          >{{ flash.label }}</span
-        >
-      </div>
+      ></span>
     </Teleport>
 
     <!-- Zusatzbecher waehlen (Bouncer, Bombe) -->
@@ -173,7 +201,6 @@ import {
   getAimedCups,
   getAirballSide,
   getStandingCups,
-  QUADRANT_LABELS,
   type TeamIndex,
 } from "@bipo/shared";
 
@@ -250,6 +277,8 @@ const pickText = computed(() => {
 // ─── Eingaben (Ball-Anzeige in Bildschirmkoordinaten, siehe useBiPoKnecht.markBall) ───
 // Ball (40 mm) zu Becheroeffnung (ca. 95 mm): der Ball wird immer im echten Verhaeltnis zum Becher gezeichnet
 const BALL_TO_CUP = 0.42;
+// Bis hierhin (in Becherradien) beruehrt der Ball den Becher noch: Tippen = Treffer, Halten = Kante
+const CUP_REACH = 1 + BALL_TO_CUP;
 const root = ref<HTMLElement | null>(null);
 
 // Lage der Becher auf dem Bildschirm (nach allen Drehungen)
@@ -292,23 +321,38 @@ const contains = (rect: DOMRect | undefined, { x, y }: Point) =>
   y <= rect.bottom;
 const getAirballRect = () =>
   root.value?.querySelector(".kn-zone-airball")?.getBoundingClientRect();
-const markBall = (
-  kind: "hit" | "miss" | "airball",
-  point: Point,
-  radius: number,
-) => props.game.markBall(kind, point.x, point.y, radius * 2 * BALL_TO_CUP);
+const markBall = (point: Point, radius: number) =>
+  props.game.markBall(point.x, point.y, radius * 2 * BALL_TO_CUP);
+
+// Hinweis nach einem Tipp auf das gesperrte Feld (Pro-Modus)
+const WARNING_MS = 1600;
+const warning = ref(false);
+let warningTimer: ReturnType<typeof setTimeout> | null = null;
+watch(
+  () => props.game.playerAsked.value,
+  () => {
+    if (warningTimer) clearTimeout(warningTimer);
+    warning.value = true;
+    warningTimer = setTimeout(() => {
+      warning.value = false;
+    }, WARNING_MS);
+  },
+);
+onBeforeUnmount(() => {
+  if (warningTimer) clearTimeout(warningTimer);
+});
 
 // ─── Tippen = fertig ───
 // time: Finger beruehrt das Feld = Zeitpunkt des Wurfs
 const enterCup = (cup: number, field: RackGeometry, time?: number) => {
   if (!props.game.tapCup(cup, time)) return;
-  markBall("hit", field.centers[cup]!, field.radius);
+  markBall(field.centers[cup]!, field.radius);
   vibrate("hit");
 };
 
 // Airball, bzw. "Vom Tisch" ("Wohin danach?" und Trickshot): Ball ist ueber den Tisch weg
 const enterAirball = (field: RackGeometry, tap?: Point, time?: number) => {
-  const offTable = props.game.offTableZone.value;
+  const offTable = !!props.game.pendingBall.value;
   const side =
     tap &&
     getAirballSide(getSpot(tap, field), getAimedCups(props.game.state.value));
@@ -318,16 +362,13 @@ const enterAirball = (field: RackGeometry, tap?: Point, time?: number) => {
   const point =
     tap ??
     (rect && { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
-  if (point) markBall("airball", point, field.radius);
+  if (point) markBall(point, field.radius);
 };
 
 const enterTable = (field: RackGeometry, tap?: Point, time?: number) => {
-  const detail: ReturnType<typeof classifyMiss> | undefined =
-    tap && classifyMiss(tap, field);
-  const atEdge = !!detail?.edge && !props.game.pendingBall.value;
-  if (!props.game.throwMiss("miss", detail, time)) return;
-  if (tap) markBall("miss", tap, field.radius);
-  vibrate(atEdge ? "edge" : "table");
+  if (!props.game.throwMiss("miss", tap && { spot: getSpot(tap, field) }, time))
+    return;
+  vibrate("table");
 };
 
 // Auf niedrigen Bildschirmen ragen die hinteren Becher in die Airball-Zone: der Becher unter dem Finger geht vor
@@ -353,11 +394,10 @@ const enterTap = (tap: Point, time: number) => {
     return;
   }
   if (isAirball(tap, field)) return enterAirball(field, tap, time);
-  // Platz eines abgeraeumten Bechers (oder sonst nicht treffbar): zaehlt wie ein Tipp auf den Tisch
-  // Nach dem Halten darf der Tipp etwas neben dem Becher liegen: "rein" ist dann viel wahrscheinlicher als "weg"
-  const cup = cupAt(tap, field, props.game.pendingBall.value ? 1.2 : 1);
-  if (cup !== null && props.game.hittableCups.value.has(cup))
-    return enterCup(cup, field, time);
+  // Der naechste treffbare Becher, den der Ball hier beruehren wuerde. Zwischen den Bechern gibt es keinen Tisch.
+  // Mitten auf dem Platz eines abgeraeumten Bechers ist wieder Tisch.
+  const cup = cupAt(tap, field, CUP_REACH, [...props.game.hittableCups.value]);
+  if (cup !== null) return enterCup(cup, field, time);
   enterTable(field, tap, time);
 };
 
@@ -375,11 +415,14 @@ type Press = {
 let press: Press | null = null;
 // Finger haelt: der Ball klebt an der Kante bzw. liegt auf dem Tisch unter dem Finger
 const holdContact = shallowRef<BallContact | null>(null);
+// Finger haelt den Ball ueber der Airball-Zone (dann gibt es keinen holdContact)
+const airballAt = shallowRef<Point | null>(null);
 
 const cancelPress = () => {
   if (press?.timer) clearTimeout(press.timer);
   press = null;
   holdContact.value = null;
+  airballAt.value = null;
 };
 
 // Der Browser schickt nach dem Loslassen noch einen Klick. Das Feld hat sich dann schon geaendert, er koennte sonst
@@ -423,8 +466,13 @@ const startHold = () => {
   const field = getGeometry();
   if (!field || !props.isTarget || props.game.pick.value) return;
   geometry.value = field;
-  // Der Becher unter dem Finger beim Aufsetzen gilt, der Ball bleibt an ihm (auch wenn der Finger ihn verlaesst)
-  const cup = cupAt(press.start, field);
+  if (isAirball(press.start, field)) {
+    airballAt.value = press.at;
+    vibrate("airball");
+    return;
+  }
+  // Der Becher unter dem Finger beim Aufsetzen gilt, bis der Finger weiterzieht (siehe dragContact)
+  const cup = cupAt(press.start, field, CUP_REACH);
   holdContact.value =
     cup === null
       ? tableContact(clampToRack(press.at), field)
@@ -438,20 +486,23 @@ const onPointerDown = (event: PointerEvent) => {
     (event.target as HTMLElement | null)?.closest(".KnechtControls, .kn-pick")
   )
     return;
+  // Pro-Modus: erst den Werfer antippen (die Karten leuchten)
+  if (props.game.needsPlayer.value) {
+    cancelPress();
+    props.game.askForPlayer();
+    vibrate("edge");
+    return;
+  }
   // Zweiter Finger, waehrend der erste liegt: zaehlt nicht
   if (press && !event.isPrimary) return;
   cancelPress();
   const point = { x: event.clientX, y: event.clientY };
-  const field = getGeometry();
-  const canHold =
-    !props.game.pick.value &&
-    !(field ? isAirball(point, field) : contains(getAirballRect(), point));
   press = {
     pointerId: event.pointerId,
     start: point,
     at: point,
     time: Date.now(),
-    timer: canHold ? setTimeout(startHold, HOLD_MS) : null,
+    timer: !props.game.pick.value ? setTimeout(startHold, HOLD_MS) : null,
   };
   try {
     root.value?.setPointerCapture(event.pointerId);
@@ -464,11 +515,28 @@ const onPointerMove = (event: PointerEvent) => {
   if (!press || event.pointerId !== press.pointerId) return;
   press.at = { x: event.clientX, y: event.clientY };
   const contact = holdContact.value;
-  if (!contact || !geometry.value) return;
-  holdContact.value =
-    contact.kind === "rim"
-      ? rimContact(press.at, contact.cup, geometry.value, contact.angle)
-      : tableContact(clampToRack(press.at), geometry.value);
+  if ((!contact && !airballAt.value) || !geometry.value) return;
+  // Hinter den Tisch gezogen: Airball, solange der Finger dort bleibt
+  if (isAirball(press.at, geometry.value)) {
+    if (!airballAt.value) vibrate("airball");
+    airballAt.value = press.at;
+    holdContact.value = null;
+    return;
+  }
+  airballAt.value = null;
+  const next = dragContact(
+    clampToRack(press.at),
+    geometry.value,
+    contact ?? tableContact(clampToRack(press.at), geometry.value),
+  );
+  // Einrasten und Loesen spuert man
+  if (
+    !contact ||
+    next.kind !== contact.kind ||
+    (next.kind === "rim" && contact.kind === "rim" && next.cup !== contact.cup)
+  )
+    vibrate(next.kind === "rim" ? "edge" : "table");
+  holdContact.value = next;
 };
 
 const onPointerUp = (event: PointerEvent) => {
@@ -480,9 +548,13 @@ const onPointerUp = (event: PointerEvent) => {
   if (!press || event.pointerId !== press.pointerId) return;
   const { start, time } = press;
   const contact = holdContact.value;
+  const airball = airballAt.value;
   const slip = Math.hypot(event.clientX - start.x, event.clientY - start.y);
   cancelPress();
-  if (contact) props.game.placeBall(contact, time);
+  if (airball) {
+    const field = getGeometry();
+    if (field) enterAirball(field, airball, time);
+  } else if (contact) props.game.placeBall(contact, time);
   else if (slip <= TAP_SLIP) enterTap(start, time);
 };
 
@@ -493,6 +565,7 @@ const onPointerCancel = (event: PointerEvent) => {
 // Klick ohne Finger oder Maus (Tastatur, Bedienungshilfen): keine Stelle, nur das Ziel
 const onClick = (target: number | "airball" | null) => {
   if (!props.isTarget || props.readonly) return;
+  if (props.game.needsPlayer.value) return props.game.askForPlayer();
   const field = getGeometry();
   if (!field) return;
   if (props.game.pick.value) {
@@ -533,55 +606,26 @@ watch(
 );
 watch(() => props.game.pendingBall.value, refreshGeometry, { flush: "post" });
 
-// ─── Feld des Nullwurfs ───
+// ─── Landestelle des Nullwurfs ───
 // Synchron: der Tisch liegt dann noch so da wie beim Wurf (danach ist oft das andere Team dran)
-const FLASH_MS = 700; // so lang wie die Animation kn-quadrant-flash
+const FLASH_MS = 900; // so lang wie die Animation kn-landed
 let flashTimer: ReturnType<typeof setTimeout> | null = null;
-const flash = shallowRef<{
-  id: number;
-  label: string;
-  turned: boolean;
-  style: Record<string, string>;
-} | null>(null);
+const flash = shallowRef<{ id: number; style: Record<string, string> } | null>(
+  null,
+);
 watch(
   () => props.game.missFlash.value,
   (miss) => {
-    if (
-      !miss ||
-      props.readonly ||
-      miss.rackTeam !== props.teamIndex ||
-      !root.value
-    )
-      return;
-    const field = getGeometry();
-    const { left, top, right, bottom } = root.value.getBoundingClientRect();
-    const bounds = { left, top, right, bottom };
-    // Die Airball-Zone liegt hinter dem Tisch und gehoert nicht zum Feld
-    const airball = getAirballRect();
-    if (airball && airball.width > airball.height) {
-      if (airball.top + airball.bottom < top + bottom)
-        bounds.top = airball.bottom;
-      else bounds.bottom = airball.top;
-    } else if (airball) {
-      if (airball.left + airball.right < left + right)
-        bounds.left = airball.right;
-      else bounds.right = airball.left;
-    }
+    if (!miss || props.readonly || miss.rackTeam !== props.teamIndex) return;
     if (flashTimer) clearTimeout(flashTimer);
     flash.value = null;
-    const rect =
-      field && getQuadrantRect(miss.quadrant, miss.standing, field, bounds);
-    if (!rect) return;
+    const field = getGeometry();
+    if (!field) return;
+    const { x, y } = contactPoint({ kind: "table", spot: miss.spot }, field);
+    const size = `${field.radius * 2 * BALL_TO_CUP}px`;
     flash.value = {
       id: miss.id,
-      label: QUADRANT_LABELS[miss.quadrant],
-      turned: !!props.rotated,
-      style: {
-        left: `${rect.left}px`,
-        top: `${rect.top}px`,
-        width: `${Math.max(0, rect.right - rect.left)}px`,
-        height: `${Math.max(0, rect.bottom - rect.top)}px`,
-      },
+      style: { left: `${x}px`, top: `${y}px`, width: size, height: size },
     };
     // Eigener Timer: das Ende der Animation meldet der Browser nicht immer (Seite im Hintergrund)
     flashTimer = setTimeout(() => {
@@ -648,8 +692,44 @@ onBeforeUnmount(() => {
 
 .kn-rack--target {
   cursor: pointer;
+  background: var(--bp-surface);
+}
+.kn-table {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: inherit;
+  align-items: stretch;
+  min-width: 0;
+  min-height: 0;
+}
+.kn-rack--target .kn-table {
+  margin: 0 8px 8px;
+  border-radius: 6px;
   background: var(--bp-fill-strong);
-  box-shadow: inset 0 0 0 1.5px rgba(31, 35, 40, 0.08);
+  box-shadow: inset 0 0 0 2px var(--bp-border-strong);
+}
+.kn-rack--target.kn-rack--down .kn-table {
+  margin: 8px 8px 0;
+}
+/* Hochkant: hoechstens so hoch wie breit, der Rest der Hoehe gehoert dem Airball-Bereich */
+.kn-rack--target.kn-rack--up .kn-table,
+.kn-rack--target.kn-rack--down .kn-table {
+  flex: 0 1 min(100cqw - 16px, 100cqh - 66px);
+}
+.kn-rack--target.kn-rack--left .kn-table {
+  margin: 8px 8px 8px 0;
+}
+.kn-rack--target.kn-rack--right .kn-table {
+  margin: 8px 0 8px 8px;
+}
+/* Nur zuschauen: ohne Airball-Bereich und Hinweis fuellt der Tisch die ganze Flaeche, die Becher stehen mittig */
+.KnechtRack.kn-rack--readonly.kn-rack--target .kn-table {
+  flex: 1 1 0;
+  margin: 8px;
+}
+.KnechtRack.kn-rack--readonly.kn-rack--target .kn-pyramid {
+  justify-content: center;
+  padding: 0;
 }
 .kn-rack--readonly {
   pointer-events: none;
@@ -661,20 +741,86 @@ onBeforeUnmount(() => {
   pointer-events: none;
 }
 
+/* Pro-Modus, noch kein Werfer angetippt: Becher blass, aber in ihrer Farbe. Hier laesst sich gerade nichts eintragen */
+.kn-pyramid,
+.kn-zone {
+  transition:
+    opacity 0.2s ease,
+    background 0.15s ease;
+}
+.kn-rack--locked .kn-pyramid {
+  opacity: 0.32;
+}
+.kn-rack--locked .kn-zone {
+  opacity: 0.45;
+}
+.kn-rack--locked {
+  cursor: default;
+}
+.kn-rack--locked .kn-cup {
+  cursor: default;
+  transform: none;
+}
+.kn-rack--locked .kn-zone-label-miss .pi {
+  color: #f5a524;
+  font-size: 17px;
+}
+.kn-rack--locked .kn-zone-label-miss {
+  color: var(--bp-text-strong);
+}
+
+.kn-player-warning {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  background: #f5a524;
+  color: #1f2328;
+  font-size: 17px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: kn-player-warning 0.35s ease-out;
+}
+@keyframes kn-player-warning {
+  0% {
+    transform: translate(-50%, -50%) scale(0.8);
+    opacity: 0;
+  }
+  60% {
+    transform: translate(-50%, -50%) scale(1.08);
+    opacity: 1;
+  }
+}
+
 /* ─── Zonen ─── */
 .kn-zone {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 18%;
-  margin: 6px;
-  border: 1.5px dashed rgba(31, 35, 40, 0.18);
-  border-radius: 14px;
-  background: rgba(97, 195, 217, 0.06);
-  transition: background 0.15s ease;
+  flex: 1 0 46px;
+  margin: 6px 24px 6px;
+  border: 2px dashed var(--bp-border-strong);
+  border-radius: 999px;
+  background: transparent;
 }
 .kn-zone:active {
   background: rgba(97, 195, 217, 0.18);
+}
+/* Gehaltener Ball schwebt darueber: loslassen traegt ihn hier ein */
+.kn-zone.kn-zone--aimed {
+  border: 3px solid #f5a524;
+  background: rgba(245, 165, 36, 0.22);
+}
+.kn-zone--aimed .kn-zone-label {
+  color: var(--bp-text-strong);
 }
 /* Vom Tisch: deutlich anders als Airball, damit man den Wechsel sieht */
 .kn-zone--off-table {
@@ -686,7 +832,9 @@ onBeforeUnmount(() => {
 }
 .kn-rack--left .kn-zone,
 .kn-rack--right .kn-zone {
-  flex-basis: 14%;
+  flex: 0 0 11%;
+  margin: 24px 8px;
+  border-radius: 24px;
 }
 .kn-zone-label {
   display: inline-flex;
@@ -712,18 +860,28 @@ onBeforeUnmount(() => {
 
 /* ─── Becher (Draufsicht: farbiger Rand, heller Boden) ─── */
 .kn-pyramid {
-  --kn-cup: min(16.5cqw, 11cqh);
+  /* Hochkant: Tischfeld (siehe .kn-table) ohne die Zeile fuer Hinweis oder Knopf und den Abstand zur Hinterkante, das
+       Dreieck ist 3,7 Becher hoch. 19 % der Breite lassen seitlich Tisch frei. */
+  --kn-cup: min(
+    19cqw,
+    max(9cqh, (min(100cqw - 16px, 100cqh - 66px) - 70px) / 3.7)
+  );
   display: flex;
   flex-direction: column-reverse;
   align-items: center;
   justify-content: center;
-  gap: calc(var(--kn-cup) * 0.14);
   flex: 1;
   min-height: 0;
   min-width: 0;
 }
 .kn-rack--down .kn-pyramid {
   flex-direction: column;
+}
+/* Becher stehen an der Hinterkante, der freie Tisch liegt davor */
+.kn-rack--target.kn-rack--up .kn-pyramid,
+.kn-rack--target.kn-rack--down .kn-pyramid {
+  justify-content: flex-end;
+  padding: 10px 0;
 }
 /* Schiri (Tisch von der Seite): neben dem Dreieck liegen Airball-Zone (14 %) und Hinweis (20 %), das Dreieck
    ist etwa 4,4 Becher breit. 13,5 % der Breite fuellt den Platz dazwischen aus, mit etwas Abstand. */
@@ -763,7 +921,13 @@ onBeforeUnmount(() => {
 .kn-row {
   display: flex;
   justify-content: center;
-  gap: calc(var(--kn-cup) * 0.14);
+  /* Fast Rand an Rand, die Reihen liegen versetzt ineinander (CUP_STEP und ROW_STEP in knechtQuadrants.ts) */
+  gap: calc(var(--kn-cup) * 0.03);
+  margin: calc(var(--kn-cup) * -0.054) 0;
+}
+.kn-rack--left .kn-row,
+.kn-rack--right .kn-row {
+  margin: 0 calc(var(--kn-cup) * -0.054);
 }
 /* Becher 1 jeder Reihe liegt aus Sicht des Werfers links (siehe knechtFormations.ts).
    Wartendes Team unten und linker Tisch im Schiedsrichter-Modus sind dafuer gespiegelt. */
@@ -844,7 +1008,7 @@ onBeforeUnmount(() => {
 .kn-cup-drinker {
   position: absolute;
   left: 50%;
-  bottom: -14%;
+  bottom: -4%;
   transform: translateX(-50%);
   padding: 0 4px;
   border-radius: 999px;
@@ -939,10 +1103,31 @@ onBeforeUnmount(() => {
   min-height: 0;
   padding: 8px 10px 10px;
 }
+/* Hochkant teilen sich Hinweis, "Ball zurueck?" und Re-Rack eine Zeile: mehr Platz fuer die Becher, und nichts verrutscht */
+.kn-rack--target.kn-rack--up .kn-front,
+.kn-rack--target.kn-rack--down .kn-front {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  flex-basis: 56px;
+  padding: 4px 10px 8px;
+}
+.kn-rack--target.kn-rack--up .kn-front > *,
+.kn-rack--target.kn-rack--down .kn-front > * {
+  grid-area: 1 / 1;
+}
+.kn-rack--up
+  .kn-front:has(.kn-control-rerack, .kn-catch-slot > *)
+  .kn-zone-label-miss,
+.kn-rack--down
+  .kn-front:has(.kn-control-rerack, .kn-catch-slot > *)
+  .kn-zone-label-miss {
+  visibility: hidden;
+}
 /* Schiri: hier steht nur der Hinweis (Nullwurf / Bouncer-Schritte), die Knoepfe liegen beim werfenden Team */
 .kn-rack--left .kn-front,
 .kn-rack--right .kn-front {
-  width: 20%;
+  width: 20cqw;
   padding: 10px 6px;
 }
 /* Wartender Tisch: keine Eingabe, das Dreieck steht mittig */
@@ -969,33 +1154,29 @@ onBeforeUnmount(() => {
   hyphens: auto;
 }
 
-/* ─── Feld des Nullwurfs (Bildschirmkoordinaten, ueber dem Knecht) ─── */
-.kn-quadrant {
+/* ─── Landestelle des Nullwurfs (Bildschirmkoordinaten, ueber dem Knecht) ─── */
+.kn-landed {
   position: fixed;
   z-index: 1040;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid rgba(245, 165, 36, 0.8);
-  border-radius: 14px;
-  background: rgba(245, 165, 36, 0.22);
+  transform: translate(-50%, -50%);
+  border: 2px solid #1f2328;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 35%,
+    #ffffff 0%,
+    #fff7e6 55%,
+    #e4d9c0 100%
+  );
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
   pointer-events: none;
-  animation: kn-quadrant-flash 0.7s ease-out forwards !important;
+  animation: kn-landed 0.9s ease-out forwards !important;
 }
-.kn-quadrant span {
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: #1f2328;
-  color: white;
-  font-size: 12px;
-  font-weight: 700;
+.kn-landed--held {
+  animation: none !important;
 }
-@keyframes kn-quadrant-flash {
-  0% {
-    opacity: 0;
-  }
-  15%,
-  55% {
+@keyframes kn-landed {
+  0%,
+  65% {
     opacity: 1;
   }
   100% {

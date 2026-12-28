@@ -2,6 +2,7 @@ import {
   isHitTurnType,
   isOffTable,
   isTrickshotAirball,
+  isTrickshotOver,
   isTrickshotThrow,
   type Turn,
 } from "@bipo/shared";
@@ -32,7 +33,11 @@ const LABELS: Partial<Record<Turn["type"], string>> = {
 export const getTurnIcon = (turn: Turn, previous?: Turn): KnechtIconName =>
   turn.type === "hit" && isTrickshotThrow(turn, previous)
     ? "trickshot"
-    : EVENT_ICONS[turn.type];
+    : isTrickshotOver(turn, previous)
+      ? "airball"
+      : isOffTable(turn)
+        ? "offTable"
+        : EVENT_ICONS[turn.type];
 
 export const getTurnLabel = (
   turn: Turn,
@@ -56,8 +61,8 @@ export const getTurnLabel = (
         ? ""
         : getPlayerName(match, turn.teamIndex, data.catcherIndex);
     return catcher
-      ? `Verfehlt · ${catcher} fängt (Trickshot)`
-      : "Verfehlt · Trickshot-Fang";
+      ? `Verfehlt · Ball zurück bei ${catcher} (Trickshot)`
+      : "Verfehlt · Ball zurück (Trickshot)";
   }
   if (turn.type === "miss" && (data.edge || isOffTable(turn)))
     return [

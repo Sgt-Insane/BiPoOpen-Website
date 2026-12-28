@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  classifyMiss,
+  getSpot,
   type RackGeometry,
 } from "../../../packages/ui/app/utils/knechtEdges";
 
@@ -27,49 +27,15 @@ const rotated: RackGeometry = {
   centers: centers.map((c) => ({ x: 400 - c.x, y: 800 - c.y })),
 };
 
-describe("Kanten-Erkennung", () => {
-  it("erkennt die Kante knapp neben einem Becher, aus Sicht des Werfers", () => {
-    // 25 px unter Becher 1 = vorne (zum Werfer)
-    expect(classifyMiss({ x: 200, y: 425 }, geometry).edge).toEqual({
-      cup: 0,
-      side: "vorne",
-    });
-    // rechts neben Becher 10 (Index 9)
-    expect(
-      classifyMiss({ x: centers[9].x + 26, y: centers[9].y }, geometry).edge,
-    ).toEqual({ cup: 9, side: "rechts" });
+describe("Landestelle", () => {
+  it("zaehlt in Becherdurchmessern ab Becher 1, aus Sicht des Werfers", () => {
+    expect(getSpot({ x: 240, y: 400 }, geometry)).toEqual({ x: 1, y: 0 });
+    expect(getSpot({ x: 200, y: 360 }, geometry)).toEqual({ x: 0, y: 1 });
   });
 
-  it("wertet einen Tipp weit weg als Tisch", () => {
-    expect(classifyMiss({ x: 200, y: 520 }, geometry).edge).toBeUndefined();
-  });
-
-  it("gibt in der gedrehten Ansicht dieselbe Seite", () => {
-    expect(classifyMiss({ x: 200, y: 800 - 425 }, rotated).edge).toEqual({
-      cup: 0,
-      side: "vorne",
-    });
-    const right = classifyMiss(
-      { x: 400 - (centers[9].x + 26), y: 800 - centers[9].y },
-      rotated,
-    );
-    expect(right.edge).toEqual({ cup: 9, side: "rechts" });
-  });
-
-  it("ignoriert abgeraeumte Becher", () => {
-    const without = { ...geometry, standing: [1, 2, 3, 4, 5, 6, 7, 8, 9] };
-    expect(classifyMiss({ x: 200, y: 425 }, without).edge).toBeUndefined();
-  });
-
-  it("speichert die Landestelle in Becherdurchmessern ab Becher 1", () => {
-    expect(classifyMiss({ x: 240, y: 400 }, geometry).spot).toEqual({
-      x: 1,
-      y: 0,
-    });
-    expect(classifyMiss({ x: 200, y: 360 }, geometry).spot).toEqual({
-      x: 0,
-      y: 1,
-    });
+  it("ist in der gedrehten Ansicht dieselbe", () => {
+    expect(getSpot({ x: 160, y: 400 }, rotated)).toEqual({ x: 1, y: 0 });
+    expect(getSpot({ x: 200, y: 440 }, rotated)).toEqual({ x: 0, y: 1 });
   });
 });
 

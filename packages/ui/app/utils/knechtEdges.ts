@@ -1,13 +1,11 @@
-import type { EdgeHit, MissQuadrant } from "@bipo/shared";
+import type { EdgeHit } from "@bipo/shared";
 
-// Kanten-Erkennung ohne Zusatzklick: wer einen Nullwurf eintraegt, tippt dorthin, wo der Ball gelandet ist.
-// Liegt der Tipp knapp neben einem stehenden Becher, war es die Kante dieses Bechers.
-// Rein geometrisch, damit es in jeder Ansicht (Spieler gedreht, Schiedsrichter quer) gleich funktioniert:
-// die Richtungen kommen aus der Lage der Becher selbst, nicht aus der Bildschirmdrehung.
+// Kanten und Landestellen. Rein geometrisch, damit es in jeder Ansicht (Spieler gedreht, Schiedsrichter quer) gleich
+// funktioniert: die Richtungen kommen aus der Lage der Becher selbst, nicht aus der Bildschirmdrehung.
 
 type Point = { x: number; y: number };
 
-// Tipp bis zu diesem Vielfachen des Becherradius vom Mittelpunkt entfernt = Kante
+// Weiter als dieses Vielfache des Becherradius vom Mittelpunkt entfernt gehoert der Finger nie zu diesem Becher
 export const EDGE_REACH = 1.5;
 
 type EdgeSide = EdgeHit["side"];
@@ -59,32 +57,6 @@ export const getSpot = (point: Point, geometry: RackGeometry): Point => {
   };
 };
 
-export const classifyMiss = (
-  tap: Point,
-  geometry: RackGeometry,
-): { spot: Point; edge?: EdgeHit } => {
-  const { right, front } = getAxes(geometry);
-  const spot = getSpot(tap, geometry);
-
-  let nearestCup = -1;
-  let nearestDistance = Infinity;
-  geometry.standing.forEach((cup) => {
-    const distance = length(sub(tap, geometry.centers[cup]!));
-    if (distance < nearestDistance) {
-      nearestCup = cup;
-      nearestDistance = distance;
-    }
-  });
-  if (nearestCup < 0 || nearestDistance > geometry.radius * EDGE_REACH)
-    return { spot };
-
-  // Seite des Bechers, an der der Ball war (8 Richtungen aus Sicht des Werfers)
-  const offset = sub(tap, geometry.centers[nearestCup]!);
-  const angle =
-    (Math.atan2(dot(offset, right), dot(offset, front)) * 180) / Math.PI; // 0 = vorne, positiv = rechts
-  return { spot, edge: { cup: nearestCup, side: getEdgeSide(angle) } };
-};
-
 // Winkel in Grad (0 = vorne, positiv = rechts) -> eine von 8 Seiten
 export const getEdgeSide = (angle: number): EdgeSide =>
   SIDES[Math.round((((angle % 360) + 360) % 360) / 45) % 8]!;
@@ -131,42 +103,3 @@ export const getEdgeKind = (edge: EdgeHit) =>
 
 export const formatEdge = (edge: EdgeHit) =>
   `${getEdgeKind(edge)} · Becher ${edge.cup + 1}`;
-
-export type ScreenRect = {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-};
-
-// Rechteck des Felds auf dem Bildschirm. Die Richtungen kommen aus der Lage der Becher (Feld gedreht, Schiri quer ...).
-export const getQuadrantRect = (
-  quadrant: MissQuadrant,
-  standing: number[],
-  geometry: RackGeometry,
-  bounds: ScreenRect,
-): ScreenRect | null => {
-  if (!standing.length) return null;
-  const { right, front } = getAxes(geometry);
-  const center = {
-    x:
-      standing.reduce((sum, cup) => sum + geometry.centers[cup]!.x, 0) /
-      standing.length,
-    y:
-      standing.reduce((sum, cup) => sum + geometry.centers[cup]!.y, 0) /
-      standing.length,
-  };
-  const [depth, side] = quadrant.split("-");
-  const rect = { ...bounds };
-  [
-    { axis: right, sign: side === "rechts" ? 1 : -1 },
-    { axis: front, sign: depth === "kurz" ? 1 : -1 },
-  ].forEach(({ axis, sign }) => {
-    if (Math.abs(axis.x) > Math.abs(axis.y)) {
-      if (axis.x * sign > 0) rect.left = center.x;
-      else rect.right = center.x;
-    } else if (axis.y * sign > 0) rect.top = center.y;
-    else rect.bottom = center.y;
-  });
-  return rect;
-};

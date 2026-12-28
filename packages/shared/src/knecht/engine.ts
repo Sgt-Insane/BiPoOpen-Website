@@ -246,6 +246,13 @@ export const isTrickshotOpen = (state: KnechtState) => {
 export const isOffTable = ({ type, data }: Pick<Turn, "type" | "data">) =>
   type === "miss" && "offTable" in data && !!data.offTable;
 
+// Trickshot ohne Beruehrung hinten hinaus: heisst "Airball", zaehlt aber nur als Nullwurf (nicht fuer die Shots)
+export const isTrickshotOver = (turn: Turn, previous?: Turn) =>
+  isOffTable(turn) &&
+  !("edge" in turn.data && turn.data.edge) &&
+  !("touches" in turn.data && turn.data.touches) &&
+  isTrickshotThrow(turn, previous);
+
 // Airball beim Trickshot (nur aeltere Eintraege, heute "Vom Tisch"): zaehlt nicht als Wurf (keine Trefferquote, kein Airball fuer die Shots)
 export const isTrickshotAirball = (turn: Turn, previous?: Turn) =>
   turn.type === "airball" && isTrickshotThrow(turn, previous);

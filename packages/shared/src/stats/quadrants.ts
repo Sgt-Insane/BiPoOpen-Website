@@ -29,13 +29,15 @@ export const QUADRANT_LABELS: Record<MissQuadrant, string> = {
 };
 
 // Abstand der Bechermitten in Becherdurchmessern (siehe .kn-pyramid und .kn-row in KnechtRack.vue)
-export const CUP_STEP = 1.14;
+// Fast Rand an Rand, die Reihen liegen wie auf dem Tisch versetzt ineinander.
+export const CUP_STEP = 1.03;
+export const ROW_STEP = (CUP_STEP * Math.sqrt(3)) / 2;
 
 // Lage der Becher in den Einheiten der Landestelle: Ursprung Becher 1, x nach rechts, y nach hinten
 export const CUP_SPOTS: Point[] = CUP_ROWS.flatMap((row, rowIndex) =>
   row.map((_, position) => ({
     x: (position - rowIndex / 2) * CUP_STEP,
-    y: rowIndex * CUP_STEP,
+    y: rowIndex * ROW_STEP,
   })),
 );
 

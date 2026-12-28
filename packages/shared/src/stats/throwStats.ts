@@ -132,7 +132,9 @@ export const getThrowStats = (
         );
       } else miss(side, position);
       if (type === "miss" && data.edge) entry.edges++;
-      if (type === "miss" && data.offTable) entry.offTables++;
+      // Ein Trickshot ohne Beruehrung heisst "Airball" und ist nicht "Vom Tisch"
+      if (type === "miss" && data.offTable && !(isCatcher && isUntouched(data)))
+        entry.offTables++;
       if (type === "airball") entry.airballs++;
       if (type === "bouncer" || ("bouncer" in data && data.bouncer))
         entry.bouncers++;
@@ -150,6 +152,12 @@ export const getAccuracy = ({
   throws,
 }: Pick<ThrowStats, "hits" | "throws">) =>
   throws ? Math.round((hits / throws) * 100) : 0;
+
+// Der Ball hat weder Kante noch Tisch beruehrt
+export const isUntouched = ({
+  edge,
+  touches,
+}: Extract<GameEvent, { type: "miss" }>["data"]) => !edge && !touches;
 
 // Wuerfe des Faengers direkt nach einem gefangenen Trickshot
 export const getTrickshotThrows = (events: GameEvent[]) => {

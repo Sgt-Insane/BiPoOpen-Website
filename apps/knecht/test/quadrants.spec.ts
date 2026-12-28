@@ -1,9 +1,5 @@
 import { describe, it, expect } from "vitest";
 import {
-  getQuadrantRect,
-  type RackGeometry,
-} from "../../../packages/ui/app/utils/knechtEdges";
-import {
   CUP_SPOTS,
   getAirballSide,
   getGameEvents,
@@ -25,12 +21,12 @@ const turn = (
 
 describe("Quadranten", () => {
   it("teilt um den Schwerpunkt der stehenden Becher", () => {
-    // Volles Dreieck: Schwerpunkt in der dritten Reihe (y = 2 Schritte)
+    // Volles Dreieck: Schwerpunkt in der dritten Reihe (y = 2 Reihen)
     expect(getQuadrant({ x: -1, y: 1 }, all)).toBe("kurz-links");
     expect(getQuadrant({ x: 1, y: 3 }, all)).toBe("lang-rechts");
     // Nur noch Becher 7 (hinten links): dieselbe Stelle ist jetzt kurz und rechts davon
     expect(getQuadrant({ x: -1, y: 3 }, all)).toBe("lang-links");
-    expect(getQuadrant({ x: -1, y: 3 }, [6])).toBe("kurz-rechts");
+    expect(getQuadrant({ x: -1, y: 2.5 }, [6])).toBe("kurz-rechts");
     expect(getQuadrant({ x: 0, y: 0 }, [])).toBeNull();
   });
 
@@ -60,7 +56,7 @@ describe("Quadranten", () => {
   });
 
   it("spielt alte Spiele nach: Treffer, Re-Rack und einzelner Becher an der Spitze", () => {
-    const spot = { x: 0.1, y: 2.5 };
+    const spot = { x: 0.1, y: 2.2 };
     const turns = [
       turn(0, "miss", { spot }), // alle stehen: lang
       turn(0, "miss"), // ohne Stelle
@@ -124,7 +120,7 @@ describe("Quadranten", () => {
         player: 0,
         outcome: "miss",
         time: 3,
-        spot: { x: 0, y: 2.6 },
+        spot: { x: 0, y: 2.1 },
       },
     ];
     const { state, error } = replay(
@@ -135,38 +131,6 @@ describe("Quadranten", () => {
     expect([...getMissQuadrants(getGameEvents(state))]).toEqual([
       [2, "kurz-links"],
     ]);
-  });
-
-  it("legt das Feld auch gedreht und quer an die richtige Stelle", () => {
-    const centers = CUP_SPOTS.map(({ x, y }) => ({
-      x: 100 + x * 20,
-      y: 150 - y * 20,
-    }));
-    const bounds = { left: 0, top: 0, right: 200, bottom: 200 };
-    const upright: RackGeometry = { centers, radius: 10, standing: all };
-    const middle = 150 - 2 * 1.14 * 20;
-    const rect = getQuadrantRect("kurz-links", all, upright, bounds)!;
-    expect(rect).toMatchObject({ left: 0, bottom: 200 });
-    expect(rect.right).toBeCloseTo(100);
-    expect(rect.top).toBeCloseTo(middle);
-    const rotated = getQuadrantRect(
-      "kurz-links",
-      all,
-      {
-        ...upright,
-        centers: centers.map((c) => ({ x: 200 - c.x, y: 200 - c.y })),
-      },
-      bounds,
-    )!;
-    expect(rotated).toMatchObject({ top: 0, right: 200 });
-    // Schiri, linker Tisch: der Werfer steht rechts, links von ihm ist unten
-    const sideways = getQuadrantRect(
-      "kurz-links",
-      all,
-      { ...upright, centers: centers.map((c) => ({ x: c.y, y: 200 - c.x })) },
-      bounds,
-    )!;
-    expect(sideways).toMatchObject({ right: 200, bottom: 200 });
   });
 
   it("merkt sich beim Airball links oder rechts", () => {

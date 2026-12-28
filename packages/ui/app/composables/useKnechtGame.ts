@@ -6,11 +6,9 @@ import {
   createInitialState,
   findFormation,
   findMatchFormation,
-  getAimedCups,
   getAllowedThrowers,
   getHittableCups,
   getKnechtConfig,
-  getMissQuadrant,
   getPlayersDone,
   getStandingCups,
   getTeamPoints,
@@ -24,7 +22,6 @@ import {
   type KnechtAction,
   type KnechtConfig,
   type KnechtState,
-  type MissQuadrant,
   type ReplayResult,
   type TeamIndex,
   type ThrowTiming,
@@ -56,10 +53,13 @@ import {
 } from "../utils/knechtMatch";
 import { useKnechtSound } from "../utils/knechtSound";
 import {
+  continueAlone,
   createTurnClock,
+  dropBall,
   getActiveMs,
   getHeldBalls,
   getThrowTiming,
+  getUndoableBall,
   isThrowAction,
   markCorrected,
   recordRemoteThrow,
@@ -109,8 +109,7 @@ export type PendingHold = "finger" | "overlay" | "hidden";
 export type MissFlash = {
   id: number;
   rackTeam: number;
-  quadrant: MissQuadrant;
-  standing: number[];
+  spot: { x: number; y: number };
 };
 
 const BANNER_DURATION = 1800;
@@ -289,16 +288,10 @@ export const isCelebrationShown = (
   level: AnimationLevel,
 ) => level === "all" || (level === "special" && !QUICK_KINDS.includes(kind));
 
-const BALL_DURATION = 1500;
+const BALL_DURATION = 900; // so lang wie die Animation kn-ball-fade
 
 // size: Balldurchmesser in Pixeln, passend zur Bechergroesse auf dem Bildschirm
-export type BallMark = {
-  id: number;
-  kind: "miss" | "airball" | "hit";
-  x: number;
-  y: number;
-  size: number;
-};
+export type BallMark = { id: number; x: number; y: number; size: number };
 
 export const useKnechtGame = (
   match: KnechtMatch,
@@ -561,7 +554,12 @@ export const useKnechtGame = (
 
   // Halten losgelassen: der Ball liegt an der Kante oder auf dem Tisch. time: Beginn der Beruehrung
   const placeBall = (contact: BallContact, time = now()): boolean => {
-    if (pick.value || state.value.status !== "playing" || !isStarted.value)
+    if (
+      needsPlayer.value ||
+      pick.value ||
+      state.value.status !== "playing" ||
+      !isStarted.value
+    )
       return false;
     const team = state.value.activeTeamIndex;
     if (
@@ -754,14 +752,20 @@ export const useKnechtGame = (
     } catch {
       return false;
     }
-    if (isThrowAction(action))
-      clock.value = recordThrow(
+    if (isThrowAction(action)) {
+      const continued = continueAlone(
         clock.value,
         before,
         actions.value,
+        next,
         action,
         entry.time,
       );
+      clock.value =
+        continued !== clock.value
+          ? continued
+          : recordThrow(clock.value, before, actions.value, action, entry.time);
+    }
     // Der offene Ball ist mit diesem Eintrag erledigt
     setPending(null);
     if (action.type === "throw" && action.outcome === "miss")
@@ -771,7 +775,6 @@ export const useKnechtGame = (
     snapshotActions = newActions;
     snapshots.set(newActions.length, next);
     actions.value = newActions;
-    bouncerArmed.value = false;
     pick.value = null;
     playFeedback(next, action, quiet);
     // Bombe/Bouncer lief schon vor der Becherwahl: nicht noch einmal zeigen
@@ -979,28 +982,19 @@ export const useKnechtGame = (
     before: KnechtState,
     action: Extract<KnechtAction, { type: "throw" }>,
   ) => {
-    const rackTeam = 1 - before.activeTeamIndex;
-    const standing = getAimedCups(before);
-    const quadrant = getMissQuadrant(action, standing);
-    if (quadrant)
-      missFlash.value = {
-        id: now() * 100 + (++celebrationId % 100),
-        rackTeam,
-        quadrant,
-        standing,
-      };
+    // Gehaltene Kanten und Folgen lagen schon sichtbar auf dem Feld
+    if (!action.spot || action.touches || action.edge?.contacts) return;
+    missFlash.value = {
+      id: now() * 100 + (++celebrationId % 100),
+      rackTeam: 1 - before.activeTeamIndex,
+      spot: action.spot,
+    };
   };
 
-  // Bouncer-Knopf: der naechste Treffer ist ein Bouncer (ohne Aufprallstelle; mit Stelle: Tisch halten)
-  const bouncerArmed = ref(false);
   const pick = ref<CupPick | null>(null);
   // Animation, die schon beim Start der Becherwahl lief (Bombe, Bouncer)
   let shownBeforePick: KnechtCelebrationKind | null = null;
   const hittableCups = computed(() => new Set(getHittableCups(state.value)));
-
-  const toggleBouncer = () => {
-    if (!pick.value) bouncerArmed.value = !bouncerArmed.value;
-  };
 
   const throwHit = (
     cup: number,
@@ -1041,13 +1035,13 @@ export const useKnechtGame = (
         throwHit(current.cup, current.bouncer, current.chosen, current.ball)
       );
     }
-    if (!hittableCups.value.has(cup)) return false;
+    if (needsPlayer.value || !hittableCups.value.has(cup)) return false;
 
     const ball: CupPick["ball"] = takePending() ?? {
       player: selectedPlayer.value,
       time,
     };
-    const bouncer = bouncerArmed.value || !!ball.spot;
+    const bouncer = !!ball.spot;
     const preview = previewHit(state.value, cup, bouncer, selectedPlayer.value);
     if (preview.extrasNeeded === 0) return throwHit(cup, bouncer, [], ball);
     const thrower = selectedPlayer.value;
@@ -1102,6 +1096,7 @@ export const useKnechtGame = (
         true,
         outcome === "airball",
       );
+    if (needsPlayer.value) return false;
     if (outcome === "airball" && offTableZone.value)
       return dispatch({
         type: "throw",
@@ -1122,7 +1117,7 @@ export const useKnechtGame = (
     });
   };
 
-  // ─── Gefangen? ───
+  // ─── Ball zurueck? ───
   // Nach jedem Nullwurf (oder solange der Ball noch auf dem Feld liegt) kann ein Spieler des Teams ihn gefangen haben. Das gilt ohne
   // Zeitlimit bis zum naechsten Eintrag, auch wenn schon das andere Team dran ist. Nicht nach Airball und "Vom Tisch".
   const catchOffer = computed<{ team: TeamIndex; player: number } | null>(
@@ -1164,6 +1159,29 @@ export const useKnechtGame = (
   };
   // Gefangen, aber noch nicht geworfen
   const trickshotPending = computed(() => isTrickshotOpen(state.value));
+
+  // ─── Pro-Modus: ein Ball laesst sich erst eintragen, wenn sein Werfer angetippt ist ───
+  // Der Trickshot gehoert dem, der den Ball zurueck hat: der ist schon angetippt.
+  const playerRequired = ref(false);
+  const setPlayerRequired = (value: boolean) => {
+    playerRequired.value = value;
+  };
+  // Trotzdem auf das Feld getippt: zaehlt hoch, Feld und Spielerkarten weisen darauf hin
+  const playerAsked = ref(0);
+  const askForPlayer = () => {
+    playerAsked.value++;
+  };
+  const needsPlayer = computed(
+    () =>
+      playerRequired.value &&
+      state.value.status === "playing" &&
+      !pick.value &&
+      !pendingBall.value &&
+      !trickshotPending.value &&
+      canTakeBall(selectedPlayer.value) &&
+      !heldBalls.value.some((ball) => ball.player === selectedPlayer.value),
+  );
+
   // Die Zone hinter den Bechern heisst "Vom Tisch" statt "Airball": im Zeitfenster nach dem Halten und fuer den ganzen Trickshot
   const offTableZone = computed(
     () => !!pendingBall.value || trickshotPending.value,
@@ -1198,22 +1216,24 @@ export const useKnechtGame = (
     });
   };
 
+  const undoableBall = computed(() =>
+    getUndoableBall(clock.value, state.value, actions.value),
+  );
   const canUndo = computed(
-    () => !!pick.value || !!pendingBall.value || actions.value.length > 0,
+    () =>
+      !!pick.value ||
+      !!pendingBall.value ||
+      !!undoableBall.value ||
+      actions.value.length > 0,
   );
 
   // ─── Ball-Anzeige ───
   // Bildschirmkoordinaten: der Ball bleibt dort, wo getippt wurde, auch wenn sich das Feld danach dreht
   const ballMark = ref<BallMark | null>(null);
   let ballTimer: ReturnType<typeof setTimeout> | null = null;
-  const markBall = (
-    kind: BallMark["kind"],
-    x: number,
-    y: number,
-    size = 18,
-  ) => {
+  const markBall = (x: number, y: number, size = 18) => {
     if (ballTimer) clearTimeout(ballTimer);
-    ballMark.value = { id: now(), kind, x, y, size };
+    ballMark.value = { id: now(), x, y, size };
     ballTimer = setTimeout(() => {
       ballMark.value = null;
     }, BALL_DURATION);
@@ -1225,9 +1245,13 @@ export const useKnechtGame = (
     if (pick.value) return cancelPick();
     // Nur den Ball vom Feld nehmen, der letzte Eintrag bleibt
     if (pendingBall.value) {
-      bouncerArmed.value = false;
       clock.value = markCorrected(clock.value, actions.value.length + 1);
       return discardPending();
+    }
+    // Zugzeit gerade erst gestartet: nur die Uhr zuruecknehmen
+    if (undoableBall.value && !keepThrow) {
+      clock.value = dropBall(clock.value, undoableBall.value);
+      return;
     }
     const last = actions.value.at(-1);
     if (!last) return;
@@ -1238,7 +1262,6 @@ export const useKnechtGame = (
         ...actions.value.slice(0, -1),
         { ...miss, type: "throw", outcome: "miss" },
       ];
-      bouncerArmed.value = false;
       banner.value = null;
       clearCelebrations();
       return;
@@ -1252,7 +1275,6 @@ export const useKnechtGame = (
         ...(last.clock && { clock: last.clock }),
         ...(last.timing && { timing: last.timing }),
       };
-    bouncerArmed.value = false;
     banner.value = null;
     clearCelebrations();
   };
@@ -1265,7 +1287,6 @@ export const useKnechtGame = (
     actions.value = newActions;
     pick.value = null;
     shownBeforePick = null;
-    bouncerArmed.value = false;
     return null;
   };
 
@@ -1309,10 +1330,13 @@ export const useKnechtGame = (
     getHeldMs,
     setPaused,
     setInputFilter,
+    setPlayerRequired,
+    needsPlayer,
+    playerAsked,
+    askForPlayer,
     banner,
     celebration,
     celebrationGuard,
-    bouncerArmed,
     pendingBall,
     pendingHolds,
     pendingCountdown,
@@ -1322,7 +1346,6 @@ export const useKnechtGame = (
     discardPending,
     holdPending,
     missFlash,
-    toggleBouncer,
     pick,
     hittableCups,
     tapCup,
@@ -1338,6 +1361,7 @@ export const useKnechtGame = (
     ownCup,
     elbow,
     canUndo,
+    undoableBall,
     undo,
     ballMark,
     markBall,

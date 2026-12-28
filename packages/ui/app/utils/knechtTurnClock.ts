@@ -25,7 +25,8 @@ const KEEP_THROWS = 40;
 const KEEP_PAUSES = 20;
 
 // round: Anzahl Wuerfe vor dieser Runde (die Uhr gilt nur fuer diese Runde). caught: Zeit des Fangs (Trickshot-Ball).
-// thrown: Zeit des Wurfs, mit dem der Ball weg war
+// thrown: Zeit des Wurfs, mit dem der Ball weg war. after: Anzahl Eintraege beim Antippen (fuer Rueckgaengig, fehlt beim
+// zweiten Ball, der von selbst weiterlaeuft). follows: Zeit des Wurfs, nach dem er weiterlaeuft (weg mit diesem Wurf)
 export type HeldBall = {
   team: number;
   player: number;
@@ -33,6 +34,8 @@ export type HeldBall = {
   round: number;
   caught?: number;
   thrown?: number;
+  after?: number;
+  follows?: number;
 };
 
 export type TurnClock = {
@@ -117,6 +120,7 @@ export const getHeldBalls = (
       ball.round === round &&
       ball.caught === getCatch(actions, ball.player) &&
       (ball.thrown === undefined || !times.has(ball.thrown)) &&
+      (ball.follows === undefined || times.has(ball.follows)) &&
       canHoldBall(state, ball.player),
   );
 };
@@ -140,9 +144,72 @@ export const takeBall = (
     player,
     since: time,
     round: getRoundKey(state, actions),
+    after: actions.length,
     ...(caught !== undefined && { caught }),
   };
   return { ...clock, balls: [...clock.balls, ball].slice(-KEEP_BALLS) };
+};
+
+// Rueckgaengig: die zuletzt gestartete Uhr, wenn seitdem nichts eingetragen wurde
+export const getUndoableBall = (
+  clock: TurnClock,
+  state: KnechtState,
+  actions: KnechtAction[],
+) =>
+  getHeldBalls(clock, state, actions)
+    .filter((ball) => ball.after === actions.length)
+    .at(-1) ?? null;
+
+export const dropBall = (clock: TurnClock, ball: HeldBall): TurnClock => ({
+  ...clock,
+  balls: clock.balls.filter((entry) => entry !== ball),
+});
+
+// Allein im Team: der zweite Ball des Zugs liegt schon in der Hand, seine Uhr laeuft nach dem ersten Wurf von selbst weiter.
+// Auch ohne Antippen: es gibt nur diesen Werfer. before/actions: Stand vor dem Wurf, next: danach
+export const continueAlone = (
+  clock: TurnClock,
+  before: KnechtState,
+  actions: KnechtAction[],
+  next: KnechtState,
+  action: ThrowAction,
+  time: number,
+): TurnClock => {
+  const { player } = action;
+  if (
+    action.type !== "throw" ||
+    before.config.playerCounts[before.activeTeamIndex] !== 1 ||
+    next.activeTeamIndex !== before.activeTeamIndex ||
+    before.round.fireRun ||
+    next.round.fireRun
+  )
+    return clock;
+  const after = [...actions, action];
+  if (getRoundKey(next, after) !== getRoundKey(before, actions)) return clock;
+  // Nach Rueckgaengig kann noch der alte zweite Ball da sein
+  const recorded = recordThrow(clock, before, actions, action, time);
+  const taken = takeBall(
+    {
+      ...recorded,
+      balls: recorded.balls.filter(
+        (ball) =>
+          ball.thrown !== undefined || ball.team !== next.activeTeamIndex,
+      ),
+    },
+    next,
+    after,
+    player,
+    time,
+  );
+  return {
+    ...taken,
+    balls: taken.balls.map((ball) => {
+      if (ball.thrown !== undefined || ball.team !== next.activeTeamIndex)
+        return ball;
+      const { after: _after, ...rest } = ball;
+      return { ...rest, follows: action.time };
+    }),
+  };
 };
 
 const isCorrected = (clock: TurnClock, actions: KnechtAction[]) =>

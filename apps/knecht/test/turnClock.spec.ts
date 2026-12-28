@@ -103,8 +103,8 @@ describe("Zugzeit", () => {
     const game = createGame();
     game.takeBall(0);
     wait(3000);
-    game.toggleBouncer();
-    game.tapCup(4, Date.now() - 100);
+    game.placeBall({ kind: "table", spot: { x: 0, y: -1 } }, Date.now() - 100);
+    game.tapCup(4);
     wait(8000);
     expect(game.getHeldMs(game.heldBalls.value[0], Date.now())).toBe(2900);
     game.tapCup(9);
@@ -259,6 +259,115 @@ describe("Zugzeit", () => {
     game.takeBall(0); // letzter Ball des Zugs: jetzt ist Bob dran
     expect(game.state.value.activeTeamIndex).toBe(1);
     expect(game.heldBalls.value).toHaveLength(0);
+  });
+
+  it("1 gegen 1: einmal antippen reicht fuer beide Baelle des Zugs", () => {
+    const game = createGame(team("Alice"), team("Bob"));
+    game.takeBall(0);
+    wait(2000);
+    game.throwMiss("miss");
+    expect(game.heldBalls.value).toMatchObject([
+      { player: 0, since: 1_002_000 },
+    ]);
+    wait(3000);
+    game.throwMiss("miss");
+    expect(lastTiming(game)).toEqual({ hold: 3000, gap: 3000 });
+    expect(game.state.value.activeTeamIndex).toBe(1);
+    expect(game.heldBalls.value).toHaveLength(0);
+
+    // Auch ohne Antippen: ab dem ersten Wurf laeuft die Uhr. Im Team zu zweit nicht, da waere unklar, wer wirft
+    game.throwMiss("miss");
+    expect(game.heldBalls.value).toMatchObject([{ team: 1, player: 0 }]);
+    const duo = createGame();
+    duo.takeBall(0);
+    wait(2000);
+    duo.throwMiss("miss");
+    expect(duo.heldBalls.value).toHaveLength(0);
+  });
+
+  it("Pro-Modus: ohne angetippten Spieler laesst sich kein Ball eintragen, auf keinem Weg", () => {
+    const game = createGame();
+    game.setPlayerRequired(true);
+    expect(game.needsPlayer.value).toBe(true);
+    expect(game.tapCup(4)).toBe(false);
+    expect(game.throwMiss("miss")).toBe(false);
+    expect(game.throwMiss("airball")).toBe(false);
+    expect(game.placeBall({ kind: "rim", cup: 1, angle: 0 })).toBe(false);
+    expect(game.actions.value).toHaveLength(0);
+
+    game.takeBall(1);
+    expect(game.needsPlayer.value).toBe(false);
+    wait(2000);
+    game.placeBall({ kind: "rim", cup: 1, angle: 0 });
+    expect(game.tapCup(1)).toBe(true);
+    expect(game.actions.value).toMatchObject([{ player: 1, outcome: "hit" }]);
+    // Der zweite Werfer muss auch angetippt werden, ein zurueckgeholter Ball nicht
+    expect(game.needsPlayer.value).toBe(true);
+    game.takeBall(0);
+    game.throwMiss("miss");
+    game.catchBall(1);
+    expect(game.needsPlayer.value).toBe(false);
+    expect(game.throwMiss("miss")).toBe(true);
+  });
+
+  it("Pro-Modus allein im Team: nur den ersten Ball des Zugs antippen", () => {
+    const game = createGame(team("Alice"), team("Bob"));
+    game.setPlayerRequired(true);
+    expect(game.throwMiss("miss")).toBe(false);
+    game.takeBall(0);
+    game.throwMiss("miss");
+    expect(game.needsPlayer.value).toBe(false);
+    expect(game.throwMiss("miss")).toBe(true);
+    expect(game.state.value.activeTeamIndex).toBe(1);
+    expect(game.needsPlayer.value).toBe(true);
+  });
+
+  it("Rueckgaengig nimmt eine gerade gestartete Uhr zurueck, danach erst den Wurf davor", () => {
+    const game = createGame();
+    game.takeBall(0);
+    expect(game.canUndo.value).toBe(true);
+    game.undo();
+    expect(game.heldBalls.value).toHaveLength(0);
+    expect(game.canUndo.value).toBe(false);
+
+    game.takeBall(0);
+    wait(2000);
+    game.throwMiss("miss");
+    game.takeBall(1);
+    game.undo();
+    expect(game.heldBalls.value).toHaveLength(0);
+    expect(game.actions.value).toHaveLength(1);
+    game.undo();
+    expect(game.actions.value).toHaveLength(0);
+    expect(game.heldBalls.value).toMatchObject([{ player: 0 }]);
+  });
+
+  it("1 gegen 1: Rueckgaengig nimmt den ersten Wurf zurueck, nicht die Uhr des zweiten Balls", () => {
+    const game = createGame(team("Alice"), team("Bob"));
+    game.takeBall(0);
+    wait(2000);
+    game.throwMiss("miss");
+    game.undo();
+    expect(game.actions.value).toHaveLength(0);
+    expect(game.heldBalls.value).toMatchObject([
+      { player: 0, since: 1_000_000 },
+    ]);
+    wait(1000);
+    game.throwMiss("miss");
+    expect(game.heldBalls.value).toMatchObject([
+      { player: 0, since: 1_003_000 },
+    ]);
+  });
+
+  it("allein im Team: alles zurueckgenommen, dann laeuft auch keine Uhr mehr", () => {
+    const game = createGame(team("Alice"), team("Bob"));
+    game.takeBall(0);
+    wait(2000);
+    game.throwMiss("miss");
+    game.undo();
+    game.undo();
+    expect(game.heldBalls.value).toHaveLength(0);
+    expect(game.canUndo.value).toBe(false);
   });
 
   it("mehrere Handys: Wurf eines anderen Handys zaehlt ab der Ankunft und nur geschaetzt", () => {
@@ -442,6 +551,18 @@ describe("Spielerkarten", () => {
     expect(game.heldBalls.value).toMatchObject([
       { player: 0, since: 1_000_000 },
     ]);
+  });
+
+  it("letzter Ball des Gegners liegt noch da: ein Tipp auf die Karte beendet den Zug und startet die Uhr", async () => {
+    const game = createGame(team("Alice"), team("Bob"));
+    game.throwMiss("miss");
+    game.throwMiss("miss");
+    game.throwMiss("miss");
+    game.placeBall({ kind: "rim", cup: 1, angle: 0 });
+    mount(game);
+    cards()[0].click();
+    expect(game.state.value.activeTeamIndex).toBe(0);
+    expect(game.heldBalls.value).toMatchObject([{ team: 0, player: 0 }]);
   });
 
   it("nach Heaten Up bleiben die Spieler waehlbar, die Animation gibt das Feld gleich wieder frei", async () => {

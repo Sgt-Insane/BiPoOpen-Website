@@ -97,7 +97,7 @@ describe("Anzeige im Spiel", () => {
       turns.map((turn, index) => getTurnLabel(turn, trio, turns[index - 1])),
     ).toEqual([
       "Verfehlt · Kante · Becher 3",
-      "Verfehlt · Cem fängt (Trickshot)",
+      "Verfehlt · Ball zurück bei Cem (Trickshot)",
       "Treffer · Trickshot",
     ]);
   });

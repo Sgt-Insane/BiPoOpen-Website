@@ -104,9 +104,13 @@ const props = defineProps<{
   flipped?: boolean; // Werfer sitzt am oberen Rand des Bildschirms
 }>();
 
-const LOUPE_SIZE = 132;
+// Fast zwei Drittel der Breite, quer gut die halbe Hoehe
+const LOUPE_SIZE = Math.round(
+  Math.min(window.innerWidth * 0.64, window.innerHeight * 0.55, 270),
+);
+const LOUPE_SMALL = 180; // ueber dem Tisch reicht eine kleine Lupe, am Becher waechst sie
 const LOUPE_GAP = 40;
-const ZOOM = 2;
+const LOUPE_CUPS = 2.2; // so viele Becher passen nebeneinander hinein: man sieht, zwischen welchen der Ball liegt
 
 const balls = computed(() =>
   props.path.map((contact) => contactPoint(contact, props.geometry)),
@@ -144,23 +148,46 @@ const cups = computed(() =>
     ...props.geometry.centers[index]!,
   })),
 );
-const span = LOUPE_SIZE / ZOOM / 2;
-const viewBox = computed(
-  () => `${last.value.x - span} ${last.value.y - span} ${span * 2} ${span * 2}`,
+const viewBox = computed(() => {
+  const span = props.geometry.radius * LOUPE_CUPS;
+  return `${last.value.x - span} ${last.value.y - span} ${span * 2} ${span * 2}`;
+});
+// Vom Werfer aus hinter dem Finger. Reicht der Platz dort nicht, weicht die Lupe fliessend zur freieren Seite aus,
+// aber nie auf die Seite der Hand (die wuerde sie verdecken)
+const toRight = ref(true);
+const SIDE_SLIP = 30; // erst deutlich hinter der Mitte die Seite wechseln
+watch(
+  () => [props.holding, last.value?.x] as const,
+  ([holding, x], before) => {
+    if (!holding || x === undefined) return;
+    const offset = x - window.innerWidth / 2;
+    if (!before?.[0]) toRight.value = offset < 0;
+    else if (Math.abs(offset) > SIDE_SLIP) toRight.value = offset < 0;
+  },
+  { immediate: true, flush: "sync" },
 );
 const loupeStyle = computed(() => {
   const { x, y } = last.value;
-  const above = y - LOUPE_SIZE - LOUPE_GAP;
-  const below = y + LOUPE_GAP;
-  const top = props.flipped
-    ? below + LOUPE_SIZE > window.innerHeight - 8
-      ? above
-      : below
-    : above < 8
-      ? below
-      : above;
+  const clamp = (value: number, size: number) =>
+    Math.min(Math.max(value, 8), size - LOUPE_SIZE - 8);
+  const wanted = props.flipped ? y + LOUPE_GAP : y - LOUPE_SIZE - LOUPE_GAP;
+  const top = clamp(wanted, window.innerHeight);
+  const aside = Math.min(Math.abs(wanted - top) / 80, 1);
+  const centered = clamp(x - LOUPE_SIZE / 2, window.innerWidth);
+  const beside = clamp(
+    toRight.value ? x + LOUPE_GAP : x - LOUPE_GAP - LOUPE_SIZE,
+    window.innerWidth,
+  );
+  const left = centered + (beside - centered) * aside;
+  // Beim Wachsen bleibt der Rand am Finger, wo er ist
+  const center = { x: left + LOUPE_SIZE / 2, y: top + LOUPE_SIZE / 2 };
+  const distance = Math.hypot(x - center.x, y - center.y) || 1;
+  const origin = (from: number, to: number) =>
+    `${LOUPE_SIZE / 2 + (((to - from) / distance) * LOUPE_SIZE) / 2}px`;
   return {
-    left: `${Math.min(Math.max(x - LOUPE_SIZE / 2, 8), window.innerWidth - LOUPE_SIZE - 8)}px`,
+    left: `${left}px`,
+    transform: `scale(${activeCup.value === null ? Math.min(LOUPE_SMALL / LOUPE_SIZE, 1) : 1})`,
+    transformOrigin: `${origin(center.x, x)} ${origin(center.y, y)}`,
     top: `${top}px`,
     width: `${LOUPE_SIZE}px`,
     height: `${LOUPE_SIZE}px`,
@@ -245,6 +272,7 @@ const loupeStyle = computed(() => {
   overflow: hidden;
   background: #dde6ec;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  transition: transform 0.15s ease-out;
 }
 .kbp-loupe-view {
   width: 100%;
@@ -265,13 +293,13 @@ const loupeStyle = computed(() => {
 .kbp-loupe-label {
   position: absolute;
   left: 50%;
-  bottom: 8px;
+  bottom: 14px;
   transform: translateX(-50%) rotate(var(--kbp-turn));
   padding: 2px 8px;
   border-radius: 10px;
   background: rgba(31, 35, 40, 0.85);
   color: white;
-  font-size: 11px;
+  font-size: 16px;
   font-weight: 700;
   white-space: nowrap;
 }

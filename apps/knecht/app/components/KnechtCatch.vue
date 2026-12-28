@@ -5,17 +5,17 @@
     class="KnechtCatch"
     :class="{ 'kn-catch--many': players.length > 2 }"
     role="group"
-    :aria-label="`${thrower} hat verfehlt. Gefangen?`"
+    :aria-label="`${thrower} hat verfehlt. Ball zurück?`"
     :style="{ '--kn-team-color': getTeamColor(game.match, team) }"
     @click.stop
   >
-    <span class="kn-catch-label">Gefangen?</span>
+    <span class="kn-catch-label">Ball zurück?</span>
     <button
       v-for="(player, playerIndex) in players"
       :key="playerIndex"
       type="button"
       class="kn-catch-face"
-      :aria-label="`${player.name} hat gefangen`"
+      :aria-label="`${player.name} hat den Ball zurück`"
       @click="$emit('catch', playerIndex)"
     >
       <PlayerAvatar

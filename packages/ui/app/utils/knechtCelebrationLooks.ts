@@ -116,7 +116,7 @@ export const CELEBRATION_LOOKS: Record<KnechtCelebrationKind, CelebrationLook> =
     },
     // Gefangen und verwandelt sehen bewusst verschieden aus: Hand (blau) gegen Flugbahn mit Treffer (gold)
     trickshot: {
-      title: "Gefangen!",
+      title: "Ball zurück!",
       subtitle: (player) => `${player} darf den Trickshot werfen`,
       icon: "catch",
       color: "#2EA3C7",

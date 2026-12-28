@@ -262,7 +262,7 @@ describe("Wohin danach?", () => {
     game.throwMiss("miss");
     game.throwMiss("miss");
     expect(game.placeBall(rim(0))).toBe(false);
-    game.toggleBouncer();
+    game.placeBall({ kind: "table", spot: { x: 0, y: -1 } });
     game.tapCup(1);
     expect(game.placeBall(rim(2))).toBe(false);
   });
@@ -345,7 +345,7 @@ describe("Wohin danach?", () => {
     mate.selectPlayer(1);
     mate.throwMiss("miss");
     const game = createGame();
-    game.toggleBouncer();
+    game.placeBall({ kind: "table", spot: { x: 0, y: -1 } });
     game.tapCup(4);
     expect(game.syncActions(copy(mate.actions.value))).toBeNull();
     expect(game.pick.value).toMatchObject({ cup: 4, needed: 1 });
@@ -356,12 +356,25 @@ describe("Wohin danach?", () => {
     ]);
   });
 
-  it("meldet das Feld des Nullwurfs mit den Bechern, die gerade standen", () => {
+  it("meldet die Landestelle des Nullwurfs, aber keine gehaltene Kante", () => {
     const game = createGame();
     game.throwMiss("miss", { spot: { x: 1, y: 0 } });
     expect(game.missFlash.value).toMatchObject({
       rackTeam: 1,
-      quadrant: "kurz-rechts",
+      spot: { x: 1, y: 0 },
     });
+
+    const held = createGame();
+    held.throwMiss("miss", {
+      spot: { x: 1, y: 0 },
+      edge: {
+        cup: 2,
+        side: "rechts",
+        angle: 90,
+        contacts: [{ cup: 2, angle: 90 }],
+        count: 1,
+      },
+    });
+    expect(held.missFlash.value).toBeNull();
   });
 });

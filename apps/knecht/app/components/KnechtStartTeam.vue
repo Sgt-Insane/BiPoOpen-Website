@@ -140,7 +140,7 @@
           :disabled="rps.playing"
           @click="$emit('start', selected)"
         >
-          Spiel starten
+          {{ confirmLabel }}
         </button>
       </div>
     </template>
@@ -150,11 +150,20 @@
 <script setup lang="ts">
 import type { TeamIndex } from "@bipo/shared";
 
+// current: wer gerade anfaengt (nachtraeglich aendern)
 // skipColors: Farben stehen schon fest (z.B. in der Anstoss-Lobby gewaehlt)
-const props = defineProps<{ match: KnechtMatch; skipColors?: boolean }>();
+const props = withDefaults(
+  defineProps<{
+    match: KnechtMatch;
+    skipColors?: boolean;
+    current?: TeamIndex;
+    confirmLabel?: string;
+  }>(),
+  { current: 0, confirmLabel: "Spiel starten" },
+);
 const emit = defineEmits<{ start: [teamIndex: TeamIndex]; cancel: [] }>();
 
-const selected = ref<TeamIndex>(0);
+const selected = ref<TeamIndex>(props.current);
 const step = ref<"colors" | "start">(props.skipColors ? "start" : "colors");
 const colorName = (teamIndex: TeamIndex) =>
   getTeamColor(props.match, teamIndex) === getSideColor([], 0)

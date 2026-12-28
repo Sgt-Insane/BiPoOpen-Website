@@ -218,7 +218,7 @@ const props = withDefaults(
     undoAllowed?: boolean; // mehrere Handys: letzter Eintrag stammt von diesem Handy
     lockedText?: string; // anderes Handy traegt gerade ein
     save: (referee: string | null, isRematch: boolean) => Promise<unknown>;
-    catchTeam?: TeamIndex | null; // letzter Ball war ein Nullwurf dieses Teams: "Gefangen?"
+    catchTeam?: TeamIndex | null; // letzter Ball war ein Nullwurf dieses Teams: "Ball zurueck?"
   }>(),
   { undoAllowed: true, catchTeam: null },
 );

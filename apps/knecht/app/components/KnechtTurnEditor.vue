@@ -54,7 +54,7 @@
 
       <!-- Trickshot: wer hat den Ball gefangen? -->
       <div v-if="draft.outcome === 'trickshot'" class="kn-edit-section">
-        <div class="kn-edit-label">Gefangen von</div>
+        <div class="kn-edit-label">Ball zurück bei</div>
         <div class="kn-edit-chips">
           <button
             v-for="(player, playerIndex) in team.players"
@@ -256,8 +256,18 @@ const OUTCOMES: { value: EditOutcome; label: string }[] = [
   { value: "miss", label: "Nullwurf" },
   { value: "offTable", label: "Vom Tisch" },
   { value: "airball", label: "Airball" },
-  { value: "trickshot", label: "Gefangen (Trickshot)" },
+  { value: "trickshot", label: "Ball zurück (Trickshot)" },
 ];
+
+// Trickshot, der ohne Kante oder Tisch hinten hinausflog: heisst "Airball", zaehlt aber nur als Nullwurf
+const isTrickshotAir = computed(
+  () =>
+    isTrickshotOpen(stateBefore.value) &&
+    !(
+      action.value?.type === "throw" &&
+      (action.value.edge || action.value.touches)
+    ),
+);
 
 const actionIndex = computed(() =>
   getActionIndexOfTurn(props.game.actions.value, props.turnIndex),
@@ -279,13 +289,17 @@ const allowedThrowers = computed(() => {
     ? [...new Set([...allowed, current.player])]
     : allowed;
 });
-// Beim Trickshot gibt es keinen Airball, dort heisst es "Vom Tisch" (aeltere Eintraege bleiben, wie sie sind)
+// Beim Trickshot zaehlt kein Airball, der Eintrag heisst nur so (isTrickshotAir) (aeltere Eintraege bleiben, wie sie sind)
 const outcomes = computed(() =>
   OUTCOMES.filter(
     (option) =>
       option.value !== "airball" ||
       !isTrickshotOpen(stateBefore.value) ||
       (action.value?.type === "throw" && action.value.outcome === "airball"),
+  ).map((option) =>
+    option.value === "offTable" && isTrickshotAir.value
+      ? { ...option, label: "Airball (zählt nicht)" }
+      : option,
   ),
 );
 const hittable = computed(() => getHittableCups(stateBefore.value));

@@ -2,6 +2,7 @@ import {
   getEventHits,
   getTrickshotThrows,
   HIT_TYPES,
+  isUntouched,
   type GameDetail,
   type GameEvent,
   type Pair,
@@ -82,7 +83,8 @@ export const getEventIcon = (
 ): KnechtIconName => {
   const { type, data } = event;
   if (type === "hit" && isTrickshot) return "trickshot";
-  if (type === "miss" && data.offTable) return "offTable";
+  if (type === "miss" && data.offTable)
+    return isTrickshot && isUntouched(data) ? "airball" : "offTable";
   if (type === "miss" && data.edge) return "edge";
   if (type === "penalty" && data.card !== "red" && !data.cups.length)
     return "warning";
@@ -134,6 +136,11 @@ const getThrowLabel = (
   cups: number,
 ): LabelPart[] => {
   const { type, data } = event;
+  if (type === "miss" && data.offTable && isTrickshot && isUntouched(data))
+    return [
+      { text: "Trickshot", term: "trickshot" },
+      { text: "Airball (zählt nicht als Airball)", term: "airball" },
+    ];
   if (type === "miss" && (data.edge || data.offTable)) {
     const kinds: LabelPart[] = [];
     if (data.offTable && isTrickshot)

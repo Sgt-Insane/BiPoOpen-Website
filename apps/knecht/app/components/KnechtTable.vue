@@ -8,7 +8,7 @@
       <KnechtSideBar
         v-if="game.isStarted.value"
         :can-undo="undoEnabled"
-        @undo="game.undo()"
+        @undo="undo"
         @scoreboard="sheet = 'scoreboard'"
         @timeline="sheet = 'timeline'"
         @menu="sheet = 'menu'"
@@ -161,7 +161,7 @@
             >
               <KnechtControls :game="game" />
             </div>
-            <!-- "Gefangen?" immer unten am wartenden Tisch, unter den Bechern: im Zug und nach dem letzten Ball -->
+            <!-- "Ball zurueck?" immer unten am wartenden Tisch, unter den Bechern: im Zug und nach dem letzten Ball -->
             <KnechtCatch
               v-if="catchTeam !== null && isTarget(getEnemy(teamIndex))"
               class="kn-catch--side"
@@ -279,6 +279,17 @@
                 ? confirmAbort()
                 : $emit('exit')
           "
+        />
+      </div>
+      <!-- Noch kein Wurf: aendern, wer anfaengt (Rueckgaengig oder Menue) -->
+      <div v-else-if="startPickerOpen && canChangeStart" class="kn-overlay">
+        <KnechtStartTeam
+          :match="game.match"
+          skip-colors
+          :current="game.startTeamIndex.value ?? 0"
+          confirm-label="Übernehmen"
+          @start="changeStart"
+          @cancel="startPickerOpen = false"
         />
       </div>
 
@@ -545,6 +556,25 @@
             herum
           </div>
 
+          <!-- Pro: ohne angetippten Spieler laesst sich kein Ball eintragen, so ist jede Zugzeit gemessen -->
+          <button
+            type="button"
+            role="switch"
+            class="kn-menu-toggle"
+            :aria-checked="proMode"
+            @click="toggleProMode"
+          >
+            <i class="pi pi-stopwatch"></i>
+            <span class="kn-menu-toggle-text"
+              >Pro-Modus
+              <small
+                >Erst antippen, wer wirft, dann den Ball eintragen. So wird jede
+                Zugzeit gemessen.</small
+              ></span
+            >
+            <span class="kn-menu-switch" aria-hidden="true"></span>
+          </button>
+
           <div class="kn-menu-label">Anzeige & Rückmeldung</div>
           <button
             v-if="fullscreenSupported"
@@ -650,6 +680,22 @@
 
           <div class="kn-menu-label">Spiel</div>
           <button
+            type="button"
+            class="kn-menu-button"
+            :disabled="!canChangeStart"
+            @click="openStartPicker"
+          >
+            <i class="pi pi-flag"></i>
+            <span class="kn-menu-toggle-text"
+              >Wer fängt an?
+              <small>{{
+                canChangeStart
+                  ? `Jetzt beginnt ${getTeamName(game.match, game.startTeamIndex.value ?? 0)}`
+                  : "Geht nur vor dem ersten Wurf. Nimm die Würfe bis dahin zurück."
+              }}</small></span
+            >
+          </button>
+          <button
             v-if="live"
             type="button"
             class="kn-menu-button"
@@ -701,7 +747,6 @@
       v-if="game.ballMark.value"
       :key="game.ballMark.value.id"
       class="kn-ball"
-      :class="`kn-ball--${game.ballMark.value.kind}`"
       :style="{
         left: `${game.ballMark.value.x}px`,
         top: `${game.ballMark.value.y}px`,
@@ -1061,7 +1106,7 @@ const canTakeAny = computed(() =>
 const takesInput = (teamIndex: TeamIndex) =>
   isTarget(teamIndex) && !waitingForOther.value;
 
-// ─── Gefangen? (siehe useKnechtGame.ts, catchOffer) ───
+// ─── Ball zurueck? (siehe useKnechtGame.ts, catchOffer) ───
 // Mehrere Handys: nur beim Team, das geworfen hat (oder wer fuer den Werfer eintraegt)
 const catchTeam = computed(() => {
   const offer = game.catchOffer.value;
@@ -1123,8 +1168,12 @@ const lastEntryIsMine = computed(() => {
 });
 const undoEnabled = computed(
   () =>
-    game.canUndo.value &&
-    (lastEntryIsMine.value || !!game.pick.value || !!game.pendingBall.value),
+    canChangeStart.value ||
+    (game.canUndo.value &&
+      (lastEntryIsMine.value ||
+        !!game.pick.value ||
+        !!game.pendingBall.value ||
+        !!game.undoableBall.value)),
 );
 // Kurz vibrieren und Hinweis zeigen, wenn man selbst dran ist (verschwindet nach kurzer Zeit)
 const showMyTurn = ref(false);
@@ -1367,6 +1416,36 @@ const startGame = (teamIndex: TeamIndex) => {
   requestWakeLock();
 };
 
+// ─── Nachtraeglich aendern, wer anfaengt: solange noch nichts eingetragen ist ───
+const startPickerOpen = ref(false);
+const canChangeStart = computed(
+  () => game.isStarted.value && !game.actions.value.length,
+);
+const openStartPicker = () => {
+  sheet.value = null;
+  game.discardPending();
+  startPickerOpen.value = true;
+};
+const changeStart = (teamIndex: TeamIndex) => {
+  startPickerOpen.value = false;
+  if (canChangeStart.value && teamIndex !== game.startTeamIndex.value)
+    startGame(teamIndex);
+};
+// Nichts mehr zurueckzunehmen: zurueck zu "Wer faengt an?"
+const undo = () => {
+  if (game.canUndo.value) game.undo();
+  else if (canChangeStart.value) openStartPicker();
+};
+
+// ─── Pro-Modus (nur dieses Handy): erst den Spieler antippen, dann den Ball eintragen ───
+const PRO_KEY = "bipo_knecht_player_first";
+const proMode = ref(localStorage.getItem(PRO_KEY) === "true");
+const toggleProMode = () => {
+  proMode.value = !proMode.value;
+  localStorage.setItem(PRO_KEY, String(proMode.value));
+};
+watch(proMode, (value) => game.setPlayerRequired(value), { immediate: true });
+
 // ─── Start aus der Anstoss-Lobby: kein "Wer faengt an?", nur Schnick-Schnack-Schnuck als Popup ueber dem Feld ───
 // Jedes Handy rechnet dasselbe Ergebnis aus (Startwert = Live-Spiel). Wer zuerst fertig ist, startet; die anderen
 // bekommen den Start auch ueber den Abgleich. Die Spielzeit laeuft ab der Entscheidung.
@@ -1402,7 +1481,15 @@ const applyRemote = (remote: LiveState): boolean => {
   pauseReady.value = remote.isPaused ? [...remote.readyDeviceIds] : [];
   if (toStableJson(remote.cupColors) !== toStableJson(game.match.cupColors))
     game.match.cupColors = [...remote.cupColors];
-  if (remote.startSide !== null && game.startTeamIndex.value === null) {
+  // Auch nachtraeglich, solange auf einem der beiden Staende noch nichts eingetragen ist
+  if (
+    remote.startSide !== null &&
+    remote.startSide !== game.startTeamIndex.value &&
+    (game.startTeamIndex.value === null ||
+      !game.actions.value.length ||
+      !remote.actions.length)
+  ) {
+    if (game.actions.value.length) game.actions.value = [];
     if (remote.startedAt) game.match.startedAt = remote.startedAt.getTime();
     game.startTeamIndex.value = remote.startSide;
     requestWakeLock();
@@ -1701,6 +1788,7 @@ onUnmounted(() => {
 }
 
 /* ─── Ball ─── */
+/* Treffer und Airball: derselbe weisse Ball wie beim Nullwurf (kn-landed in KnechtRack.vue), in jedem Design weiss */
 .kn-ball {
   /* Groesse im echten Verhaeltnis zum Becher (siehe KnechtRack.vue) */
   --kn-ball-size: 18px;
@@ -1708,80 +1796,25 @@ onUnmounted(() => {
   z-index: 24;
   width: var(--kn-ball-size);
   height: var(--kn-ball-size);
-  margin: calc(var(--kn-ball-size) / -2) 0 0 calc(var(--kn-ball-size) / -2);
+  transform: translate(-50%, -50%);
+  border: 2px solid #1f2328;
   border-radius: 50%;
-  background: var(--bp-surface);
-  box-shadow:
-    0 0 0 1px rgba(31, 35, 40, 0.12),
-    0 3px 6px rgba(31, 35, 40, 0.25);
+  background: radial-gradient(
+    circle at 35% 35%,
+    #ffffff 0%,
+    #fff7e6 55%,
+    #e4d9c0 100%
+  );
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
   pointer-events: none;
-  animation: kn-ball-drop 1.5s ease-out forwards;
+  animation: kn-ball-fade 0.9s ease-out forwards !important;
 }
-.kn-ball--airball {
-  animation-name: kn-ball-fly;
-}
-.kn-ball--hit {
-  background: transparent;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.9);
-  animation-name: kn-ball-splash;
-  animation-duration: 0.7s;
-}
-/* Nullwurf: Ball faellt auf den Tisch, springt nach und bleibt kurz liegen */
-@keyframes kn-ball-drop {
-  0% {
-    transform: scale(1.9);
-    opacity: 0;
-  }
-  20% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  32% {
-    transform: scale(1.18);
-  }
-  44% {
-    transform: scale(1);
-  }
-  52% {
-    transform: scale(1.06);
-  }
-  60% {
-    transform: scale(1);
-  }
-  80% {
+@keyframes kn-ball-fade {
+  0%,
+  65% {
     opacity: 1;
   }
   100% {
-    transform: scale(1);
-    opacity: 0;
-  }
-}
-/* Airball: Ball fliegt heran, wird kleiner und verschwindet hinter dem Tisch */
-@keyframes kn-ball-fly {
-  0% {
-    transform: scale(2.2);
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-  55% {
-    transform: scale(0.9);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(0.55);
-    opacity: 0;
-  }
-}
-/* Treffer: kurzer Spritzer im Becher */
-@keyframes kn-ball-splash {
-  0% {
-    transform: scale(0.4);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(2.6);
     opacity: 0;
   }
 }
@@ -1835,10 +1868,11 @@ onUnmounted(() => {
   font-weight: 600;
   color: var(--bp-text-muted);
 }
-.kn-menu-button {
+.kn-confirm-actions .kn-menu-button,
+.kn-pause-card .kn-menu-button {
   justify-content: center;
 }
-/* ─── Gefangen?: Streifen am wartenden Tisch, nimmt nur ihm Platz weg (der Ziel-Tisch verschiebt sich nicht) ─── */
+/* ─── Ball zurueck?: Streifen am wartenden Tisch, nimmt nur ihm Platz weg (der Ziel-Tisch verschiebt sich nicht) ─── */
 .kn-catch-strip {
   position: relative;
   z-index: 21; /* ueber der grauen Sperre (kn-wait) */
@@ -2097,6 +2131,26 @@ onUnmounted(() => {
 }
 .kn-menu-button:active {
   background: var(--page-gray);
+}
+.kn-menu-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+/* Alle Zeilen gleich: Symbol links in einer festen Spalte, Text daneben */
+.kn-menu-list .kn-menu-button > .KnechtIcon,
+.kn-menu-list .kn-menu-button > .pi,
+.kn-menu-list .kn-menu-toggle > .pi {
+  flex: none;
+  width: 26px;
+  text-align: center;
+}
+.kn-menu-list .kn-special-button > .KnechtIcon {
+  width: 32px;
+  height: 26px;
+}
+.kn-menu-list .kn-menu-button > .kn-live-dot {
+  flex: none;
+  margin: 0 9px;
 }
 /* Sonderaktion: grosse Knoepfe mit kurzer Erklaerung darunter */
 .kn-special-button {

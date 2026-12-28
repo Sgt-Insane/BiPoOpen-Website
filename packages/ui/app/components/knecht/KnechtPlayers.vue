@@ -1,5 +1,6 @@
 <template>
   <div
+    ref="root"
     class="KnechtPlayers"
     :class="{
       'kn-players--active': isActive,
@@ -65,7 +66,7 @@
         type="button"
         class="kn-player"
         :class="getPlayerClass(playerIndex)"
-        :disabled="!canTake(playerIndex)"
+        :disabled="!canTake(playerIndex) && !canStartTurn"
         @pointerdown="pressedAt = Date.now()"
         @click="choosePlayer(playerIndex)"
       >
@@ -224,6 +225,8 @@ watch(
 
 const choosePlayer = (playerIndex: number) => {
   markHintSeen();
+  // Der letzte Ball des anderen Teams liegt noch da: ein Tipp beendet dessen Zug und startet gleich die Uhr
+  if (canStartTurn.value) props.game.settlePending();
   props.game.takeBall(playerIndex, pressedAt ?? undefined);
   pressedAt = null;
 };
@@ -231,8 +234,11 @@ const choosePlayer = (playerIndex: number) => {
 const canStartTurn = computed(
   () => !props.readonly && !isActive.value && props.game.pendingEndsTurn.value,
 );
+// Allein im Team ist klar, wer jetzt den Ball hat
 const startNextTurn = () => {
-  if (canStartTurn.value) props.game.settlePending();
+  if (!canStartTurn.value) return;
+  props.game.settlePending();
+  if (team.value.players.length === 1) props.game.takeBall(0);
 };
 // Zeitpunkt, an dem der Finger die Karte beruehrt (Tastatur: keiner)
 let pressedAt: number | null = null;
@@ -295,10 +301,43 @@ const isThrower = (playerIndex: number) =>
   props.game.selectedPlayer.value === playerIndex &&
   (!props.readonly || props.game.allowedThrowers.value.length === 1);
 
+// Pro-Modus: auf das gesperrte Feld getippt, die waehlbaren Karten blinken zweimal kraeftig auf
+const root = ref<HTMLElement | null>(null);
+watch(
+  () => props.game.playerAsked.value,
+  () => {
+    root.value
+      ?.querySelectorAll<HTMLElement>(".kn-player--needed")
+      .forEach((card) =>
+        card.animate?.(
+          [
+            {
+              transform: "scale(1)",
+              background: "#F5A524",
+              boxShadow: "0 0 0 4px #F5A524",
+            },
+            {
+              transform: "scale(1.05)",
+              boxShadow: "0 0 0 12px rgba(245, 165, 36, .55)",
+            },
+            { transform: "scale(1)", boxShadow: "0 0 0 2px #F5A524" },
+          ],
+          { duration: 380, iterations: 2, easing: "ease-out" },
+        ),
+      );
+  },
+  { flush: "post" },
+);
+
 const getPlayerClass = (playerIndex: number) => {
   const allowed = props.game.allowedThrowers.value.includes(playerIndex);
   return {
     "kn-player--selected": isThrower(playerIndex),
+    // Pro-Modus: hier muss erst jemand angetippt werden
+    "kn-player--needed":
+      props.game.needsPlayer.value &&
+      canTake(playerIndex) &&
+      !getBall(playerIndex),
     "kn-player--done":
       isActive.value &&
       props.game.playersDone.value.includes(playerIndex) &&
@@ -543,6 +582,23 @@ const getPlayerLine = (playerIndex: number) => {
   margin-left: auto;
   font-size: 15px;
   color: var(--bp-text-subtle);
+}
+/* Pro-Modus: erst antippen, wer wirft */
+.kn-player--needed {
+  animation: kn-player-needed 1.1s ease-in-out infinite;
+}
+.kn-player--needed .kn-player-start {
+  font-size: 22px;
+  color: #f5a524;
+}
+@keyframes kn-player-needed {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px #f5a524;
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(245, 165, 36, 0.35);
+  }
 }
 .kn-player:disabled {
   cursor: default;

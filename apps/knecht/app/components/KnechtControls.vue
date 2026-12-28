@@ -14,18 +14,7 @@
       >
     </button>
 
-    <button
-      type="button"
-      class="kn-control kn-control-bouncer"
-      :class="{ 'kn-control--armed': game.bouncerArmed.value }"
-      :disabled="!!game.pick.value"
-      @click="game.toggleBouncer()"
-    >
-      <KnechtIcon name="bouncer" />
-      <span>{{ bouncerLabel }}</span>
-    </button>
-
-    <!-- Nach einem Nullwurf: "Gefangen?". Der Platz bleibt immer frei, damit die Becher nicht verrutschen (leer = Tisch) -->
+    <!-- Nach einem Nullwurf: "Ball zurueck?". Liegt in der Zeile des Hinweises, die Becher verrutschen nicht -->
     <div v-if="catchSlot" class="kn-catch-slot">
       <KnechtCatch
         v-if="catchTeam !== null"
@@ -51,10 +40,6 @@ const props = withDefaults(
 );
 defineEmits<{ catch: [player: number] }>();
 
-const bouncerLabel = computed(() =>
-  props.game.bouncerArmed.value ? "Bouncer aktiv" : "Bouncer",
-);
-
 const reRacksLeft = computed(
   () =>
     props.game.state.value.reRacksLeft[props.game.state.value.activeTeamIndex],
@@ -77,6 +62,10 @@ const reRacksLeft = computed(
   justify-content: center;
   /* So hoch wie ein Knopf, die Gesichter ragen 2 px in den Abstand: die Becher brauchen auf niedrigen Handys jeden Pixel */
   height: 40px;
+}
+/* Leer: Re-Rack steht allein in der Zeile */
+.kn-catch-slot:empty {
+  display: none;
 }
 /* Darf breiter sein als die Knoepfe (4 Spieler), bleibt aber im Tisch */
 .kn-catch-slot > * {
@@ -120,11 +109,6 @@ const reRacksLeft = computed(
 .kn-control:disabled {
   opacity: 0.5;
   cursor: default;
-}
-.kn-control--armed {
-  border-color: #f5a524;
-  background: #f5a524;
-  color: white;
 }
 .kn-control-rerack {
   border-color: #1f8a70;
