@@ -19,6 +19,7 @@ const LIVE_KEY = "bipo_knecht_live"; // "off": Zuschauer ausgeschaltet
 const toast = useToast();
 const api = useApi();
 const ask = useAsk();
+useServerClock();
 const { name, getDeviceId } = useProfile();
 
 type ActiveGame = StoredKnechtGame & { key: number };

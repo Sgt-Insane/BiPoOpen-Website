@@ -22,6 +22,10 @@ const freeMinutes = ref<number | null>(null);
 const now = ref(Date.now());
 
 let log = createRecordingLog();
+// Gemeinsame Uhr mit den Handys am Tisch. Es gilt der Abgleich beim Start: Stellt sich die Uhr des Handys waehrend der
+// Aufnahme um, passt er weiter zur Startzeit des Videos
+useServerClock();
+let clockAtStart = getServerClock();
 const {
   game,
   problem,
@@ -45,6 +49,7 @@ const camera = useCameraRecorder({
       log.build({
         startedAt: camera.startedAt.value!,
         startEventAt: camera.startEventAt.value,
+        clock: clockAtStart.synced ? clockAtStart : getServerClock(),
         endedAt,
         video: {
           file: camera.file.value,
@@ -98,6 +103,7 @@ const pad = (value: number) => String(value).padStart(2, "0");
 const start = () => {
   // Was schon eingetragen ist, war nicht im Video
   log = createRecordingLog();
+  clockAtStart = getServerClock();
   if (game.value) log.observe(game.value, Date.now());
   const date = new Date();
   void camera.start(
@@ -172,6 +178,15 @@ const status = computed(() => {
   ).length;
   return `Verbunden · ${count} ${count === 1 ? "Wurf" : "Würfe"} eingetragen`;
 });
+// Mehrere Handys: genau nur, wenn dieses Handy und alle eintragenden abgeglichen sind (now: regelmaessig neu pruefen)
+const isTimingInexact = computed(
+  () =>
+    !!now.value &&
+    !!game.value &&
+    game.value.devices.length > 1 &&
+    (!getServerClock().synced ||
+      game.value.state.actions.some(({ clock }) => clock !== "server")),
+);
 const warnings = computed(() => {
   const { width, height, frameRate } = settings.value ?? {
     width: 0,
@@ -193,8 +208,8 @@ const warnings = computed(() => {
     isBusy.value &&
       interruptions.value.length > 0 &&
       `Die Aufnahme wurde ${interruptions.value.length}× unterbrochen. Lass die App im Vordergrund.`,
-    (game.value?.devices.length ?? 0) > 1 &&
-      "Mehrere Handys tragen ein. Für genaue Zeiten besser nur eines nutzen.",
+    isTimingInexact.value &&
+      "Mehrere Handys tragen ein, aber nicht alle Uhren sind mit dem Server abgeglichen. Die Wurfzeiten im Video sind dann nur ungefähr.",
   ].filter((warning) => typeof warning === "string");
 });
 const elapsed = computed(() =>

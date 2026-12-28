@@ -1658,8 +1658,8 @@ const confirmAbort = () => {
 };
 
 const startGame = (teamIndex: TeamIndex) => {
-  game.match.startedAt = Date.now();
   game.start(teamIndex);
+  game.match.startedAt = nextActionTime().time;
   enterFullscreen();
   requestWakeLock();
 };

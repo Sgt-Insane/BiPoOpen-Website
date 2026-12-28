@@ -29,6 +29,7 @@ import {
   type KnechtMatch,
 } from "../utils/knechtMatch";
 import { useKnechtSound } from "../utils/knechtSound";
+import { nextActionTime, resetActionTimes } from "../utils/serverClock";
 import { toStableJson } from "../utils/stableJson";
 
 // Verbindet das Regelwerk (packages/shared/src/knecht/engine.ts) mit der Oberflaeche: Auswahl des Werfers, Bouncer,
@@ -359,7 +360,7 @@ export const useKnechtGame = (
   // mit einem anderen Handy spielen ihre Animationen und Toene nicht noch einmal ab.
   const celebrated = new Set<string>();
   const actionKey = (action: KnechtAction, index: number) =>
-    `${index}:${toStableJson({ ...action, time: undefined })}`;
+    `${index}:${toStableJson({ ...action, time: undefined, clock: undefined })}`;
   // true, wenn die Aktion an dieser Stelle zum ersten Mal vorkommt (und merkt sie sich)
   const isFresh = (action: KnechtAction, index: number) => {
     const key = actionKey(action, index);
@@ -562,7 +563,13 @@ export const useKnechtGame = (
     return null;
   };
 
-  const now = () => new Date().getTime();
+  const now = () => Date.now();
+  // Zeit einer neuen Aktion: Serverzeit, eindeutig im Spiel (auch gegenueber Wuerfen der anderen Handys)
+  const stamp = () =>
+    nextActionTime((time) =>
+      actions.value.some((action) => action.time === time),
+    );
+  if (!initialActions.length) resetActionTimes();
 
   const bouncerArmed = ref(false);
   // Knecht Pro: Bouncer in zwei Tipps - erst wo der Ball auf dem Tisch aufkam, dann der Becher
@@ -597,7 +604,7 @@ export const useKnechtGame = (
       cup,
       bouncer,
       extraCups,
-      time: now(),
+      ...stamp(),
       ...(spot && { spot: { ...spot } }),
       ...(edge && { edge: JSON.parse(JSON.stringify(edge)) as EdgeHit }),
     });
@@ -664,22 +671,22 @@ export const useKnechtGame = (
       type: "throw",
       player: selectedPlayer.value,
       outcome,
-      time: now(),
+      ...stamp(),
       ...(outcome === "miss" ? detail : {}),
     });
   };
 
   const trickshot = (catcher: number, quiet = false) =>
     dispatch(
-      { type: "trickshot", player: selectedPlayer.value, catcher, time: now() },
+      { type: "trickshot", player: selectedPlayer.value, catcher, ...stamp() },
       quiet,
     );
   // Gefangen, aber noch nicht geworfen: der Trickshot-Knopf bleibt aktiv und nimmt ihn beim erneuten Tippen zurueck
   const trickshotPending = computed(
     () => actions.value.at(-1)?.type === "trickshot",
   );
-  const reRack = () => dispatch({ type: "reRack", time: now() });
-  const startTurn = () => dispatch({ type: "turnStart", time: now() });
+  const reRack = () => dispatch({ type: "reRack", ...stamp() });
+  const startTurn = () => dispatch({ type: "turnStart", ...stamp() });
   // Knecht Pro: neuer Zug (Runde) hat begonnen, aber noch kein "Zug starten" gedrueckt
   const waitingForTurnStart = computed(() => {
     const current = state.value;
@@ -689,9 +696,9 @@ export const useKnechtGame = (
     return last?.type !== "turnStart";
   });
   const deathcup = () =>
-    dispatch({ type: "deathcup", player: selectedPlayer.value, time: now() });
+    dispatch({ type: "deathcup", player: selectedPlayer.value, ...stamp() });
   const ownCup = (team: TeamIndex, player: number, cups: number[]) =>
-    dispatch({ type: "ownCup", team, player, cups, time: now() });
+    dispatch({ type: "ownCup", team, player, cups, ...stamp() });
   // Verwarnung (gelb, ohne Becher) oder Strafbier (rot, ein eigener Becher), mit Grund
   const elbow = (
     team: TeamIndex,
@@ -705,7 +712,7 @@ export const useKnechtGame = (
       team,
       player,
       cups,
-      time: now(),
+      ...stamp(),
       ...(card && { card }),
       ...(reason && { reason }),
     });
@@ -752,6 +759,7 @@ export const useKnechtGame = (
   };
 
   const start = (teamIndex: TeamIndex) => {
+    resetActionTimes();
     startTeamIndex.value = teamIndex;
     actions.value = [];
     celebrated.clear();

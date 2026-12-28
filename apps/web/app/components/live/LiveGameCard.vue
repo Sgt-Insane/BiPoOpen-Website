@@ -4,7 +4,7 @@ import type { LiveGame } from "@bipo/shared";
 // isSelectable: auswaehlen statt oeffnen
 const props = defineProps<{ live: LiveGame; isSelectable?: boolean }>();
 const emit = defineEmits<{ select: [] }>();
-const view = computed(() => getLiveView(props.live, Date.now()));
+const view = computed(() => getLiveView(props.live, serverNow()));
 </script>
 
 <template>

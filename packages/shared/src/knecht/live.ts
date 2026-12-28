@@ -16,7 +16,10 @@ const teamIndex = z.union([z.literal(0), z.literal(1)]);
 const position = z.number().int().min(0).max(9);
 const cup = z.number().int().min(0).max(9);
 const cups = z.array(cup).max(10);
-const time = z.number().int().min(0);
+const stamp = {
+  time: z.number().int().min(0),
+  clock: z.enum(["server", "local"]).optional(),
+};
 
 export const knechtActionSchema: z.ZodType<KnechtAction> = z.discriminatedUnion(
   "type",
@@ -28,7 +31,7 @@ export const knechtActionSchema: z.ZodType<KnechtAction> = z.discriminatedUnion(
       cup: cup.optional(),
       bouncer: z.boolean().optional(),
       extraCups: cups.optional(),
-      time,
+      ...stamp,
       spot: spotSchema.optional(),
       edge: edgeSchema.optional(),
     }),
@@ -36,26 +39,26 @@ export const knechtActionSchema: z.ZodType<KnechtAction> = z.discriminatedUnion(
       type: z.literal("trickshot"),
       player: position,
       catcher: position,
-      time,
+      ...stamp,
     }),
-    z.strictObject({ type: z.literal("reRack"), time }),
-    z.strictObject({ type: z.literal("turnStart"), time }),
+    z.strictObject({ type: z.literal("reRack"), ...stamp }),
+    z.strictObject({ type: z.literal("turnStart"), ...stamp }),
     z.strictObject({
       type: z.literal("elbow"),
       team: teamIndex,
       player: position,
       cups,
-      time,
+      ...stamp,
       card: z.enum(["yellow", "red"]).optional(),
       reason: z.string().max(80).optional(),
     }),
-    z.strictObject({ type: z.literal("deathcup"), player: position, time }),
+    z.strictObject({ type: z.literal("deathcup"), player: position, ...stamp }),
     z.strictObject({
       type: z.literal("ownCup"),
       team: teamIndex,
       player: position,
       cups,
-      time,
+      ...stamp,
     }),
   ],
 );

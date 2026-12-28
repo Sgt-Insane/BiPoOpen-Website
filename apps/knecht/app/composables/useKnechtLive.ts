@@ -66,6 +66,22 @@ const isSame = (a: unknown, b: unknown) => toStableJson(a) === toStableJson(b);
 const startsWith = (list: unknown[], start: unknown[]) =>
   start.length <= list.length &&
   start.every((entry, index) => isSame(entry, list[index]));
+// Zwei Handys in derselben Millisekunde: Die Zeit ist der Schluessel einer Aktion und muss eindeutig bleiben
+const append = (
+  remote: LiveState["actions"],
+  added: LiveState["actions"],
+): LiveState["actions"] => {
+  const times = new Set(remote.map(({ time }) => time));
+  return [
+    ...remote,
+    ...added.map((action) => {
+      let { time } = action;
+      while (times.has(time)) time++;
+      times.add(time);
+      return { ...action, time };
+    }),
+  ];
+};
 const isStatus = (error: unknown, status: number) =>
   error instanceof ApiRequestError && error.status === status;
 
@@ -153,10 +169,10 @@ export const useKnechtLive = (options: Options) => {
       const pause = local.isPaused === base.isPaused ? remote : local;
       const merged: LiveState = {
         ...remote,
-        actions: [
-          ...remote.actions,
-          ...local.actions.slice(base.actions.length),
-        ],
+        actions: append(
+          remote.actions,
+          local.actions.slice(base.actions.length),
+        ),
         isPaused: pause.isPaused,
         pausedBy: pause.pausedBy,
         readyDeviceIds: [
@@ -264,7 +280,7 @@ export const useKnechtLive = (options: Options) => {
     if (isPushing || (pushTimer && !isResuming)) return;
     const isStale =
       live.status === "aborted" &&
-      Date.now() - live.updatedAt.getTime() > STALE_MS;
+      serverNow() - live.updatedAt.getTime() > STALE_MS;
     if (isStale) {
       isResuming = false;
       binding.value!.version = live.version;
@@ -272,6 +288,13 @@ export const useKnechtLive = (options: Options) => {
     }
     if (isEnded(live)) return;
     const isNewer = live.version !== binding.value!.version;
+    // Beim Eintragen neu geladen: Spiel wieder freigeben. Doppelt gespeichert wird es wegen der Kennung nicht
+    if (isResuming && live.savingDeviceId === binding.value!.deviceId) {
+      isResuming = false;
+      adopt(live);
+      options.applyRemote(live.state);
+      return void setStatus("live").catch(() => {});
+    }
     if (isResuming) {
       isResuming = false;
       const hasMissed = isNewer;

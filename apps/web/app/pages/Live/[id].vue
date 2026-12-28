@@ -42,6 +42,7 @@ if (!data.value || (!data.value.live && !data.value.game))
   });
 
 const live = computed(() => data.value!.live);
+useServerClock();
 const now = useState(`live-now-${id}`, Date.now);
 const view = computed(() =>
   live.value ? getLiveView(live.value, now.value) : null,
@@ -95,9 +96,9 @@ const watchGame = async () => {
 };
 onMounted(() => {
   isActive = true;
-  now.value = Date.now();
+  now.value = serverNow();
   timer = setInterval(() => {
-    now.value = Date.now();
+    now.value = serverNow();
   }, 10_000);
   void watchGame();
   // Vom Knecht hierher: Was ist durch die Spiele neu dazugekommen?

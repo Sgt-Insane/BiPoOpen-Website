@@ -326,12 +326,17 @@ watch(
 const buildAction = (): KnechtAction | null => {
   const current = action.value;
   if (current?.type !== "throw" && current?.type !== "trickshot") return null;
+  // Zeit und Uhr des Eintrags bleiben
+  const stamp = {
+    time: current.time,
+    ...(current.clock && { clock: current.clock }),
+  };
   if (draft.outcome === "trickshot")
     return {
       type: "trickshot",
       player: draft.player,
       catcher: draft.catcher,
-      time: current.time,
+      ...stamp,
     };
   if (draft.outcome !== "hit") {
     // Landestelle und Kante eines Nullwurfs bleiben beim Korrigieren erhalten
@@ -345,7 +350,7 @@ const buildAction = (): KnechtAction | null => {
       type: "throw",
       player: draft.player,
       outcome: draft.outcome,
-      time: current.time,
+      ...stamp,
       ...keep,
     };
   }
@@ -372,7 +377,7 @@ const buildAction = (): KnechtAction | null => {
     cup: draft.cup,
     bouncer: draft.bouncer,
     extraCups,
-    time: current.time,
+    ...stamp,
   };
 };
 

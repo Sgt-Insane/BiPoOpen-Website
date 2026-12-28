@@ -47,7 +47,8 @@ export type KnechtConfig = {
 
 export type ThrowOutcome = "hit" | "miss" | "airball";
 
-export type KnechtAction =
+// time: Serverzeit (serverClock.ts), zugleich Schluessel der Aktion. clock: "local" ist die Uhr des Handys ohne Abgleich
+export type KnechtAction = { clock?: "server" | "local" } & (
   | {
       type: "throw";
       player: number;
@@ -79,7 +80,8 @@ export type KnechtAction =
       player: number;
       cups: number[];
       time: number;
-    };
+    }
+);
 
 export type Rack = { hit: number[]; pending: number[] };
 
