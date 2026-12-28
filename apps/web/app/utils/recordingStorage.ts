@@ -179,3 +179,22 @@ export const downloadFile = (file: File) => {
   // Grosse Videos: der Browser liest beim Speichern noch aus der Adresse
   setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
 };
+
+// Filmen ist noch in Arbeit: Den Einstieg auf der Live-Seite sehen nur Handys, die /Aufnahme schon einmal offen hatten
+const FILMING_KEY = "bipo_filming";
+export const enableFilming = () => {
+  try {
+    localStorage.setItem(FILMING_KEY, "1");
+  } catch {
+    // ohne Speicher bleibt nur der direkte Link
+  }
+};
+export const isFilmingEnabled = () => {
+  try {
+    return localStorage.getItem(FILMING_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+export const getFilmingPath = (liveId: string) =>
+  `/Aufnahme?spiel=${encodeURIComponent(liveId)}`;

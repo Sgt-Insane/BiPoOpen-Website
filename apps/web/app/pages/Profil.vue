@@ -5,6 +5,11 @@ definePageMeta({ isGray: true });
 usePageMeta("Mein Profil", "Wer auf diesem Handy spielt", { icon: "profile" });
 const { player } = useProfile();
 const { storedCode } = useLobby();
+// Gefilmte Spiele liegen nur auf diesem Handy, auch wenn gerade kein Spiel laeuft
+const recordingCount = ref(0);
+onMounted(async () => {
+  recordingCount.value = (await listRecordings().catch(() => [])).length;
+});
 </script>
 
 <template>
@@ -31,6 +36,14 @@ const { storedCode } = useLobby();
           }}</span
           ><span class="bp-row-text"
             >Jeder trägt seine Würfe selbst ein</span
+          ></span
+        ><i class="pi pi-chevron-right" />
+      </NuxtLink>
+      <NuxtLink v-if="recordingCount" to="/Aufnahme" class="bp-row">
+        <span class="bp-row-main"
+          ><span class="bp-row-title">Aufnahmen ({{ recordingCount }})</span
+          ><span class="bp-row-text"
+            >Gefilmte Spiele, nur auf diesem Handy</span
           ></span
         ><i class="pi pi-chevron-right" />
       </NuxtLink>

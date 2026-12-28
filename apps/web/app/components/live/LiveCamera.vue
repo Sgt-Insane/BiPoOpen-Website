@@ -9,6 +9,8 @@ const STREAM_AFTER_GAME_MS = 60_000;
 const MIN_FRAME_RATE = 50;
 const LOW_SPACE_MINUTES = 30;
 
+// Von der Live-Seite kommt das Spiel gleich mit: /Aufnahme?spiel=<id>
+const { spiel } = useRoute().query;
 const toast = useToast();
 const ask = useAsk();
 const { games } = useLiveGames();
@@ -296,6 +298,8 @@ onMounted(() => {
     now.value = Date.now();
   }, 500);
   void refresh();
+  enableFilming();
+  if (typeof spiel === "string" && spiel) choose(spiel);
 });
 onBeforeUnmount(() => {
   window.removeEventListener("beforeunload", warnUnload);

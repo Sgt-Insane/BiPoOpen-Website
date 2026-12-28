@@ -94,8 +94,10 @@ const watchGame = async () => {
     }
   }
 };
+const isFilming = ref(false);
 onMounted(() => {
   isActive = true;
+  isFilming.value = isFilmingEnabled();
   now.value = serverNow();
   timer = setInterval(() => {
     now.value = serverNow();
@@ -179,6 +181,13 @@ usePageMeta(
     /></NuxtLink>
     <!-- Bleibt nach dem Ende noch kurz, die Kamera filmt den Jubel mit -->
     <ClientOnly v-if="live"><LiveStream :live="live" /></ClientOnly>
+    <!-- Dieses Handy als Kamera fuer genau dieses Spiel -->
+    <NuxtLink
+      v-if="isFilming && isRunning && !view!.isOver"
+      :to="getFilmingPath(live!.id)"
+      class="bp-btn bp-btn--wide"
+      ><i class="pi pi-video" /> Dieses Spiel filmen</NuxtLink
+    >
     <section v-if="game.events.length" class="bp-card">
       <MatchProgress :game="game" :is-live="isRunning" />
     </section>
