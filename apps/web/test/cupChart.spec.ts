@@ -42,6 +42,26 @@ const createGame = (events: GameEvent[], names = NAMES) =>
 const measure = (text: string, _weight: number, size: number) =>
   text.length * size * 0.6;
 
+describe("Bombe", () => {
+  const game = createGame([
+    hit(0, 0, 10, 4),
+    event("bomb", 0, 1, 20, { cupIndex1: 4, cupIndex2: 1, cupIndex3: 2 }),
+  ]);
+  it("zaehlt je Werfer 1,5 Treffer, der Endstand bleibt ganz", () => {
+    const { dots, ends } = buildCupChart(game, 360, measure)!;
+    const heights = dots.map(({ y }) => (1 - y / CUP_CHART.plotHeight) * 10);
+    expect(heights[0]).toBeCloseTo(1.5);
+    expect(heights[1]).toBeCloseTo(3);
+    expect(ends[0]!.score).toBe("3");
+    const rows = getThrowLog(game) as ThrowRow[];
+    expect(rows.map(({ parts }) => parts.at(-1)!.text)).toEqual([
+      "Treffer +1,5",
+      "Bombe +1,5",
+    ]);
+    expect(rows.map(({ score }) => score[0])).toEqual([1.5, 3]);
+  });
+});
+
 describe("Besondere Momente", () => {
   it("zeigt nur den entscheidenden letzten Becher", () => {
     const events = [

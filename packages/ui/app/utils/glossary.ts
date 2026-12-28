@@ -15,7 +15,7 @@ export const GLOSSARY = {
   },
   bombe: {
     term: "Bombe",
-    text: "Beide Bälle im selben Becher: 3 Becher, dazu Balls Back.",
+    text: "Beide Bälle im selben Becher: 3 Becher, 1,5 Treffer für jeden Werfer, dazu Balls Back.",
   },
   onFire: {
     term: "On Fire",

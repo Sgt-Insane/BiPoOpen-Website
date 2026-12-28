@@ -44,7 +44,8 @@ export const WRAPPED_CUPS = [
   [ROSE, WHITE, ROSE, WHITE],
 ];
 
-export const formatNumber = (value: number) => value.toLocaleString("de-DE");
+export const formatNumber = (value: number) =>
+  value.toLocaleString("de-DE", { maximumFractionDigits: 1 });
 export const getFirstName = (name: string) => name.split(" ")[0]!;
 // Eine Person mit vollem Namen, mehrere mit Vornamen: "Giulia & Simon"
 export const getFirstNames = (players: { name: string }[]) =>

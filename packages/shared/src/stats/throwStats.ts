@@ -1,5 +1,6 @@
 import type { GameEvent, GameEventType } from "../gameEvent";
-import { getCupHistory, getEventCups } from "./cupHistory";
+import { splitBomb } from "../knecht/engine";
+import { getCupHistory, getEventCups, getEventScore } from "./cupHistory";
 import { CUP_COUNT } from "./formations";
 import { getPlayerSide, getWinner, type StatGame } from "./statGame";
 
@@ -13,6 +14,46 @@ export const HIT_TYPES: GameEventType[] = [
   "lastCup",
   "onfire",
 ];
+
+// Erster Ball einer Bombe: der letzte Treffer desselben Zugs in den Bombenbecher
+const findBombPartner = (events: GameEvent[], bombIndex: number) => {
+  const bomb = events[bombIndex]!;
+  const cup = bomb.type === "bomb" ? bomb.data.cupIndex1 : undefined;
+  for (let index = bombIndex - 1; index >= 0; index--) {
+    const event = events[index]!;
+    if (event.type === "owncup" || event.type === "penalty") continue;
+    if (event.side !== bomb.side || cup === undefined) return -1;
+    if (
+      event.type !== "bomb" &&
+      HIT_TYPES.includes(event.type) &&
+      getEventCups(event)[0] === cup
+    )
+      return index;
+  }
+  return -1;
+};
+
+const isBouncer = ({ type, data }: GameEvent) =>
+  type === "bouncer" || ("bouncer" in data && !!data.bouncer);
+
+// Wie getEventScore, nur zaehlen die Becher einer Bombe je zur Haelfte fuer beide Werfer (1,5 + 1,5).
+// Findet sich der erste Ball nicht, zaehlen die Becher.
+export const getEventHits = (events: GameEvent[]) => {
+  const scores = events.map(getEventScore);
+  events.forEach((event, index) => {
+    if (event.type !== "bomb") return;
+    const partner = findBombPartner(events, index);
+    if (partner < 0) return;
+    const share = splitBomb(
+      scores[partner]!.cups + scores[index]!.cups,
+      isBouncer(events[partner]!),
+      isBouncer(event),
+    );
+    scores[partner]!.cups = share.first;
+    scores[index]!.cups = share.second;
+  });
+  return scores;
+};
 
 const createStats = () => ({
   throws: 0,

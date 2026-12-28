@@ -466,6 +466,21 @@ export const getFinalPlayerPoints = (state: KnechtState): number[][] => {
   });
 };
 
+// Bombe: Die ersten 3 Becher gehen je zur Haelfte an beide Werfer, ein Bouncer-Becher extra an den, der gebounct hat.
+// total = Becher beider Baelle zusammen, first = Werfer des ersten Balls, second = Werfer der Bombe
+export const splitBomb = (
+  total: number,
+  firstBouncer: boolean,
+  secondBouncer: boolean,
+) => {
+  const base = Math.min(total, BOMB_CUPS);
+  const firstBonus = firstBouncer ? Math.min(1, total - base) : 0;
+  const secondBonus = secondBouncer
+    ? Math.min(1, total - base - firstBonus)
+    : 0;
+  return { first: base / 2 + firstBonus, second: base / 2 + secondBonus };
+};
+
 export const getTeamPoints = (state: KnechtState): [number, number] => {
   const points: [number, number] = [0, 0];
   state.credits.forEach((credits) =>
@@ -804,13 +819,13 @@ const applyThrow = (
     )!;
     const bouncer = !!action.bouncer;
     enemyRack.pending.push(...extras);
-    const total = 1 + partner.extras.length + extras.length;
-    // Bombe: 3 Becher je zur Haelfte auf beide Werfer, ein Bouncer-Becher extra geht an den, der gebounct hat
-    const base = Math.min(total, BOMB_CUPS);
-    const partnerBonus = partner.bouncer ? Math.min(1, total - base) : 0;
-    const bomberBonus = bouncer ? Math.min(1, total - base - partnerBonus) : 0;
+    const share = splitBomb(
+      1 + partner.extras.length + extras.length,
+      partner.bouncer,
+      bouncer,
+    );
     state.credits[partner.turnIndex]!.forEach((entry) => {
-      entry.points = base / 2 + partnerBonus;
+      entry.points = share.first;
     });
     const [extra2, extra3, extra4] = extras;
     pushTurn(
@@ -828,7 +843,7 @@ const applyThrow = (
         },
       },
       action.time,
-      [credit(base / 2 + bomberBonus)],
+      [credit(share.second)],
     );
     state.banner = "bomb";
     state.events.push("bomb");

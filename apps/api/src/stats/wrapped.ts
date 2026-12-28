@@ -403,7 +403,7 @@ const getWrappedRecords = (data: StatsData): Wrapped["records"] => {
   ].map(([id, entries]) => ({
     id,
     wins: entries.filter(({ hasWon }) => hasWon).length,
-    hits: Math.round(entries.reduce((sum, { hits }) => sum + hits, 0)),
+    hits: entries.reduce((sum, { hits }) => sum + hits, 0),
   }));
   const histories = getRecordHistories(data);
   const getBest = (key: "wins" | "hits") => {
@@ -877,7 +877,7 @@ export const getWrappedPlayer = (
     player,
     games: metrics.games,
     wins: metrics.wins,
-    hits: Math.round(entries.reduce((sum, { hits }) => sum + hits, 0)),
+    hits: entries.reduce((sum, { hits }) => sum + hits, 0),
     maxHits,
     bestStreak,
     ...getCalendar(entries, year),

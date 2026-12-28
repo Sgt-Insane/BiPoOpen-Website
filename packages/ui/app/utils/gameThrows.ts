@@ -1,5 +1,5 @@
 import {
-  getEventScore,
+  getEventHits,
   getTrickshotThrows,
   HIT_TYPES,
   type GameDetail,
@@ -9,6 +9,7 @@ import {
 import type { GlossaryKey } from "./glossary";
 import { getEdgeKind, getEdgeName } from "./knechtEdges";
 import type { KnechtIconName } from "./knechtIcons";
+import { formatPoints } from "./knechtMatch";
 import { UNKNOWN_PLAYER, type MatchSide } from "./match";
 
 // Ein mit dem BiPo Knecht gezaehltes Spiel, aufbereitet fuer den Spielverlauf
@@ -128,10 +129,10 @@ const getThrowLabel = (
   if (isHit(event) && "edge" in data && data.edge)
     parts.push({ text: `über die ${getEdgeName(data.edge)}` });
   if (!parts.length) parts.push({ text: "Treffer" });
-  if (cups > 1 && type !== "owncup" && type !== "penalty")
+  if (cups && cups !== 1 && type !== "owncup" && type !== "penalty")
     parts[parts.length - 1] = {
       ...parts.at(-1)!,
-      text: `${parts.at(-1)!.text} +${cups}`,
+      text: `${parts.at(-1)!.text} +${formatPoints(cups)}`,
     };
   return parts;
 };
@@ -142,6 +143,7 @@ export const getThrowLog = (game: ThrowGame): LogRow[] => {
   const sideNames = getShortSideNames(game.sides);
   const trickshots = getTrickshotThrows(game.events);
   const score: Pair<number> = [0, 0];
+  const hits = getEventHits(game.events);
   return game.events.flatMap((event, index): LogRow[] => {
     const { type, side, position, data, time } = event;
     if (type === "turnStart") return [];
@@ -164,7 +166,7 @@ export const getThrowLog = (game: ThrowGame): LogRow[] => {
       ];
 
     const isTrickshot = trickshots.has(event);
-    const { side: scoringSide, cups } = getEventScore(event);
+    const { side: scoringSide, cups } = hits[index]!;
     score[scoringSide] += cups;
     const name = names[side]![position!] ?? "";
     const catcher =

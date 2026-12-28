@@ -198,7 +198,7 @@ defineExpose({ show });
 .head,
 .row {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 44px minmax(0, 1fr);
+  grid-template-columns: 34px minmax(0, 1fr) 50px minmax(0, 1fr);
   column-gap: 6px;
   align-items: center;
   padding: 5px 6px;

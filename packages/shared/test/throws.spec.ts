@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   getAwards,
+  getEventHits,
   getEventScore,
   getThrowStats,
   getThrowTimes,
@@ -18,6 +19,27 @@ const event = (
   ({ type, side, position, data, time: new Date(second * 1000) }) as GameEvent;
 
 describe("Spielverlauf", () => {
+  it("teilt eine Bombe je zur Haelfte auf beide Werfer auf", () => {
+    const hits = (...events: GameEvent[]) =>
+      getEventHits(events).map(({ cups }) => cups);
+    const first = event("hit", 0, 0, 0, { cupIndex: 4 });
+    const cups = { cupIndex1: 4, cupIndex2: 1, cupIndex3: 2 };
+    const bomb = event("bomb", 0, 1, 0, cups);
+    expect(hits(event("miss", 1), first, bomb)).toEqual([0, 1.5, 1.5]);
+    // Ein Bouncer-Becher extra geht an den, der gebounct hat
+    const bouncer = { ...cups, cupIndex4: 5, bouncer: true };
+    expect(hits(first, event("bomb", 0, 1, 0, bouncer))).toEqual([1.5, 2.5]);
+    expect(
+      hits(event("bouncer", 0, 0, 0, { cupIndex1: 4, cupIndex2: 3 }), bomb),
+    ).toEqual([2.5, 1.5]);
+    // Eigener Becher des Gegners zwischen den Baellen
+    expect(hits(first, event("owncup", 1, 1, 0, { cups: [7] }), bomb)).toEqual([
+      1.5, 1, 1.5,
+    ]);
+    // Der erste Ball steht nicht im Verlauf
+    expect(hits(bomb)).toEqual([2]);
+  });
+
   it("gibt eigene Becher dem Gegner und zaehlt den ersten Becher einer Bombe nicht nochmal", () => {
     expect(getEventScore(event("owncup", 0, 0, 0, { cups: [1, 2] }))).toEqual({
       side: 1,

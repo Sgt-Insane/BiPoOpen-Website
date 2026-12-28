@@ -11,6 +11,7 @@ import {
   getHittableCups,
   getStandingCups,
   getTeamPoints,
+  getTurnPoints,
   getPlayerPoints,
   previewHit,
   replay,
@@ -22,6 +23,7 @@ import {
 import { CUP_COUNT } from "../../src/stats/formations";
 import { getGameEvents, toGameDetail } from "../../src/knecht/live";
 import { getEventScore } from "../../src/stats/cupHistory";
+import { getEventHits } from "../../src/stats/throwStats";
 import type { Game } from "../../src/game";
 
 const DEPTH = Number(process.env.KNECHT_DEPTH ?? 4);
@@ -140,6 +142,19 @@ const checkInvariants = (
   getGameEvents(state).forEach((event) => {
     const { side, cups } = getEventScore(event);
     cupsPerTeam[side] += cups;
+  });
+  // Treffer je Eintrag auf der Webseite = Gutschrift im Regelwerk. Marker stehen nur im Verlauf, der Siegpunkt haengt am letzten Eintrag
+  const markers = ["reRack", "nachwurf", "overtime", "turnStart"];
+  const gameEvents = getGameEvents(state);
+  const eventHits = getEventHits(gameEvents).filter(
+    (_, index) => !markers.includes(gameEvents[index]!.type),
+  );
+  eventHits.forEach(({ cups }, index) => {
+    const bonus = index === state.turns.length - 1 ? state.victoryBonus : 0;
+    expect(
+      getTurnPoints(state, index),
+      `Treffer je Eintrag ${context()}`,
+    ).toBeCloseTo(cups + bonus, 2);
   });
   const points = getTeamPoints(state);
   [0, 1].forEach((team) => {

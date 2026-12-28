@@ -251,6 +251,7 @@ const sections: Section[] = [
           "Beide Bälle im letzten Becher = direkt gewonnen, ohne Gentleman's Rule.",
           "Ist der letzte Becher getroffen, endet dieser Ball – auch bei On-Fire oder beim Nachwerfen. Die übrigen Bälle der Runde dürfen nur noch auf diesen Becher geworfen werden.",
           "Endet ein Spiel punktgleich (z. B. durch einen Deathcup im Nachwurf), bekommt der Sieger in der Statistik einen Siegpunkt.",
+          "Halbe Treffer (Bombe, eigene Becher) bleiben halbe Treffer und zählen so im Ergebnis, im Profil und in der Rangliste. Eigene Becher gegen drei Spieler zählen je ein Drittel.",
         ],
       },
       {

@@ -1,5 +1,6 @@
 import {
   getCupHistory,
+  getEventHits,
   getEventScore,
   getMediaUrl,
   getTrickshotThrows,
@@ -185,8 +186,8 @@ export const buildCupChart = (
 ) => {
   const { events, sides } = game;
   const running: Pair<number> = [0, 0];
-  const scores = events.map((event) => {
-    const { side, cups } = getEventScore(event);
+  // Eine Bombe zaehlt je zur Haelfte fuer beide Werfer
+  const scores = getEventHits(events).map(({ side, cups }) => {
     running[side] += cups;
     return [...running] as Pair<number>;
   });
