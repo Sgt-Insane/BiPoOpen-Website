@@ -1,6 +1,5 @@
 import {
   createLiveState,
-  DEFAULT_PUSH_PREFERENCES,
   type GameCreate,
   type LiveState,
   type PushMessage,
@@ -63,7 +62,7 @@ it("merkt sich Einstellungen und behaelt sie bei erneuter Anmeldung", async () =
     subscription: device("a"),
   });
   expect(created).toEqual({
-    preferences: DEFAULT_PUSH_PREFERENCES,
+    preferences: ALL, // ein neues Geraet bekommt alles
     followedPlayers: [],
   });
   await api.admin.games.post(game(["Anna", "Ben"]));
@@ -166,7 +165,7 @@ it("meldet ein Live-Spiel mit dem ersten Wurf und ein Live-Video, je Spiel nur e
       subscription: device(name),
       settings: { preferences: { ...ALL, ...preferences }, followedPlayerIds },
     });
-  await api.guest.push.subscription.put({ subscription: device("neu") }); // anfangs aus
+  await add("aus", { liveGames: "off", livestreams: "off" });
   await add("folgt", { liveGames: "followed" }, [anna.id]);
   await add("folgt-niemand", { liveGames: "followed", livestreams: "off" });
   await add("ich", {});

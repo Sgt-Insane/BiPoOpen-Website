@@ -29,9 +29,8 @@ export const DEFAULT_PUSH_PREFERENCES: PushPreferences = {
   openGames: "all",
   leagueGames: "all",
   tournamentResults: "all",
-  // Erst auf Wunsch, sonst kaemen zu jedem Spiel zwei Nachrichten
-  liveGames: "off",
-  livestreams: "off",
+  liveGames: "all",
+  livestreams: "all",
   appUpdates: "all",
 };
 export const MAX_FOLLOWED_PLAYERS = 50;
