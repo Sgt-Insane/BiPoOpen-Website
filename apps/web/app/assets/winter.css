@@ -1,30 +1,5 @@
 /* Winterdeko, nur mit html.bp-winter (composables/useWinter.ts) */
 
-/* ---------- Weihnachtsmuetze auf Avataren ---------- */
-
-/* Zero-Specificity in einer Layer: Positionierungen der Aufrufer (absolute o.ae.) gewinnen immer */
-@layer base {
-  :where(html.bp-winter .PlayerAvatar:not(.is-team)) {
-    position: relative;
-  }
-}
-
-/* Muetze sitzt schraeg auf dem Kreisrand bei ca. "halb elf" (14.6 % = Punkt auf dem Kreis bei 135 Grad),
-   waechst mit dem Avatar, wird bei grossen Profilbildern aber nicht riesig */
-html.bp-winter .PlayerAvatar:not(.is-team)::after {
-  --hat: min(50%, 34px);
-  content: "";
-  position: absolute;
-  left: calc(14.6% - var(--hat) * 0.5);
-  top: calc(14.6% - var(--hat) * 0.68);
-  width: var(--hat);
-  height: var(--hat);
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M9 45C10 29 20 15 36 11.5C46 9.5 54.5 13 57.5 22.5C52 19.5 46.5 20 43.5 23.5C48 30 50.5 36.5 51.5 43Z' fill='%23D93445'/%3E%3Cpath d='M36 11.5C46 9.5 54.5 13 57.5 22.5C52 19.5 46.5 20 43.5 23.5C41 19 38 15 36 11.5Z' fill='%23B32536'/%3E%3Ccircle cx='57' cy='24.5' r='6.5' fill='%23fff' stroke='%23CBD3DD' stroke-width='1.2'/%3E%3Crect x='4' y='38.5' width='52' height='13' rx='6.5' fill='%23fff' stroke='%23CBD3DD' stroke-width='1.2' transform='rotate(-5 30 45)'/%3E%3C/svg%3E")
-    center / contain no-repeat;
-  transform: rotate(-22deg);
-  pointer-events: none;
-}
-
 /* ---------- Schnee auf der Bottom-Nav (mobil) ---------- */
 
 /* Schneedecke: liegt auf der Oberkante, wellig nach oben, mit ein paar Ueberhaengen nach unten */
