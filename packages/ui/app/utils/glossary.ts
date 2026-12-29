@@ -65,10 +65,6 @@ export const GLOSSARY = {
     term: "Gentleman’s Rule / Nachwurf",
     text: "Ist der letzte Becher gefallen, wirft das andere Team abwechselnd weiter: Jeder Treffer bringt einen weiteren Wurf, Balls Back je Ball noch einen dazu. Reihenfolge: beide werfen, dann On Fire, Balls Back und die übrigen Würfe. Trifft es alle, geht es in die Verlängerung.",
   },
-  liga: {
-    term: "Liga & Cup",
-    text: "Die BiPo League: Teams spielen eine Saison mit Hin- und Rückrunde, dazu den League Cup im K.-o.-Modus. Tabelle: SP = Spiele · S = Siege · N = Niederlagen · DIFF = Trefferdifferenz · Trend = letzte 5 Spiele.",
-  },
   tableColumns: {
     term: "Tabellenspalten",
     text: "SP = Spiele · S = Siege · N = Niederlagen · DIFF = Trefferdifferenz · Trend = letzte 5 Spiele (S/N), neuestes rechts.",

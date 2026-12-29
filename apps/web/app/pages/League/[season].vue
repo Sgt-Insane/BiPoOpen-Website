@@ -124,12 +124,7 @@ usePageMeta(
     }"
   >
     <header class="head bp-white-band bp-white-band--top">
-      <h1 class="bp-title">
-        BiPo League
-        <InfoWord term="liga" class="info"
-          ><i class="pi pi-info-circle"
-        /></InfoWord>
-      </h1>
+      <h1 class="bp-title">BiPo League</h1>
       <PillSelect
         v-if="seasonOptions.length > 1"
         :model-value="season"
@@ -186,14 +181,6 @@ usePageMeta(
 }
 .head .bp-title {
   white-space: nowrap;
-}
-.info {
-  min-width: 32px;
-  min-height: 32px;
-  margin: -6px 0 -6px -8px;
-  font-size: 0.55em;
-  opacity: 0.55;
-  vertical-align: middle;
 }
 .bar {
   position: sticky;
