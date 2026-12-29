@@ -134,7 +134,7 @@ describe("Vom Tisch", () => {
         type: "trickshot",
         data: { catcherIndex: 0 },
       }),
-    ).toBe("Trickshot verfehlt · vom Tisch");
+    ).toBe("Trickshot · Airball (zählt nicht als Airball)");
     const events = getGameEvents(game.state.value);
     expect(getEventIcon(events[0] as Parameters<typeof getEventIcon>[0])).toBe(
       "offTable",

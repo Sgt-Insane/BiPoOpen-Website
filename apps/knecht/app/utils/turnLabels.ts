@@ -64,6 +64,8 @@ export const getTurnLabel = (
       ? `Verfehlt · Ball zurück bei ${catcher} (Trickshot)`
       : "Verfehlt · Ball zurück (Trickshot)";
   }
+  if (isTrickshotOver(turn, previous))
+    return "Trickshot · Airball (zählt nicht als Airball)";
   if (turn.type === "miss" && (data.edge || isOffTable(turn)))
     return [
       isTrickshotThrow(turn, previous) && isOffTable(turn)
