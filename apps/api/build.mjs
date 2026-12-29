@@ -22,24 +22,19 @@ const buildOptions = {
 };
 
 // Braucht die API beim Start neben server.mjs (src/tasks/setup.ts)
-const copyFiles = (folder) => {
+const copyMigrations = (folder) => {
   cpSync(`${root}../../packages/db/prisma/migrations`, `${folder}/migrations`, {
     recursive: true,
   });
-  cpSync(
-    `${root}../../packages/db/src/import/league-logos`,
-    `${folder}/league-logos`,
-    { recursive: true },
-  );
 };
 
 // Fuer "pnpm build:watch:api"
 export const watch = async (options) => {
-  copyFiles(dirname(options.outfile));
+  copyMigrations(dirname(options.outfile));
   await (await context({ ...buildOptions, ...options })).watch();
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  copyFiles(`${root}dist`);
+  copyMigrations(`${root}dist`);
   await build(buildOptions);
 }

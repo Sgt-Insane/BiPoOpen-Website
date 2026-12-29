@@ -19,6 +19,7 @@ import { createPush, type PushConfig, type SendPush } from "./push/service";
 import { pushRoutes } from "./push/routes";
 import { registrationRoutes } from "./registrations/routes";
 import { shotRoutes } from "./shots/routes";
+import { snapshotRoutes } from "./snapshot/routes";
 import { statsRoutes } from "./stats/routes";
 import { createStats, type Stats } from "./stats/store";
 
@@ -80,6 +81,7 @@ export const createApp = ({
       .use(pushRoutes(db, push))
       .use(registrationRoutes(db, stats, media))
       .use(shotRoutes(db, stats))
+      .use(snapshotRoutes(db))
       .use(mediaRoutes(db, stats, media))
   );
 };

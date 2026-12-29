@@ -1,0 +1,1332 @@
+{
+  "media": [],
+  "players": [
+    {
+      "id": "6f9149e7-f095-5c07-ba14-5a80d4aa0e55",
+      "name": "Rene Rot",
+      "slug": "rene-rot"
+    },
+    {
+      "id": "fff93ff1-dec5-54a6-8836-86058932eb31",
+      "name": "René Rot",
+      "slug": "rene-rot-2"
+    },
+    {
+      "id": "ba674f80-f6ad-5372-9446-d234d9df6d14",
+      "name": "Anna Alt",
+      "slug": "anna-alt"
+    },
+    {
+      "id": "69e955f0-c478-5822-a304-cc853af27b5e",
+      "name": "Ben Bunt",
+      "slug": "ben-bunt"
+    },
+    {
+      "id": "ca031009-5915-5e17-8ebe-869ac65c2dde",
+      "name": "Cem Blau",
+      "slug": "cem-blau"
+    },
+    {
+      "id": "cd0edc3a-9fc0-5491-9a51-ccbe46ee3766",
+      "name": "David Jones",
+      "slug": "david-jones"
+    },
+    {
+      "id": "de1e2548-2386-5448-be85-ed45673825d9",
+      "name": "Jonas Weck",
+      "slug": "jonas-weck"
+    },
+    {
+      "id": "2c297c33-376a-52db-9e86-2dff7a267a77",
+      "name": "Matthias Weck",
+      "slug": "matthias-weck"
+    },
+    {
+      "id": "a3552315-e565-5ad9-aadb-5f37f2c659c9",
+      "name": "Simon Weck",
+      "slug": "simon-weck"
+    },
+    {
+      "id": "32163a66-e620-5770-9ccc-6a4f3f40de55",
+      "name": "Patrick Pohlmann",
+      "slug": "patrick-pohlmann"
+    },
+    {
+      "id": "84ea549a-da0a-516a-8efe-dd74d45a6a1d",
+      "name": "Daniel Wonnemann",
+      "slug": "daniel-wonnemann"
+    },
+    {
+      "id": "fbedec5c-8e7a-53d9-96de-a3ffde2fce2b",
+      "name": "Matthias Gunter",
+      "slug": "matthias-gunter"
+    },
+    {
+      "id": "b5003085-91a5-5108-b323-25820e9937c4",
+      "name": "Leon Rose",
+      "slug": "leon-rose"
+    },
+    {
+      "id": "d335928b-4eb0-5a11-a8aa-b246b8882aa8",
+      "name": "Sara Schlautmann",
+      "slug": "sara-schlautmann"
+    },
+    {
+      "id": "dd719845-8428-5c71-85d5-39f4fffe1ebd",
+      "name": "Jerome Campigotto",
+      "slug": "jerome-campigotto"
+    },
+    {
+      "id": "6eacab40-28ab-56d5-9b92-3a8c318e1423",
+      "name": "Nick Brinkrolf",
+      "slug": "nick-brinkrolf"
+    },
+    {
+      "id": "af7946d5-1f46-5a6b-a4f4-a98c36eb06a2",
+      "name": "Giulia Sanio",
+      "slug": "giulia-sanio"
+    },
+    {
+      "id": "ec840653-e53a-59f7-b772-3e1cb86e3a46",
+      "name": "Jens Schauf",
+      "slug": "jens-schauf"
+    },
+    {
+      "id": "d2f46645-fdfe-595b-bc89-88db53c45b0b",
+      "name": "Fritz Falkenreck",
+      "slug": "fritz-falkenreck"
+    },
+    {
+      "id": "96b26942-92ea-592d-b614-9cb761a2903c",
+      "name": "Sally Hollenbeck",
+      "slug": "sally-hollenbeck"
+    },
+    {
+      "id": "0e0eb492-23dc-5a78-8cdc-3bc76ee9663a",
+      "name": "Janine Pergande",
+      "slug": "janine-pergande"
+    },
+    {
+      "id": "920f4eac-05c8-5cea-b61a-78e860bb027b",
+      "name": "Michael Pohlmann",
+      "slug": "michael-pohlmann"
+    },
+    {
+      "id": "f68956f8-741c-51b5-974e-0383ab6cfbda",
+      "name": "Nele Wonnemann",
+      "slug": "nele-wonnemann"
+    },
+    {
+      "id": "f2998e24-e431-5f3b-b63a-63be528a58c1",
+      "name": "Fynn Schwedes",
+      "slug": "fynn-schwedes"
+    },
+    {
+      "id": "d6770ef7-6514-5a77-8fc7-244bcc7d8015",
+      "name": "Leo Heinrichsmeier",
+      "slug": "leo-heinrichsmeier"
+    },
+    {
+      "id": "2da16f9e-29d7-5a7d-a065-e942468241c6",
+      "name": "Christina Zellmer",
+      "slug": "christina-zellmer"
+    },
+    {
+      "id": "1d923342-b6c7-5494-9843-0e3178378d29",
+      "name": "Dana Pohlmann",
+      "slug": "dana-pohlmann"
+    },
+    {
+      "id": "0c0f38c6-374c-5308-addf-b205eb5c10a5",
+      "name": "Michelle Langer",
+      "slug": "michelle-langer"
+    },
+    {
+      "id": "4890494a-28ec-553f-8a0c-cfad8ec2cc62",
+      "name": "Annabell Kramme",
+      "slug": "annabell-kramme"
+    },
+    {
+      "id": "e94fef4d-7e34-5ca0-8186-5324b64a0863",
+      "name": "Leo Straub",
+      "slug": "leo-straub"
+    },
+    {
+      "id": "c87fb002-fcf6-502d-a100-c6a3a73d1ce0",
+      "name": "Michael Weck",
+      "slug": "michael-weck"
+    }
+  ],
+  "teams": [
+    {
+      "id": "9c10449f-9831-5d8d-9008-c4a5145d67cc",
+      "name": "A"
+    },
+    {
+      "id": "db4111b3-d0a7-5e87-825b-a5d53f8ac0b4",
+      "name": "B"
+    },
+    {
+      "id": "db7b2fed-7722-552f-95e0-bd2361620a87",
+      "name": "Hangover Heroes"
+    },
+    {
+      "id": "11dbeff0-4d6d-5bfc-8d13-572cb2a67194",
+      "name": "Hopfenstreife"
+    },
+    {
+      "id": "7b50c11f-da39-5eda-9e68-e8d6c7139209",
+      "name": "Cupfire Squad"
+    },
+    {
+      "id": "2716b6d2-5699-5026-b86a-3a913a377b5e",
+      "name": "Lokomotive Wiedenbrück"
+    },
+    {
+      "id": "8e18a1df-8343-5692-881a-b62705352f29",
+      "name": "Don Promillo"
+    },
+    {
+      "id": "7586efce-40a2-5d4f-9b0a-66a4c98bb383",
+      "name": "Wonne"
+    },
+    {
+      "id": "3476399f-a9af-50c1-8add-bb2efb104b29",
+      "name": "El Gunto"
+    },
+    {
+      "id": "7980e1bc-cb38-5e5a-9907-528dbb2dbb17",
+      "name": "BPC Likör"
+    },
+    {
+      "id": "27dcdfb1-64ad-5a78-8383-0082fc197fdb",
+      "name": "Schlauti Saufmann"
+    },
+    {
+      "id": "08ada87b-d829-5bc6-98e8-7b9574a4fdae",
+      "name": "FC Pongus Longus"
+    },
+    {
+      "id": "c9495d9d-8423-5f89-8053-6aeb47f42e7f",
+      "name": "BPC Knick"
+    },
+    {
+      "id": "4dc18e86-3e1c-5143-b869-e8c5dfd5b4d4",
+      "name": "Ostgold"
+    },
+    {
+      "id": "a02663ef-d61d-5f3b-8f15-baffdb5f03e3",
+      "name": "Schaufautomat"
+    },
+    {
+      "id": "56690861-8303-5744-b675-0b402bd0900c",
+      "name": "Anime Dude"
+    },
+    {
+      "id": "705ffb68-aae8-5a19-bfcc-b0f67956c93c",
+      "name": "SallyWin All-in"
+    },
+    {
+      "id": "8e8b32d5-d16b-5eb4-82cd-e5448818f153",
+      "name": "4Fisch"
+    },
+    {
+      "id": "810c64e8-f78c-5852-bcb7-c40bc17ebfdb",
+      "name": "Sgt. Insane"
+    },
+    {
+      "id": "e0f3e42b-abb9-5d39-91db-ac2a36a97e5d",
+      "name": "Parmigiano Beer-Giano"
+    },
+    {
+      "id": "b8ec0f87-ac78-530f-b543-b01264e27b0d",
+      "name": "JP Pongande"
+    },
+    {
+      "id": "0f7dc130-5549-596c-a832-3639f6825cc4",
+      "name": "Bruderluie"
+    },
+    {
+      "id": "c53e4c20-d1d5-5811-8e41-3a82b73da1e8",
+      "name": "Shot Queen"
+    },
+    {
+      "id": "61571255-de40-55f1-a00b-9d0f5947e1ba",
+      "name": "Dunk-King"
+    },
+    {
+      "id": "274bef20-127b-5496-af11-e01ac8b30449",
+      "name": "LiterLeo"
+    },
+    {
+      "id": "ef60f397-199b-58ee-8845-b270af53c432",
+      "name": "Pongskedi Helau"
+    },
+    {
+      "id": "b97a90e8-3602-5475-bdea-b27f392f7f56",
+      "name": "Laufbier-Legende"
+    },
+    {
+      "id": "b91917b2-fb2c-514c-85b1-9400676ac4ca",
+      "name": "Die Bierpong-Pädagogin"
+    },
+    {
+      "id": "abcb0d8e-979e-5a46-be46-42cb5588f343",
+      "name": "Trinkerbell"
+    },
+    {
+      "id": "a823ad9c-8625-59c8-bd28-fad1ab687da4",
+      "name": "Walter Frosch Gedächtniskapelle e.V.",
+      "shortName": "1. WFGK"
+    },
+    {
+      "id": "03453f37-a308-556d-a778-04a501211bee",
+      "name": "Michael Weck"
+    }
+  ],
+  "teamMembers": [
+    {
+      "teamId": "9c10449f-9831-5d8d-9008-c4a5145d67cc",
+      "position": 0,
+      "playerId": "ba674f80-f6ad-5372-9446-d234d9df6d14"
+    },
+    {
+      "teamId": "9c10449f-9831-5d8d-9008-c4a5145d67cc",
+      "position": 1,
+      "playerId": "69e955f0-c478-5822-a304-cc853af27b5e"
+    },
+    {
+      "teamId": "db4111b3-d0a7-5e87-825b-a5d53f8ac0b4",
+      "position": 0,
+      "playerId": "ca031009-5915-5e17-8ebe-869ac65c2dde"
+    },
+    {
+      "teamId": "db4111b3-d0a7-5e87-825b-a5d53f8ac0b4",
+      "position": 1,
+      "playerId": "6f9149e7-f095-5c07-ba14-5a80d4aa0e55"
+    },
+    {
+      "teamId": "db7b2fed-7722-552f-95e0-bd2361620a87",
+      "position": 0,
+      "playerId": "cd0edc3a-9fc0-5491-9a51-ccbe46ee3766"
+    },
+    {
+      "teamId": "11dbeff0-4d6d-5bfc-8d13-572cb2a67194",
+      "position": 0,
+      "playerId": "de1e2548-2386-5448-be85-ed45673825d9"
+    },
+    {
+      "teamId": "7b50c11f-da39-5eda-9e68-e8d6c7139209",
+      "position": 0,
+      "playerId": "2c297c33-376a-52db-9e86-2dff7a267a77"
+    },
+    {
+      "teamId": "2716b6d2-5699-5026-b86a-3a913a377b5e",
+      "position": 0,
+      "playerId": "a3552315-e565-5ad9-aadb-5f37f2c659c9"
+    },
+    {
+      "teamId": "8e18a1df-8343-5692-881a-b62705352f29",
+      "position": 0,
+      "playerId": "32163a66-e620-5770-9ccc-6a4f3f40de55"
+    },
+    {
+      "teamId": "7586efce-40a2-5d4f-9b0a-66a4c98bb383",
+      "position": 0,
+      "playerId": "84ea549a-da0a-516a-8efe-dd74d45a6a1d"
+    },
+    {
+      "teamId": "3476399f-a9af-50c1-8add-bb2efb104b29",
+      "position": 0,
+      "playerId": "fbedec5c-8e7a-53d9-96de-a3ffde2fce2b"
+    },
+    {
+      "teamId": "7980e1bc-cb38-5e5a-9907-528dbb2dbb17",
+      "position": 0,
+      "playerId": "b5003085-91a5-5108-b323-25820e9937c4"
+    },
+    {
+      "teamId": "27dcdfb1-64ad-5a78-8383-0082fc197fdb",
+      "position": 0,
+      "playerId": "d335928b-4eb0-5a11-a8aa-b246b8882aa8"
+    },
+    {
+      "teamId": "08ada87b-d829-5bc6-98e8-7b9574a4fdae",
+      "position": 0,
+      "playerId": "dd719845-8428-5c71-85d5-39f4fffe1ebd"
+    },
+    {
+      "teamId": "c9495d9d-8423-5f89-8053-6aeb47f42e7f",
+      "position": 0,
+      "playerId": "6eacab40-28ab-56d5-9b92-3a8c318e1423"
+    },
+    {
+      "teamId": "4dc18e86-3e1c-5143-b869-e8c5dfd5b4d4",
+      "position": 0,
+      "playerId": "af7946d5-1f46-5a6b-a4f4-a98c36eb06a2"
+    },
+    {
+      "teamId": "a02663ef-d61d-5f3b-8f15-baffdb5f03e3",
+      "position": 0,
+      "playerId": "ec840653-e53a-59f7-b772-3e1cb86e3a46"
+    },
+    {
+      "teamId": "56690861-8303-5744-b675-0b402bd0900c",
+      "position": 0,
+      "playerId": "d2f46645-fdfe-595b-bc89-88db53c45b0b"
+    },
+    {
+      "teamId": "705ffb68-aae8-5a19-bfcc-b0f67956c93c",
+      "position": 0,
+      "playerId": "96b26942-92ea-592d-b614-9cb761a2903c"
+    },
+    {
+      "teamId": "8e8b32d5-d16b-5eb4-82cd-e5448818f153",
+      "position": 0,
+      "playerId": "cd0edc3a-9fc0-5491-9a51-ccbe46ee3766"
+    },
+    {
+      "teamId": "810c64e8-f78c-5852-bcb7-c40bc17ebfdb",
+      "position": 0,
+      "playerId": "2c297c33-376a-52db-9e86-2dff7a267a77"
+    },
+    {
+      "teamId": "e0f3e42b-abb9-5d39-91db-ac2a36a97e5d",
+      "position": 0,
+      "playerId": "dd719845-8428-5c71-85d5-39f4fffe1ebd"
+    },
+    {
+      "teamId": "b8ec0f87-ac78-530f-b543-b01264e27b0d",
+      "position": 0,
+      "playerId": "0e0eb492-23dc-5a78-8cdc-3bc76ee9663a"
+    },
+    {
+      "teamId": "0f7dc130-5549-596c-a832-3639f6825cc4",
+      "position": 0,
+      "playerId": "920f4eac-05c8-5cea-b61a-78e860bb027b"
+    },
+    {
+      "teamId": "c53e4c20-d1d5-5811-8e41-3a82b73da1e8",
+      "position": 0,
+      "playerId": "f68956f8-741c-51b5-974e-0383ab6cfbda"
+    },
+    {
+      "teamId": "61571255-de40-55f1-a00b-9d0f5947e1ba",
+      "position": 0,
+      "playerId": "f2998e24-e431-5f3b-b63a-63be528a58c1"
+    },
+    {
+      "teamId": "274bef20-127b-5496-af11-e01ac8b30449",
+      "position": 0,
+      "playerId": "d6770ef7-6514-5a77-8fc7-244bcc7d8015"
+    },
+    {
+      "teamId": "ef60f397-199b-58ee-8845-b270af53c432",
+      "position": 0,
+      "playerId": "2da16f9e-29d7-5a7d-a065-e942468241c6"
+    },
+    {
+      "teamId": "b97a90e8-3602-5475-bdea-b27f392f7f56",
+      "position": 0,
+      "playerId": "1d923342-b6c7-5494-9843-0e3178378d29"
+    },
+    {
+      "teamId": "b91917b2-fb2c-514c-85b1-9400676ac4ca",
+      "position": 0,
+      "playerId": "0c0f38c6-374c-5308-addf-b205eb5c10a5"
+    },
+    {
+      "teamId": "abcb0d8e-979e-5a46-be46-42cb5588f343",
+      "position": 0,
+      "playerId": "4890494a-28ec-553f-8a0c-cfad8ec2cc62"
+    },
+    {
+      "teamId": "a823ad9c-8625-59c8-bd28-fad1ab687da4",
+      "position": 0,
+      "playerId": "e94fef4d-7e34-5ca0-8186-5324b64a0863"
+    },
+    {
+      "teamId": "03453f37-a308-556d-a778-04a501211bee",
+      "position": 0,
+      "playerId": "c87fb002-fcf6-502d-a100-c6a3a73d1ce0"
+    }
+  ],
+  "competitions": [
+    {
+      "id": "a1857ca7-fbdb-52c8-8480-3a7d8f9efbaf",
+      "type": "tournament",
+      "name": "Weck BiPo Open 2020",
+      "slug": "weck-bipo-open-2020",
+      "startsAt": "2020-10-24T12:00:00.000Z",
+      "isRanked": true,
+      "locationId": "4a6cf2e0-6897-5290-8907-aef55b63989a",
+      "settings": {
+        "groupCount": 1,
+        "advancingTeamsPerGroup": 2,
+        "trackPlayerShots": true,
+        "hasScores": false
+      }
+    },
+    {
+      "id": "1dc656f6-7790-5d80-833b-5eda4c361a8c",
+      "type": "tournament",
+      "name": "Weck BiPo Open 2027",
+      "slug": "weck-bipo-open-2027",
+      "startsAt": "2027-06-26T12:00:00.000Z",
+      "isNext": true,
+      "locationId": "4a6cf2e0-6897-5290-8907-aef55b63989a",
+      "settings": {
+        "groupCount": 8,
+        "advancingTeamsPerGroup": 2,
+        "trackPlayerShots": true,
+        "hasScores": true
+      }
+    },
+    {
+      "id": "0c3dacb4-fcc6-555a-80dd-ddeeac3e15d5",
+      "type": "league",
+      "name": "BiPo League 2025/26, 1. Liga",
+      "slug": "league-2025-26-1",
+      "season": "2025-26",
+      "division": 1,
+      "settings": {
+        "finalFourSeeds": 4,
+        "highlightTopSlots": 4,
+        "promotionSlots": 0,
+        "relegationSlots": 3
+      }
+    },
+    {
+      "id": "e6b39e3a-732a-5233-a2b0-36d15ce178dc",
+      "type": "league",
+      "name": "BiPo League 2026/27, 1. Liga",
+      "slug": "league-2026-27-1",
+      "season": "2026-27",
+      "division": 1,
+      "settings": {
+        "finalFourSeeds": 4,
+        "highlightTopSlots": 4,
+        "promotionSlots": 0,
+        "relegationSlots": 3
+      }
+    },
+    {
+      "id": "77d54bc7-c2e8-526d-8aea-1a561ae214a1",
+      "type": "league",
+      "name": "BiPo League 2026/27, 2. Liga",
+      "slug": "league-2026-27-2",
+      "season": "2026-27",
+      "division": 2,
+      "settings": {
+        "finalFourSeeds": 4,
+        "highlightTopSlots": 0,
+        "promotionSlots": 3,
+        "relegationSlots": 0
+      }
+    },
+    {
+      "id": "a04f9adb-3809-5efa-b7dc-c41f8834eb10",
+      "type": "cup",
+      "name": "BiPo League Cup 2026/27",
+      "slug": "cup-2026-27",
+      "season": "2026-27",
+      "settings": {}
+    }
+  ],
+  "competitionTeams": [
+    {
+      "competitionId": "a1857ca7-fbdb-52c8-8480-3a7d8f9efbaf",
+      "teamId": "9c10449f-9831-5d8d-9008-c4a5145d67cc"
+    },
+    {
+      "competitionId": "a1857ca7-fbdb-52c8-8480-3a7d8f9efbaf",
+      "teamId": "db4111b3-d0a7-5e87-825b-a5d53f8ac0b4"
+    },
+    {
+      "competitionId": "0c3dacb4-fcc6-555a-80dd-ddeeac3e15d5",
+      "teamId": "db7b2fed-7722-552f-95e0-bd2361620a87",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "0c3dacb4-fcc6-555a-80dd-ddeeac3e15d5",
+      "teamId": "11dbeff0-4d6d-5bfc-8d13-572cb2a67194",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "0c3dacb4-fcc6-555a-80dd-ddeeac3e15d5",
+      "teamId": "7b50c11f-da39-5eda-9e68-e8d6c7139209",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "0c3dacb4-fcc6-555a-80dd-ddeeac3e15d5",
+      "teamId": "2716b6d2-5699-5026-b86a-3a913a377b5e",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "0c3dacb4-fcc6-555a-80dd-ddeeac3e15d5",
+      "teamId": "8e18a1df-8343-5692-881a-b62705352f29",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "0c3dacb4-fcc6-555a-80dd-ddeeac3e15d5",
+      "teamId": "7586efce-40a2-5d4f-9b0a-66a4c98bb383",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "0c3dacb4-fcc6-555a-80dd-ddeeac3e15d5",
+      "teamId": "3476399f-a9af-50c1-8add-bb2efb104b29",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "0c3dacb4-fcc6-555a-80dd-ddeeac3e15d5",
+      "teamId": "7980e1bc-cb38-5e5a-9907-528dbb2dbb17",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "0c3dacb4-fcc6-555a-80dd-ddeeac3e15d5",
+      "teamId": "27dcdfb1-64ad-5a78-8383-0082fc197fdb",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "0c3dacb4-fcc6-555a-80dd-ddeeac3e15d5",
+      "teamId": "08ada87b-d829-5bc6-98e8-7b9574a4fdae",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "0c3dacb4-fcc6-555a-80dd-ddeeac3e15d5",
+      "teamId": "c9495d9d-8423-5f89-8053-6aeb47f42e7f",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "0c3dacb4-fcc6-555a-80dd-ddeeac3e15d5",
+      "teamId": "4dc18e86-3e1c-5143-b869-e8c5dfd5b4d4",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "0c3dacb4-fcc6-555a-80dd-ddeeac3e15d5",
+      "teamId": "a02663ef-d61d-5f3b-8f15-baffdb5f03e3",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "0c3dacb4-fcc6-555a-80dd-ddeeac3e15d5",
+      "teamId": "56690861-8303-5744-b675-0b402bd0900c",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "0c3dacb4-fcc6-555a-80dd-ddeeac3e15d5",
+      "teamId": "705ffb68-aae8-5a19-bfcc-b0f67956c93c",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "e6b39e3a-732a-5233-a2b0-36d15ce178dc",
+      "teamId": "8e8b32d5-d16b-5eb4-82cd-e5448818f153",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "e6b39e3a-732a-5233-a2b0-36d15ce178dc",
+      "teamId": "11dbeff0-4d6d-5bfc-8d13-572cb2a67194",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "e6b39e3a-732a-5233-a2b0-36d15ce178dc",
+      "teamId": "810c64e8-f78c-5852-bcb7-c40bc17ebfdb",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "e6b39e3a-732a-5233-a2b0-36d15ce178dc",
+      "teamId": "2716b6d2-5699-5026-b86a-3a913a377b5e",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "e6b39e3a-732a-5233-a2b0-36d15ce178dc",
+      "teamId": "8e18a1df-8343-5692-881a-b62705352f29",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "e6b39e3a-732a-5233-a2b0-36d15ce178dc",
+      "teamId": "7586efce-40a2-5d4f-9b0a-66a4c98bb383",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "e6b39e3a-732a-5233-a2b0-36d15ce178dc",
+      "teamId": "3476399f-a9af-50c1-8add-bb2efb104b29",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "e6b39e3a-732a-5233-a2b0-36d15ce178dc",
+      "teamId": "7980e1bc-cb38-5e5a-9907-528dbb2dbb17",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "e6b39e3a-732a-5233-a2b0-36d15ce178dc",
+      "teamId": "27dcdfb1-64ad-5a78-8383-0082fc197fdb",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "e6b39e3a-732a-5233-a2b0-36d15ce178dc",
+      "teamId": "a02663ef-d61d-5f3b-8f15-baffdb5f03e3",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "e6b39e3a-732a-5233-a2b0-36d15ce178dc",
+      "teamId": "56690861-8303-5744-b675-0b402bd0900c",
+      "withdrawn": true
+    },
+    {
+      "competitionId": "e6b39e3a-732a-5233-a2b0-36d15ce178dc",
+      "teamId": "705ffb68-aae8-5a19-bfcc-b0f67956c93c",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "77d54bc7-c2e8-526d-8aea-1a561ae214a1",
+      "teamId": "e0f3e42b-abb9-5d39-91db-ac2a36a97e5d",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "77d54bc7-c2e8-526d-8aea-1a561ae214a1",
+      "teamId": "4dc18e86-3e1c-5143-b869-e8c5dfd5b4d4",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "77d54bc7-c2e8-526d-8aea-1a561ae214a1",
+      "teamId": "b8ec0f87-ac78-530f-b543-b01264e27b0d",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "77d54bc7-c2e8-526d-8aea-1a561ae214a1",
+      "teamId": "0f7dc130-5549-596c-a832-3639f6825cc4",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "77d54bc7-c2e8-526d-8aea-1a561ae214a1",
+      "teamId": "c53e4c20-d1d5-5811-8e41-3a82b73da1e8",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "77d54bc7-c2e8-526d-8aea-1a561ae214a1",
+      "teamId": "61571255-de40-55f1-a00b-9d0f5947e1ba",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "77d54bc7-c2e8-526d-8aea-1a561ae214a1",
+      "teamId": "274bef20-127b-5496-af11-e01ac8b30449",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "77d54bc7-c2e8-526d-8aea-1a561ae214a1",
+      "teamId": "ef60f397-199b-58ee-8845-b270af53c432",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "77d54bc7-c2e8-526d-8aea-1a561ae214a1",
+      "teamId": "b97a90e8-3602-5475-bdea-b27f392f7f56",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "77d54bc7-c2e8-526d-8aea-1a561ae214a1",
+      "teamId": "b91917b2-fb2c-514c-85b1-9400676ac4ca",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "77d54bc7-c2e8-526d-8aea-1a561ae214a1",
+      "teamId": "abcb0d8e-979e-5a46-be46-42cb5588f343",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "77d54bc7-c2e8-526d-8aea-1a561ae214a1",
+      "teamId": "a823ad9c-8625-59c8-bd28-fad1ab687da4",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "77d54bc7-c2e8-526d-8aea-1a561ae214a1",
+      "teamId": "03453f37-a308-556d-a778-04a501211bee",
+      "withdrawn": false
+    },
+    {
+      "competitionId": "a04f9adb-3809-5efa-b7dc-c41f8834eb10",
+      "teamId": "7586efce-40a2-5d4f-9b0a-66a4c98bb383"
+    },
+    {
+      "competitionId": "a04f9adb-3809-5efa-b7dc-c41f8834eb10",
+      "teamId": "4dc18e86-3e1c-5143-b869-e8c5dfd5b4d4"
+    },
+    {
+      "competitionId": "a04f9adb-3809-5efa-b7dc-c41f8834eb10",
+      "teamId": "8e8b32d5-d16b-5eb4-82cd-e5448818f153"
+    }
+  ],
+  "stages": [
+    {
+      "id": "585b0979-dc91-5740-9805-758358283d10",
+      "competitionId": "a1857ca7-fbdb-52c8-8480-3a7d8f9efbaf",
+      "type": "group",
+      "name": "Gruppe A",
+      "position": 0,
+      "bestOf": 1
+    },
+    {
+      "id": "f2eb9589-47c9-5adc-ba53-57b222534251",
+      "competitionId": "0c3dacb4-fcc6-555a-80dd-ddeeac3e15d5",
+      "type": "season",
+      "name": "Hauptrunde",
+      "position": 0,
+      "bestOf": 1
+    },
+    {
+      "id": "e014f3f0-01be-5ade-8fff-a060b7bd8f0c",
+      "competitionId": "0c3dacb4-fcc6-555a-80dd-ddeeac3e15d5",
+      "type": "final_four",
+      "name": "Halbfinale",
+      "position": 1,
+      "bestOf": 3
+    },
+    {
+      "id": "3974656c-054f-53c6-a2d9-edba855053ed",
+      "competitionId": "0c3dacb4-fcc6-555a-80dd-ddeeac3e15d5",
+      "type": "final_four",
+      "name": "Spiel um Platz 3",
+      "position": 2,
+      "bestOf": 3
+    },
+    {
+      "id": "b80c7014-78b8-5ba2-a776-a5954965a04c",
+      "competitionId": "0c3dacb4-fcc6-555a-80dd-ddeeac3e15d5",
+      "type": "final_four",
+      "name": "Finale",
+      "position": 3,
+      "bestOf": 3
+    },
+    {
+      "id": "ce209e72-4370-59ad-bdfa-ea02c88ddeda",
+      "competitionId": "e6b39e3a-732a-5233-a2b0-36d15ce178dc",
+      "type": "season",
+      "name": "Hauptrunde",
+      "position": 0,
+      "bestOf": 1
+    },
+    {
+      "id": "2659e5f8-fc96-5d6e-ba8e-52ddb9258103",
+      "competitionId": "e6b39e3a-732a-5233-a2b0-36d15ce178dc",
+      "type": "final_four",
+      "name": "Halbfinale",
+      "position": 1,
+      "bestOf": 3
+    },
+    {
+      "id": "a2d8bf70-7eb5-5894-ad16-12f690bce2b5",
+      "competitionId": "e6b39e3a-732a-5233-a2b0-36d15ce178dc",
+      "type": "final_four",
+      "name": "Spiel um Platz 3",
+      "position": 2,
+      "bestOf": 3
+    },
+    {
+      "id": "a694586f-dfbf-5b98-b419-a1ae1085c4bf",
+      "competitionId": "e6b39e3a-732a-5233-a2b0-36d15ce178dc",
+      "type": "final_four",
+      "name": "Finale",
+      "position": 3,
+      "bestOf": 3
+    },
+    {
+      "id": "8eade998-8439-5a88-bfdb-79229e12773e",
+      "competitionId": "77d54bc7-c2e8-526d-8aea-1a561ae214a1",
+      "type": "season",
+      "name": "Hauptrunde",
+      "position": 0,
+      "bestOf": 1
+    },
+    {
+      "id": "19e3483d-b616-50d9-8dfd-fd49c55c6e07",
+      "competitionId": "77d54bc7-c2e8-526d-8aea-1a561ae214a1",
+      "type": "final_four",
+      "name": "Halbfinale",
+      "position": 1,
+      "bestOf": 3
+    },
+    {
+      "id": "0fc271ab-d173-58be-84ac-e31382539756",
+      "competitionId": "77d54bc7-c2e8-526d-8aea-1a561ae214a1",
+      "type": "final_four",
+      "name": "Spiel um Platz 3",
+      "position": 2,
+      "bestOf": 3
+    },
+    {
+      "id": "ab6c7074-fabb-5f5d-b95e-6cd242278829",
+      "competitionId": "77d54bc7-c2e8-526d-8aea-1a561ae214a1",
+      "type": "final_four",
+      "name": "Finale",
+      "position": 3,
+      "bestOf": 3
+    },
+    {
+      "id": "96b4199f-fb2d-5b8f-8576-b6a57975ac2d",
+      "competitionId": "a04f9adb-3809-5efa-b7dc-c41f8834eb10",
+      "type": "cup_round",
+      "name": "1. Runde",
+      "position": 0,
+      "bestOf": 1
+    }
+  ],
+  "stageTeams": [
+    {
+      "stageId": "585b0979-dc91-5740-9805-758358283d10",
+      "teamId": "9c10449f-9831-5d8d-9008-c4a5145d67cc",
+      "position": 0
+    },
+    {
+      "stageId": "585b0979-dc91-5740-9805-758358283d10",
+      "teamId": "db4111b3-d0a7-5e87-825b-a5d53f8ac0b4",
+      "position": 1
+    }
+  ],
+  "matchups": [
+    {
+      "id": "0343e61b-6f20-5353-a56e-f907dbbe860b",
+      "stageId": "585b0979-dc91-5740-9805-758358283d10",
+      "position": 0,
+      "team1Id": "9c10449f-9831-5d8d-9008-c4a5145d67cc",
+      "team2Id": "db4111b3-d0a7-5e87-825b-a5d53f8ac0b4",
+      "isBye": false
+    },
+    {
+      "id": "c169cab3-a0c0-544e-9575-54210c51a1db",
+      "stageId": "585b0979-dc91-5740-9805-758358283d10",
+      "position": 1,
+      "team1Id": "9c10449f-9831-5d8d-9008-c4a5145d67cc",
+      "team2Id": "db4111b3-d0a7-5e87-825b-a5d53f8ac0b4",
+      "isBye": false
+    },
+    {
+      "id": "83ccca8a-b31f-582b-8872-e98ad02a487b",
+      "stageId": "e014f3f0-01be-5ade-8fff-a060b7bd8f0c",
+      "position": 0,
+      "team1Id": null,
+      "team2Id": null,
+      "isBye": false
+    },
+    {
+      "id": "7eca17e9-0df2-5a00-aaa5-628feb7edb3c",
+      "stageId": "e014f3f0-01be-5ade-8fff-a060b7bd8f0c",
+      "position": 1,
+      "team1Id": null,
+      "team2Id": null,
+      "isBye": false
+    },
+    {
+      "id": "089149b2-4c61-5183-bfd7-2241120f2409",
+      "stageId": "3974656c-054f-53c6-a2d9-edba855053ed",
+      "position": 0,
+      "team1Id": null,
+      "team2Id": null,
+      "isBye": false
+    },
+    {
+      "id": "7c13bdf6-ea32-5de3-8bea-47400aba9afd",
+      "stageId": "b80c7014-78b8-5ba2-a776-a5954965a04c",
+      "position": 0,
+      "team1Id": null,
+      "team2Id": null,
+      "isBye": false
+    },
+    {
+      "id": "fc42df80-6d0e-5763-8b9f-44935efc98e6",
+      "stageId": "2659e5f8-fc96-5d6e-ba8e-52ddb9258103",
+      "position": 0,
+      "team1Id": null,
+      "team2Id": null,
+      "isBye": false
+    },
+    {
+      "id": "5d72ead6-1cdc-5b58-93a7-d9250c7c875a",
+      "stageId": "2659e5f8-fc96-5d6e-ba8e-52ddb9258103",
+      "position": 1,
+      "team1Id": null,
+      "team2Id": null,
+      "isBye": false
+    },
+    {
+      "id": "05e603a0-1a15-5b18-ad65-3e61cdb2b65a",
+      "stageId": "a2d8bf70-7eb5-5894-ad16-12f690bce2b5",
+      "position": 0,
+      "team1Id": null,
+      "team2Id": null,
+      "isBye": false
+    },
+    {
+      "id": "70c19ba0-d02a-5f9d-a6db-7631b4bed11b",
+      "stageId": "a694586f-dfbf-5b98-b419-a1ae1085c4bf",
+      "position": 0,
+      "team1Id": null,
+      "team2Id": null,
+      "isBye": false
+    },
+    {
+      "id": "90720209-f8ca-5b78-a8a7-9c156ea758ed",
+      "stageId": "19e3483d-b616-50d9-8dfd-fd49c55c6e07",
+      "position": 0,
+      "team1Id": null,
+      "team2Id": null,
+      "isBye": false
+    },
+    {
+      "id": "aacfaab8-0aa8-5e4c-a960-2cfded4bfa74",
+      "stageId": "19e3483d-b616-50d9-8dfd-fd49c55c6e07",
+      "position": 1,
+      "team1Id": null,
+      "team2Id": null,
+      "isBye": false
+    },
+    {
+      "id": "cb88767f-28a0-559e-9d2a-e242bfd187b7",
+      "stageId": "0fc271ab-d173-58be-84ac-e31382539756",
+      "position": 0,
+      "team1Id": null,
+      "team2Id": null,
+      "isBye": false
+    },
+    {
+      "id": "2431a328-9c89-57e0-9c41-a2374634f575",
+      "stageId": "ab6c7074-fabb-5f5d-b95e-6cd242278829",
+      "position": 0,
+      "team1Id": null,
+      "team2Id": null,
+      "isBye": false
+    },
+    {
+      "id": "550db214-29ea-5890-b130-1311b9d474f9",
+      "stageId": "96b4199f-fb2d-5b8f-8576-b6a57975ac2d",
+      "position": 0,
+      "team1Id": "4dc18e86-3e1c-5143-b869-e8c5dfd5b4d4",
+      "team2Id": "7586efce-40a2-5d4f-9b0a-66a4c98bb383",
+      "isBye": false
+    },
+    {
+      "id": "00aec57d-0cf5-599e-84f9-745494a55ce5",
+      "stageId": "96b4199f-fb2d-5b8f-8576-b6a57975ac2d",
+      "position": 1,
+      "team1Id": "8e8b32d5-d16b-5eb4-82cd-e5448818f153",
+      "team2Id": null,
+      "isBye": true
+    }
+  ],
+  "locations": [
+    {
+      "id": "4a6cf2e0-6897-5290-8907-aef55b63989a",
+      "name": "Stammhaus",
+      "address": "Kaspar-von-Zumbusch-Straße 6, 33378 Rheda-Wiedenbrück",
+      "lat": 51.83249,
+      "lng": 8.31731,
+      "isFixed": true,
+      "radius": 60
+    },
+    {
+      "id": "6249326d-c2fe-5e16-8d5e-d96a8ac5c110",
+      "name": "Simons Bude",
+      "address": "Varenseller Straße 8, 33378 Rheda-Wiedenbrück",
+      "lat": 51.83828,
+      "lng": 8.31605,
+      "isFixed": true,
+      "radius": 60
+    },
+    {
+      "id": "afa96261-f490-5750-a04a-fa954d6e963d",
+      "name": "Gunters Höhle",
+      "address": "Lange Straße 11a, 33378 Rheda-Wiedenbrück",
+      "lat": 51.83363,
+      "lng": 8.30834,
+      "isFixed": true,
+      "radius": 60
+    },
+    {
+      "id": "41a4f36a-e8dc-512a-adb8-5a091977c4c2",
+      "name": "Matthias’ Kaschemme",
+      "address": "Blumenweg 13a, 33378 Rheda-Wiedenbrück",
+      "lat": 51.83833,
+      "lng": 8.30374,
+      "isFixed": true,
+      "radius": 60
+    },
+    {
+      "id": "a506fdbd-d051-54e0-9791-f599c0b1383e",
+      "name": "Leon & Michelles Liebesnest",
+      "address": "Mettelstraße 17, 33378 Rheda-Wiedenbrück",
+      "lat": 51.82521,
+      "lng": 8.30388,
+      "isFixed": true,
+      "radius": 60
+    },
+    {
+      "id": "0354f76e-5594-5fa3-bdff-46c7171eaa79",
+      "name": "Patricks Palast",
+      "address": "Markt 9, 33378 Rheda-Wiedenbrück",
+      "lat": 51.83422,
+      "lng": 8.31022,
+      "isFixed": true,
+      "radius": 60
+    },
+    {
+      "id": "847a81c0-b5de-5c65-a667-d9378ffb9f00",
+      "name": "Jerome & Sallys Ranch",
+      "address": "Heinrich-Püts-Straße 51, 33378 Rheda-Wiedenbrück",
+      "lat": 51.82958,
+      "lng": 8.30801,
+      "isFixed": true,
+      "radius": 60
+    },
+    {
+      "id": "19efd5c3-f981-5826-bb71-a14f4ce99d09",
+      "name": "Schlautis Spelunke",
+      "address": "Klingelbrink 17, 33378 Rheda-Wiedenbrück",
+      "lat": 51.83316,
+      "lng": 8.31037,
+      "isFixed": true,
+      "radius": 60
+    },
+    {
+      "id": "f357cb53-8f84-52e8-9835-bb136b49e5fb",
+      "name": "Fritz’ Kabuff",
+      "address": "Lange Straße 1, 33378 Rheda-Wiedenbrück",
+      "lat": 51.83349,
+      "lng": 8.30772,
+      "isFixed": true,
+      "radius": 60
+    },
+    {
+      "id": "159b620f-9817-5f31-9525-46a657bea4bd",
+      "name": "Pohlmanns Residenz",
+      "address": "Am Sandberg 21, 33378 Rheda-Wiedenbrück",
+      "lat": 51.8451,
+      "lng": 8.31061,
+      "isFixed": true,
+      "radius": 60
+    },
+    {
+      "id": "2c88dc9e-7c11-5f2d-9c38-7d4e82968ec5",
+      "name": "Schaufs Schuppen",
+      "address": "Wilhelminenstraße 17, 59065 Hamm",
+      "lat": 51.68553,
+      "lng": 7.82843,
+      "isFixed": true,
+      "radius": 60
+    },
+    {
+      "id": "4e12cedf-b85e-58e9-a317-d310b7dfb8c1",
+      "name": "Sanios Sanatorium",
+      "address": "Finkenstraße 27, 59075 Hamm",
+      "lat": 51.70664,
+      "lng": 7.75313,
+      "isFixed": true,
+      "radius": 60
+    },
+    {
+      "id": "8ee5a1d7-2c52-5431-b838-b9995565d488",
+      "name": "Jan Heymo",
+      "address": "Wieksweg 81, 33378 Rheda-Wiedenbrück",
+      "lat": 51.8367,
+      "lng": 8.29374,
+      "isFixed": true,
+      "radius": 60
+    },
+    {
+      "id": "c11bb00f-0823-5194-b5e7-4eb071495d22",
+      "name": "Janines Jagdhütte",
+      "address": "Am Stadtholz 7, 33378 Rheda-Wiedenbrück",
+      "lat": 51.82765,
+      "lng": 8.32454,
+      "isFixed": true,
+      "radius": 60
+    },
+    {
+      "id": "88eb86f4-6d7d-5ec5-b7da-4f820507bea5",
+      "name": "Familienurlaub Bamberg",
+      "address": "ibis budget, Ludwigstraße 20, 96052 Bamberg",
+      "lat": 49.90221,
+      "lng": 10.89706,
+      "isFixed": true,
+      "radius": 100
+    },
+    {
+      "id": "a8a31b16-b59b-5304-9be9-c9514d6be0a6",
+      "name": "Davids Deichdiele",
+      "address": "In de Masch 14, 22869 Schenefeld",
+      "lat": 53.60165,
+      "lng": 9.82778,
+      "isFixed": true,
+      "radius": 60
+    },
+    {
+      "id": "12ab339b-71b9-5209-9779-4f70e66a0699",
+      "name": "Davids altes Weißwurst-Verlies",
+      "address": "Senftenauerstraße 154a, 80689 München",
+      "lat": 48.12929,
+      "lng": 11.47658,
+      "isFixed": true,
+      "radius": 60
+    },
+    {
+      "id": "dd2f9677-d89f-5112-9bcd-d0dc428b897c",
+      "name": "Bruchbude",
+      "address": "Dresdner Straße 74, 04317 Leipzig",
+      "lat": 51.33824,
+      "lng": 12.40412,
+      "isFixed": true,
+      "radius": 60
+    },
+    {
+      "id": "bed6da48-4a84-5a95-a9a1-2a4005892b3f",
+      "name": "Zur Münze",
+      "address": "Münzgasse 7, 04107 Leipzig",
+      "lat": 51.3319,
+      "lng": 12.37274,
+      "isFixed": true,
+      "radius": 60
+    },
+    {
+      "id": "00bac1dc-f979-5558-96a1-a9a7e560d025",
+      "name": "Alex & Maries Martini-Bar",
+      "address": "Martinistraße 72, 49078 Osnabrück",
+      "lat": 52.27123,
+      "lng": 8.03069,
+      "isFixed": true,
+      "radius": 60
+    }
+  ],
+  "games": [
+    {
+      "id": "e29c8d81-d51d-5318-9ed7-fb580f602aeb",
+      "stageId": "585b0979-dc91-5740-9805-758358283d10",
+      "matchupId": "0343e61b-6f20-5353-a56e-f907dbbe860b",
+      "playedAt": null,
+      "cupColors": []
+    },
+    {
+      "id": "07fc4c06-4ee2-5140-b7bf-093da5186a6f",
+      "stageId": "ce209e72-4370-59ad-bdfa-ea02c88ddeda",
+      "playedAt": "2023-11-14T22:13:20.000Z",
+      "endedAt": null,
+      "locationId": null,
+      "refereeId": null,
+      "cupColors": [],
+      "createdAt": "2023-11-14T22:13:20.000Z"
+    },
+    {
+      "id": "3c5f0b4d-4385-58b6-83d3-43fa19de3683",
+      "playedAt": "2020-09-13T12:26:40.000Z",
+      "endedAt": null,
+      "locationId": null,
+      "refereeId": null,
+      "cupColors": [],
+      "createdAt": "2020-09-13T12:26:40.000Z"
+    }
+  ],
+  "gameSides": [
+    {
+      "gameId": "e29c8d81-d51d-5318-9ed7-fb580f602aeb",
+      "side": 0,
+      "teamId": "9c10449f-9831-5d8d-9008-c4a5145d67cc",
+      "score": 10
+    },
+    {
+      "gameId": "e29c8d81-d51d-5318-9ed7-fb580f602aeb",
+      "side": 1,
+      "teamId": "db4111b3-d0a7-5e87-825b-a5d53f8ac0b4",
+      "score": 7
+    },
+    {
+      "gameId": "07fc4c06-4ee2-5140-b7bf-093da5186a6f",
+      "side": 0,
+      "teamId": "8e8b32d5-d16b-5eb4-82cd-e5448818f153",
+      "score": 10
+    },
+    {
+      "gameId": "07fc4c06-4ee2-5140-b7bf-093da5186a6f",
+      "side": 1,
+      "teamId": "11dbeff0-4d6d-5bfc-8d13-572cb2a67194",
+      "score": 8
+    },
+    {
+      "gameId": "3c5f0b4d-4385-58b6-83d3-43fa19de3683",
+      "side": 0,
+      "score": 10
+    },
+    {
+      "gameId": "3c5f0b4d-4385-58b6-83d3-43fa19de3683",
+      "side": 1,
+      "score": 4
+    }
+  ],
+  "gamePlayers": [
+    {
+      "gameId": "e29c8d81-d51d-5318-9ed7-fb580f602aeb",
+      "side": 0,
+      "position": 0,
+      "playerId": "ba674f80-f6ad-5372-9446-d234d9df6d14",
+      "score": null
+    },
+    {
+      "gameId": "e29c8d81-d51d-5318-9ed7-fb580f602aeb",
+      "side": 0,
+      "position": 1,
+      "playerId": "69e955f0-c478-5822-a304-cc853af27b5e",
+      "score": null
+    },
+    {
+      "gameId": "e29c8d81-d51d-5318-9ed7-fb580f602aeb",
+      "side": 1,
+      "position": 0,
+      "playerId": "ca031009-5915-5e17-8ebe-869ac65c2dde",
+      "score": null
+    },
+    {
+      "gameId": "e29c8d81-d51d-5318-9ed7-fb580f602aeb",
+      "side": 1,
+      "position": 1,
+      "playerId": "6f9149e7-f095-5c07-ba14-5a80d4aa0e55",
+      "score": null
+    },
+    {
+      "gameId": "07fc4c06-4ee2-5140-b7bf-093da5186a6f",
+      "side": 0,
+      "position": 0,
+      "playerId": "cd0edc3a-9fc0-5491-9a51-ccbe46ee3766",
+      "score": 10
+    },
+    {
+      "gameId": "07fc4c06-4ee2-5140-b7bf-093da5186a6f",
+      "side": 1,
+      "position": 0,
+      "playerId": "de1e2548-2386-5448-be85-ed45673825d9",
+      "score": 8
+    },
+    {
+      "gameId": "3c5f0b4d-4385-58b6-83d3-43fa19de3683",
+      "side": 0,
+      "position": 0,
+      "playerId": "6f9149e7-f095-5c07-ba14-5a80d4aa0e55",
+      "score": 10
+    },
+    {
+      "gameId": "3c5f0b4d-4385-58b6-83d3-43fa19de3683",
+      "side": 1,
+      "position": 0,
+      "playerId": "fff93ff1-dec5-54a6-8836-86058932eb31",
+      "score": 4
+    }
+  ],
+  "gameEvents": [],
+  "shots": [],
+  "mileRuns": [
+    {
+      "id": "eaceb151-8b4e-5259-b618-ac41d64a8439",
+      "playerId": "a3552315-e565-5ad9-aadb-5f37f2c659c9",
+      "completedAt": "2026-05-31T00:00:00.000Z"
+    },
+    {
+      "id": "1e701ec7-74ed-53a6-9063-ed5c08fe7b3a",
+      "playerId": "a3552315-e565-5ad9-aadb-5f37f2c659c9",
+      "completedAt": "2026-05-21T00:00:00.000Z"
+    }
+  ]
+}

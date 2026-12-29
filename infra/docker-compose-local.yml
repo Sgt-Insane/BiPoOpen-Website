@@ -53,7 +53,7 @@ services:
       DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/bipo
       MEDIA_DIR: /media
       # Ersetzt bei jedem Start alle Spieldaten durch den Stand der Live-Seite. Gibt es in prod absichtlich nicht
-      SYNC_FROM_LIVE: "true"
+      SYNC_FROM_LIVE: https://bipoopen.de
       # Erstes Admin-Konto, wirkt nur bei leerer Datenbank
       ADMIN_NAME: ${ADMIN_NAME}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}

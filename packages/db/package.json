@@ -6,7 +6,6 @@
   "exports": {
     ".": "./src/index.ts",
     "./migrate": "./src/migrate.ts",
-    "./seed": "./src/import/seed.ts",
     "./testing": "./src/testing.ts"
   },
   "scripts": {

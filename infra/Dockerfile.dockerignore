@@ -1,4 +1,4 @@
-# Nur was der Bau braucht. Abzuege der Live-Daten und Zugangsdaten duerfen nie in ein Image
+# Nur was der Bau braucht. Zugangsdaten duerfen nie in ein Image
 *
 !package.json
 !pnpm-lock.yaml
@@ -8,7 +8,6 @@
 !packages/db
 !packages/ui
 !infra/proxy
-packages/db/live
 packages/db/src/generated
 **/node_modules
 **/.nuxt

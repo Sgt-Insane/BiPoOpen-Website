@@ -2,8 +2,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { createServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createAdmin } from "@bipo/db";
-import { createTestDb, type LegacyData } from "@bipo/db/testing";
+import { createAdmin, type Snapshot } from "@bipo/db";
+import { createTestDb } from "@bipo/db/testing";
 import { treaty } from "@elysiajs/eden";
 import { createApp, type App } from "../src/app";
 import type { SendPush } from "../src/push/service";
@@ -11,7 +11,7 @@ import type { SendPush } from "../src/push/service";
 export const PASSWORD = "geheim";
 
 // Echter Server mit eigener Datenbank, angesprochen wie aus dem Frontend
-export const startApi = async (data?: LegacyData, sendPush?: SendPush) => {
+export const startApi = async (data?: Snapshot, sendPush?: SendPush) => {
   const { db, close } = await createTestDb(data);
   await createAdmin(db, "Chef", PASSWORD);
   const mediaFolder = await mkdtemp(join(tmpdir(), "bipo-media-"));

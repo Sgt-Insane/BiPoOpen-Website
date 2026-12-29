@@ -1,83 +1,7 @@
 import type { Game, GameCreate, GameQuery } from "@bipo/shared";
-import type { LegacyData, LegacyGame } from "@bipo/db/testing";
+import { testData } from "@bipo/db/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startApi, type Api } from "./server";
-
-const leagueGame = (
-  id: string,
-  team1: string,
-  team2: string,
-  extra: Partial<LegacyGame>,
-): LegacyGame => ({
-  _id: id,
-  time: 1_700_000_000_000,
-  season: "2026-27",
-  league: 1,
-  team1: { players: [{ name: team1, score: 10 }] },
-  team2: { players: [{ name: team2, score: 8 }] },
-  ...extra,
-});
-const data: LegacyData = {
-  openGames: [
-    {
-      _id: "o1",
-      time: 1_600_000_000_000,
-      team1: { players: [{ name: "Rene Rot", score: 10 }] },
-      team2: { players: [{ name: "René Rot", score: 4 }] },
-    },
-  ],
-  leagueGames: [leagueGame("l1", "4Fisch", "Hopfenstreife", {})],
-  leagueCups: [
-    {
-      _id: "c1",
-      season: "2026-27",
-      name: "BiPo League Cup",
-      participants: ["Wonne", "Ostgold", "4Fisch"].map((teamName) => ({
-        teamName,
-        league: 1,
-      })),
-      rounds: [
-        {
-          name: "1. Runde",
-          bestOf: 1,
-          pairings: [{ team1: "Ostgold", team2: "Wonne" }],
-          byes: ["4Fisch"],
-        },
-      ],
-    },
-  ],
-  tournaments: [
-    {
-      _id: "t1",
-      name: "Weck BiPo Open 2020",
-      teams: [
-        { _id: "a", name: "A", players: ["Anna Alt", "Ben Bunt"] },
-        { _id: "b", name: "B", players: ["Cem Blau", "Rene Rot"] },
-      ],
-      groupPhase: {
-        groups: [{ teams: [{ teamID: "a" }, { teamID: "b" }] }],
-        matches: [
-          [
-            {
-              _id: "m1",
-              team1ID: "a",
-              team2ID: "b",
-              result: { team1Score: 10, team2Score: 7 },
-            },
-            { _id: "m2", team1ID: "a", team2ID: "b" },
-          ],
-        ],
-      },
-      koPhase: { matches: [] },
-      settings: {
-        trackPlayerShots: true,
-        fixedGroupAmmount: "1",
-        advancingTeamsPerGroup: 2,
-      },
-    },
-  ],
-  shots: [],
-};
 
 const openGame = (extra: Partial<GameCreate> = {}): GameCreate => ({
   playedAt: new Date("2026-12-01T20:00:00Z"),
@@ -103,7 +27,7 @@ let admin: Api["admin"];
 let logIn: Api["logIn"];
 
 beforeAll(async () => {
-  api = await startApi(data);
+  api = await startApi(testData);
   ({ db, baseUrl, guest, admin, logIn } = api);
 });
 afterAll(() => api?.stop());

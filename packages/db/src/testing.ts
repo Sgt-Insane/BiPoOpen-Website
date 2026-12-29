@@ -2,13 +2,12 @@
 import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
-import { load } from "./import/load";
-import type { LegacyData } from "./import/legacy";
-import { transform } from "./import/transform";
-import { createDb } from "./index";
+import data from "../test/data.json";
+import { createDb, loadSnapshot, type Snapshot } from "./index";
 import { migrate } from "./migrate";
 
-export type { LegacyData, LegacyGame } from "./import/legacy";
+// Kleiner Spielstand: ein Turnier, die Liga 2026-27 mit Pokal und je ein offenes und ein Ligaspiel
+export const testData = data as unknown as Snapshot;
 
 export const migrationsFolder = fileURLToPath(
   new URL("../prisma/migrations", import.meta.url),
@@ -28,11 +27,11 @@ export const startTestServer = async () => {
   };
 };
 
-export const createTestDb = async (data?: LegacyData) => {
+export const createTestDb = async (snapshot?: Snapshot) => {
   const { url, stop } = await startTestServer();
   await migrate(url, migrationsFolder);
   const db = createDb(url, 1);
-  if (data) await load(db, transform(data));
+  if (snapshot) await loadSnapshot(db, snapshot);
   return {
     db,
     close: async () => {
