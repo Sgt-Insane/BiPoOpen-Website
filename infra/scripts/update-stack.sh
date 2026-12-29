@@ -4,6 +4,8 @@
 # Anhalten: systemctl disable --now bipo-update@staging.timer
 set -euo pipefail
 cd "$(dirname "$0")"
+# Images nacheinander laden: Sie teilen sich Dateien, und gleichzeitig scheitert Docker daran ("failed commit on ref")
+export COMPOSE_PARALLEL_LIMIT=1
 stage=$1
 source_url=${SOURCE_URL:-https://raw.githubusercontent.com/SweckEUW/BiPoOpen-Website}
 setting() { sed -n "s/^$1=//p" ".env.$stage" | tail -n 1; }
