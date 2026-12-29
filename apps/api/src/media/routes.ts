@@ -9,6 +9,13 @@ import { removePlayerImage, setPlayerImage, setTeamLogo } from "./service";
 import type { Media } from "./store";
 
 const params = z.object({ id: z.uuid() });
+// Mit oder ohne Endung (getMediaUrl)
+const fileParams = z.object({
+  id: z
+    .string()
+    .transform((id) => id.replace(/\.webp$/, ""))
+    .pipe(z.uuid()),
+});
 
 export const mediaRoutes = (db: Db, stats: Stats, media: Media) => {
   const limit = createLimit("Zu viele Bilder auf einmal", [
@@ -30,7 +37,7 @@ export const mediaRoutes = (db: Db, stats: Stats, media: Media) => {
           },
         });
       },
-      { params },
+      { params: fileParams },
     )
     .put(
       "/player-images/:id",

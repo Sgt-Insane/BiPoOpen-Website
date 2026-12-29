@@ -4,4 +4,6 @@
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 export const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
-export const getMediaUrl = (id: string) => `/api/media/${id}`;
+// Mit Endung: Nur dann merkt sich Cloudflare die Bilder, sonst holt jeder Besucher sie einzeln vom Server.
+// Welches Format es wirklich ist, steht im Content-Type
+export const getMediaUrl = (id: string) => `/api/media/${id}.webp`;

@@ -1,5 +1,9 @@
 import { readdir } from "node:fs/promises";
-import type { CompetitionDetail, GameCreate } from "@bipo/shared";
+import {
+  getMediaUrl,
+  type CompetitionDetail,
+  type GameCreate,
+} from "@bipo/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startApi, type Api } from "./server";
 
@@ -528,6 +532,14 @@ describe("Bilder", () => {
         Buffer.from(await png().arrayBuffer()),
       ),
     ).toBe(true);
+
+    // Mit Endung (getMediaUrl) kommt dasselbe Bild
+    const cached = await fetch(api.baseUrl + getMediaUrl(first.imageId));
+    expect(cached.status).toBe(200);
+    expect(cached.headers.get("content-type")).toBe("image/png");
+    const invalid = await fetch(`${api.baseUrl}/api/media/quatsch.webp`);
+    expect(invalid.status).toBeGreaterThanOrEqual(400);
+    expect(invalid.status).toBeLessThan(500);
 
     const second = await ok(
       guest["player-images"]({ id }).put({ image: png(1) }),
