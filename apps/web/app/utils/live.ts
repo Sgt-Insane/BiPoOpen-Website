@@ -64,7 +64,6 @@ export type LiveView = {
   game: GameDetail;
   phase: string; // "Anna & Ben werfen", "Nachwurf · Anna & Ben"
   lastThrow: string | null;
-  standing: [number, number] | null; // stehende Becher je Team, solange gespielt wird
   minute: number | null;
   nextSide: TeamIndex; // wer gerade wirft
   isOver: boolean; // ausgespielt, aber vielleicht noch nicht eingetragen
@@ -98,13 +97,6 @@ export const getLiveView = (live: LiveGame, now: number): LiveView => {
     lastThrow: last
       ? `${last.name}: ${last.parts.map(({ text }) => text).join(" · ")}`
       : null,
-    standing:
-      startSide === null || isOver
-        ? null
-        : [
-            getStandingCups(knecht.racks[0]).length,
-            getStandingCups(knecht.racks[1]).length,
-          ],
     minute:
       startedAt && startSide !== null
         ? Math.max(

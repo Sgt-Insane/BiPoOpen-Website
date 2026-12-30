@@ -8,9 +8,12 @@ import {
   type LiveDeviceBinding,
   type LiveGame,
   type LiveState,
+  type streamStartSchema,
+  type TeamIndex,
   type Viewer,
 } from "@bipo/shared";
 import type { Db, Prisma } from "@bipo/db";
+import type { z } from "zod";
 import { ApiError } from "../errors";
 import { findPlayer } from "../players/service";
 import { createWaiting } from "../waiting";
@@ -244,20 +247,28 @@ export const createLive = (db: Db) => {
     // Bewusst ohne PIN: Ein laufendes Spiel filmen darf jeder am Tisch
     startStream: async (
       id: string,
-      hasAudio: boolean,
-      name: string | null | undefined,
+      { hasAudio, name, leftSide = null }: z.infer<typeof streamStartSchema>,
       user: Viewer["user"],
     ) => {
       const row = await find(id);
       if (!isRunning(row))
         throw new ApiError(404, "Das Spiel läuft nicht mehr");
       const streamer = await getStreamer(name, user);
-      const { token } = streams.start(id, hasAudio, streamer);
+      const { token } = streams.start(id, { hasAudio, streamer, leftSide });
       await announceStream(id);
       return { token, live: toLiveGame(row) };
     },
     stopStream: async (id: string, token: string) => {
       streams.stop(id, token);
+      await announceStream(id);
+    },
+    // Die Kamera steht jetzt anders: Alle Zuschauer sehen das Spielfeld sofort passend zum Bild
+    setStreamSide: async (
+      id: string,
+      token: string,
+      leftSide: TeamIndex | null,
+    ) => {
+      streams.setLeftSide(id, token, leftSide);
       await announceStream(id);
     },
     // Ohne neue Version: Sonst muessten die Handys am Tisch ihre Wuerfe bei jedem Zuschauer neu einsortieren

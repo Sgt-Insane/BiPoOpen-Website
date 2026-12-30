@@ -8,6 +8,7 @@ import {
   liveGameSchema,
   liveSyncSchema,
   streamDescriptionSchema,
+  streamSideSchema,
   streamStartSchema,
   streamViewersSchema,
   type LiveGame,
@@ -176,12 +177,7 @@ export const liveRoutes = (db: Db, live: LiveService, push: LivePush) => {
         "/:id/stream",
         async ({ params, body, viewer, headers }) => {
           streamLimiter.take(getAddress(headers));
-          const started = await live.startStream(
-            params.id,
-            body.hasAudio,
-            body.name,
-            viewer.user,
-          );
+          const started = await live.startStream(params.id, body, viewer.user);
           notify("livestreams", started.live, headers);
           return { token: started.token };
         },
@@ -214,6 +210,19 @@ export const liveRoutes = (db: Db, live: LiveService, push: LivePush) => {
           permission: null,
           params,
           body: streamViewersSchema,
+          response: z.object({ isSaved: z.boolean() }),
+        },
+      )
+      .put(
+        "/:id/stream/side",
+        async ({ params, body, headers }) => {
+          await live.setStreamSide(params.id, getToken(headers), body.leftSide);
+          return { isSaved: true };
+        },
+        {
+          permission: null,
+          params,
+          body: streamSideSchema,
           response: z.object({ isSaved: z.boolean() }),
         },
       )

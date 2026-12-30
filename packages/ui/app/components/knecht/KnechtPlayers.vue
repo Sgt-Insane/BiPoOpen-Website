@@ -57,7 +57,6 @@
       class="kn-player-list"
       :class="{
         'kn-player-list--single': team.players.length === 1,
-        'kn-player-list--readonly': readonly,
       }"
     >
       <button
@@ -144,7 +143,6 @@
 <script setup lang="ts">
 import {
   countAirballs,
-  getBallNumber,
   getFinalPlayerPoints,
   getNachwurfThrowsLeft,
   getTeamPoints,
@@ -160,7 +158,6 @@ const props = defineProps<{
   rotated?: boolean;
   compact?: boolean;
   ownPhone?: boolean; // mehrere Handys: das andere Team hat ein eigenes
-  readonly?: boolean; // nur zuschauen (Live-Seite)
 }>();
 
 const state = computed(() => props.game.state.value);
@@ -178,21 +175,9 @@ const playerPoints = computed(
 );
 
 const nachwurfThrows = computed(() => getNachwurfThrowsLeft(state.value));
-const turnBadge = computed(() => {
-  // On-Fire-Lauf: genau ein Spieler wirft, nach einem Fang der Faenger
-  const { fireRun, current } = state.value.round;
-  if (fireRun)
-    return fireRun.open
-      ? `On Fire · ${team.value.players[fireRun.player]?.name}`
-      : `Trickshot · ${team.value.players[current?.lockedPlayer ?? 0]?.name}`;
-  if (state.value.nachwurfTeamIndex === props.teamIndex) return "Nachwurf";
-  // Letzter Becher getroffen, der Zug laeuft noch: der naechste Ball darf nur noch in diesen Becher (beide drin = Sofortsieg)
-  if (state.value.decider?.teamIndex === props.teamIndex)
-    return "Letzter Becher · 2. Ball auch rein = Sofortsieg";
-  if (state.value.round.ballsBack)
-    return `Balls Back · Ball ${getBallNumber(state.value)}/2`;
-  return `Am Zug · Ball ${getBallNumber(state.value)}/2`;
-});
+const turnBadge = computed(() =>
+  getTurnBadge(state.value, props.game.match, props.teamIndex),
+);
 
 // ─── Hinweis zum Antippen ───
 // Bleibt auf diesem Geraet, bis jemand einmal einen Spieler angetippt hat oder ein Spiel zu Ende ist.
@@ -213,13 +198,11 @@ const markHintSeen = () => {
     /* privater Modus: Hinweis kommt beim naechsten Mal wieder */
   }
 };
-const showThrowerHint = computed(
-  () => !props.readonly && !hintSeen.value && isActive.value,
-);
+const showThrowerHint = computed(() => !hintSeen.value && isActive.value);
 watch(
   () => props.game.isOver.value,
   (over) => {
-    if (over && !props.readonly) markHintSeen();
+    if (over) markHintSeen();
   },
 );
 
@@ -232,7 +215,7 @@ const choosePlayer = (playerIndex: number) => {
 };
 // Der letzte Ball des Zugs liegt noch auf dem Feld, das andere Team will schon werfen: sein Feld antippen, der Ball ist weg
 const canStartTurn = computed(
-  () => !props.readonly && !isActive.value && props.game.pendingEndsTurn.value,
+  () => !isActive.value && props.game.pendingEndsTurn.value,
 );
 // Allein im Team ist klar, wer jetzt den Ball hat
 const startNextTurn = () => {
@@ -245,7 +228,7 @@ let pressedAt: number | null = null;
 
 // Auch fuer den Mitspieler, der noch nicht dran ist, seinen Ball aber schon in der Hand hat
 const canTake = (playerIndex: number) =>
-  !props.readonly && isActive.value && props.game.canTakeBall(playerIndex);
+  isActive.value && props.game.canTakeBall(playerIndex);
 const getBall = (playerIndex: number) =>
   isActive.value
     ? props.game.heldBalls.value.find((ball) => ball.player === playerIndex)
@@ -295,11 +278,8 @@ const hotPlayers = computed(() =>
     .filter((entry) => entry.fire !== "normal"),
 );
 
-// Zuschauer: solange beide werfen koennten, ist noch nicht bekannt, wer wirft
 const isThrower = (playerIndex: number) =>
-  isActive.value &&
-  props.game.selectedPlayer.value === playerIndex &&
-  (!props.readonly || props.game.allowedThrowers.value.length === 1);
+  isActive.value && props.game.selectedPlayer.value === playerIndex;
 
 // Pro-Modus: auf das gesperrte Feld getippt, die waehlbaren Karten blinken zweimal kraeftig auf
 const root = ref<HTMLElement | null>(null);
@@ -372,8 +352,7 @@ const getPlayerLine = (playerIndex: number) => {
   // Nur einer darf (z.B. der Mitspieler hat schon geworfen, On Fire): sagen, sonst wirkt der andere wie blockiert
   else if (isThrower(playerIndex))
     parts.push(
-      !props.readonly &&
-        team.value.players.length > 1 &&
+      team.value.players.length > 1 &&
         props.game.allowedThrowers.value.length === 1
         ? `nur ${team.value.players[playerIndex]!.name} wirft`
         : "wirft",
@@ -752,10 +731,6 @@ const getPlayerLine = (playerIndex: number) => {
     margin-top: 0;
   }
   .kn-thrower-hint {
-    display: none;
-  }
-  /* 1 gegen 1 nur zuschauen: der Name steht schon im Kopf. Im Spiel startet die Karte die Uhr */
-  .kn-player-list--single.kn-player-list--readonly {
     display: none;
   }
 }

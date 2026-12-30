@@ -1,4 +1,4 @@
-import { LIVE_TOKEN_HEADER } from "@bipo/shared";
+import { LIVE_TOKEN_HEADER, type TeamIndex } from "@bipo/shared";
 
 // Kamera-Handy: sendet das Kamerabild an jeden Zuschauer einzeln. Die Aufnahme hat Vorrang, deshalb kleiner und mit
 // weniger Bildern als das gespeicherte Video.
@@ -13,7 +13,11 @@ const RETRY_MS = 2000;
 
 type StreamKey = { gameId: string; token: string };
 
-export const useStreamBroadcast = (onError: (message: string) => void) => {
+// leftSide: Team links im Bild, darf sich waehrend des Live-Videos aendern
+export const useStreamBroadcast = (
+  leftSide: Readonly<Ref<TeamIndex | null>>,
+  onError: (message: string) => void,
+) => {
   const api = useApi();
   const { name } = useProfile();
   const getRoute = ({ gameId }: Pick<StreamKey, "gameId">) =>
@@ -45,33 +49,49 @@ export const useStreamBroadcast = (onError: (message: string) => void) => {
   let video: MediaStream | null = null;
   let microphone: MediaStream | null = null;
   let run = 0;
-  let reportedCount = 0;
-  let reportingRun = 0;
   const connections = new Map<string, RTCPeerConnection>();
 
-  // Der Server zeigt die Zahl allen. Nacheinander, damit am Ende die neueste gilt
-  const reportViewers = async () => {
-    const current = run;
-    const target = key;
-    if (!target || reportingRun === current) return;
-    reportingRun = current;
-    while (current === run && reportedCount !== viewers.value) {
-      const viewerCount = viewers.value;
-      try {
-        await unwrap(getRoute(target).put({ viewerCount }, getOptions(target)));
-        if (current === run) reportedCount = viewerCount;
-      } catch {
-        await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+  // Haelt einen Wert beim Server aktuell, der ihn allen zeigt. Nacheinander, damit am Ende der neueste gilt
+  const createReport = <T>(
+    value: Readonly<Ref<T>>,
+    send: (target: StreamKey, value: T) => Promise<unknown>,
+  ) => {
+    let reported: T;
+    let reportingRun = 0;
+    const report = async () => {
+      const current = run;
+      const target = key;
+      if (!target || reportingRun === current) return;
+      reportingRun = current;
+      while (current === run && reported !== value.value) {
+        const next = value.value;
+        try {
+          await send(target, next);
+          if (current === run) reported = next;
+        } catch {
+          await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+        }
       }
-    }
-    if (reportingRun === current) reportingRun = 0;
+      if (reportingRun === current) reportingRun = 0;
+    };
+    watch(value, report);
+    // Nach dem Start: Was der Server schon weiss
+    return (known: T) => {
+      reported = known;
+      void report();
+    };
   };
+  const startViewerReport = createReport(viewers, (target, viewerCount) =>
+    unwrap(getRoute(target).put({ viewerCount }, getOptions(target))),
+  );
+  const startSideReport = createReport(leftSide, (target, side) =>
+    unwrap(getRoute(target).side.put({ leftSide: side }, getOptions(target))),
+  );
 
   const updateViewers = () => {
     viewers.value = [...connections.values()].filter(
       (connection) => connection.connectionState === "connected",
     ).length;
-    void reportViewers();
   };
 
   const drop = (id: string) => {
@@ -179,11 +199,16 @@ export const useStreamBroadcast = (onError: (message: string) => void) => {
       }
       microphone = opened;
       hasAudio.value = !!microphone;
+      const startSide = leftSide.value;
       const started = {
         gameId,
         ...(await unwrap(
           getRoute({ gameId }).post(
-            { hasAudio: hasAudio.value, name: name.value },
+            {
+              hasAudio: hasAudio.value,
+              name: name.value,
+              leftSide: startSide,
+            },
             { headers: getPushSenderHeaders() },
           ),
         )),
@@ -193,7 +218,8 @@ export const useStreamBroadcast = (onError: (message: string) => void) => {
         return false;
       }
       key = started;
-      reportedCount = 0;
+      startViewerReport(0);
+      startSideReport(startSide);
       state.value = "live";
       loop(started, current);
       if (!hasAudio.value)

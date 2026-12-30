@@ -72,12 +72,13 @@
           :image-id="live.stream.streamer.imageId"
         />
         <span class="ls-name"
-          ><b>{{ live.stream.streamer.name }}</b> streamt</span
+          ><b>{{ live.stream.streamer.name }}</b
+          ><small>streamt live</small></span
         >
       </span>
       <span class="ls-count"
         ><i class="pi pi-eye" aria-hidden="true"></i>
-        {{ live.stream.viewerCount }} Zuschauer</span
+        <b>{{ live.stream.viewerCount }}</b> Zuschauer</span
       >
     </div>
   </div>
@@ -161,8 +162,13 @@ const toggleFullscreen = () => {
 </script>
 
 <style scoped>
+/* Video und wer streamt gehoeren sichtbar zusammen */
 .LiveStream {
   min-width: 0;
+  border-radius: 16px;
+  background: var(--bp-surface);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+  overflow: hidden;
 }
 .ls-start {
   display: flex;
@@ -172,7 +178,6 @@ const toggleFullscreen = () => {
   min-height: 48px;
   padding: 6px 12px 6px 8px;
   border: none;
-  border-radius: 10px;
   background: var(--bp-primary-weak);
   color: var(--bp-text-strong);
   font: inherit;
@@ -198,12 +203,8 @@ const toggleFullscreen = () => {
 .ls-box {
   position: relative;
   aspect-ratio: 16 / 9;
-  border-radius: 10px;
   background: black;
   overflow: hidden;
-}
-.ls-box:fullscreen {
-  border-radius: 0;
 }
 .ls-box video {
   display: block;
@@ -285,28 +286,33 @@ const toggleFullscreen = () => {
   gap: 6px;
 }
 .ls-info {
-  --avatar-size: 24px;
+  --avatar-size: 40px;
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 24px;
-  margin-top: 8px;
-  color: var(--bp-text-muted);
-  font-size: 13px;
+  padding: 10px 12px;
 }
 .ls-streamer {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
 }
 .ls-name {
+  min-width: 0;
+  color: var(--bp-text-muted);
+  font-size: 13px;
+}
+.ls-name b {
+  display: block;
   overflow: hidden;
+  color: var(--bp-text-strong);
+  font-size: 16px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ls-name b {
-  color: var(--bp-text-strong);
+.ls-name small {
+  font-size: inherit;
 }
 .ls-count {
   display: flex;
@@ -314,7 +320,17 @@ const toggleFullscreen = () => {
   align-items: center;
   gap: 6px;
   margin-left: auto;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--bp-primary-weak);
+  color: var(--bp-primary-text);
+  font-size: 14px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+.ls-count .pi,
+.ls-count b {
+  font-size: 18px;
 }
 .ls-sound:has(span) {
   padding: 0 14px;

@@ -1,13 +1,20 @@
 <script setup lang="ts">
 import {
+  getNachwurfThrowsLeft,
   MATCH_FORMATION_NAMES,
   type LiveGame,
   type TeamIndex,
 } from "@bipo/shared";
 
 // Spielfeld des Knechts zum Zuschauen, nichts antippbar.
-// Schmal: Teams oben und unten wie im Spielermodus. Breit: links und rechts wie beim Schiri. Nur im Browser
-const props = defineProps<{ live: LiveGame }>();
+// Immer quer: links leftSide, rechts das andere Team, darunter jeweils die eigenen Becher. Nur im Browser
+const props = defineProps<{
+  live: LiveGame;
+  leftSide: TeamIndex;
+  status: string | null; // statt "Am Zug", z.B. "Pausiert"
+  lastThrow: string | null;
+  isTableFirst: boolean; // Tisch ueber den Spielern, direkt unter dem Live-Video
+}>();
 // Der neue Stand passt nicht zum angezeigten Spiel: Feld neu aufbauen
 const emit = defineEmits<{ reset: [] }>();
 
@@ -47,63 +54,52 @@ const isTarget = (side: TeamIndex) =>
   field.state.value.status === "playing" &&
   field.state.value.activeTeamIndex !== side;
 
-const wideQuery = window.matchMedia("(min-width: 700px)");
-const isWide = ref(wideQuery.matches);
-const onWideChange = (event: MediaQueryListEvent) => {
-  isWide.value = event.matches;
-};
-onMounted(() => wideQuery.addEventListener("change", onWideChange));
-onBeforeUnmount(() => wideQuery.removeEventListener("change", onWideChange));
+const order = computed(() => [props.leftSide, getEnemy(props.leftSide)]);
+const activeSide = computed(() =>
+  field.state.value.status === "playing"
+    ? field.state.value.activeTeamIndex
+    : null,
+);
+const turnLabel = computed(() => {
+  if (activeSide.value === null) return "";
+  const badge = getTurnBadge(field.state.value, match, activeSide.value);
+  if (badge !== "Nachwurf") return badge;
+  const left = getNachwurfThrowsLeft(field.state.value);
+  return `${badge} · noch ${left} ${left === 1 ? "Wurf" : "Würfe"}`;
+});
 </script>
 
 <template>
-  <div class="LiveField" :class="{ 'is-wide': isWide }">
-    <template v-if="isWide">
-      <div
-        v-for="side in [0, 1] as const"
+  <div class="LiveField" :class="{ 'is-table-first': isTableFirst }">
+    <div class="teams">
+      <LivePlayers
+        v-for="side in order"
         :key="side"
-        class="side"
-        :class="{ 'is-target': isTarget(side) }"
-      >
-        <KnechtPlayers
-          :game="field"
-          :team-index="side"
-          :compact="isTarget(side)"
-          readonly
-        />
-        <div class="rack">
-          <KnechtRack
-            :game="field"
-            :team-index="side"
-            :direction="side ? 'right' : 'left'"
-            :is-target="isTarget(side)"
-            :owners="owners.racks[side]"
-            show-drinkers
-            readonly
-          />
-          <span v-if="formations[side]" class="formation">{{
-            formations[side]!.name
-          }}</span>
-        </div>
-      </div>
-    </template>
-    <template v-else>
-      <KnechtPlayers
         :game="field"
-        :team-index="1"
-        :compact="isTarget(1)"
-        readonly
+        :sides="live.game.sides"
+        :team-index="side"
+        :is-right="side !== leftSide"
       />
-      <div
-        v-for="side in [1, 0] as const"
-        :key="side"
-        class="rack"
-        :class="{ 'is-target': isTarget(side) }"
-      >
+    </div>
+    <div class="turn">
+      <span v-if="status" class="turn-label is-status">{{ status }}</span>
+      <!-- Der Pfeil zeigt, wohin gerade geworfen wird -->
+      <span
+        v-else-if="activeSide !== null"
+        class="turn-label"
+        :style="{ '--side-color': getTeamColor(match, activeSide) }"
+        ><i v-if="activeSide !== leftSide" class="pi pi-arrow-left" />{{
+          turnLabel
+        }}<i v-if="activeSide === leftSide" class="pi pi-arrow-right"
+      /></span>
+      <span v-if="lastThrow" class="last-throw">{{ lastThrow }}</span>
+    </div>
+    <div class="table">
+      <div v-for="side in order" :key="side" class="rack">
         <KnechtRack
           :game="field"
           :team-index="side"
-          :direction="side ? 'up' : 'down'"
+          :direction="side === leftSide ? 'left' : 'right'"
           :is-target="isTarget(side)"
           :owners="owners.racks[side]"
           show-drinkers
@@ -113,16 +109,10 @@ onBeforeUnmount(() => wideQuery.removeEventListener("change", onWideChange));
           formations[side]!.name
         }}</span>
       </div>
-      <KnechtPlayers
-        :game="field"
-        :team-index="0"
-        :compact="isTarget(0)"
-        readonly
-      />
-    </template>
-    <span v-if="matchFormation" class="formation is-match">{{
-      MATCH_FORMATION_NAMES[matchFormation]
-    }}</span>
+      <span v-if="matchFormation" class="formation is-match">{{
+        MATCH_FORMATION_NAMES[matchFormation]
+      }}</span>
+    </div>
     <KnechtCelebration
       :celebration="field.celebration.value"
       class="celebration"
@@ -131,28 +121,80 @@ onBeforeUnmount(() => wideQuery.removeEventListener("change", onWideChange));
 </template>
 
 <style scoped>
-/* Masse wie im Knecht: Der Tisch, auf den geworfen wird, ist groesser */
 .LiveField {
   position: relative;
   display: flex;
   flex-direction: column;
-  height: clamp(380px, 50svh, 480px);
   border-radius: 16px;
   background: var(--bp-surface);
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
   overflow: hidden;
 }
-.LiveField.is-wide {
-  flex-direction: row;
-  height: 340px;
+.teams {
+  display: flex;
 }
-/* Name der Stellung in der Ecke neben den Bechern */
+.is-table-first {
+  flex-direction: column-reverse;
+}
+.turn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+}
+.last-throw {
+  color: var(--bp-text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+.turn-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px;
+  border-radius: 15px;
+  background: var(--side-color);
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+.is-status {
+  background: var(--bp-inverse-bg);
+  color: var(--bp-inverse-text);
+}
+.turn-label .pi {
+  font-size: 11px;
+}
+/* Ein gemeinsamer Tisch, die Linie trennt die Seiten */
+.table {
+  position: relative;
+  display: flex;
+  height: clamp(180px, 54vw, 320px);
+  margin: 0 8px 8px;
+  border-radius: 10px;
+  background: var(--bp-fill);
+  box-shadow: inset 0 0 0 2px var(--bp-border-strong);
+}
+.rack {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.rack + .rack {
+  border-left: 2px dashed var(--bp-border-strong);
+}
+.is-table-first .table {
+  margin: 8px 8px 0;
+}
+/* Name der Stellung unter den Bechern */
 .formation {
   position: absolute;
-  right: 8px;
-  bottom: 8px;
+  bottom: 6px;
+  left: 50%;
   z-index: 2;
-  max-width: calc(100% - 16px);
+  max-width: calc(100% - 12px);
   padding: 3px 10px;
   border-radius: 999px;
   background: var(--bp-surface);
@@ -160,38 +202,15 @@ onBeforeUnmount(() => wideQuery.removeEventListener("change", onWideChange));
   color: var(--bp-text-strong);
   font-size: 12px;
   font-weight: 700;
+  white-space: nowrap;
+  transform: translateX(-50%);
   pointer-events: none;
 }
 /* Beide Tische zusammen: mittig zwischen den Racks */
 .formation.is-match {
-  right: auto;
-  bottom: auto;
-  left: 50%;
   top: 50%;
+  bottom: auto;
   transform: translate(-50%, -50%);
-}
-.rack {
-  position: relative;
-}
-.rack,
-.side {
-  flex: 2 1 0;
-  min-width: 0;
-  min-height: 0;
-  transition: flex-grow 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.side {
-  display: flex;
-  flex-direction: column;
-}
-.is-target {
-  flex-grow: 3;
-}
-.rack + .rack {
-  border-top: 2px solid var(--bp-surface);
-}
-.side + .side {
-  border-left: 2px solid var(--bp-surface);
 }
 /* Zuschauer muessen weiter scrollen koennen, auch waehrend einer Animation */
 .celebration {

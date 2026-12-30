@@ -366,6 +366,15 @@ it("bringt Kamera-Handy und Zuschauer fuer das Live-Video zusammen", async () =>
     stream: { viewerCount: 2 },
   });
 
+  // Seiten im Bild: Zuschauer erfahren es sofort, aendern kann es nur die Kamera
+  expect(shown!.live!.stream!.leftSide).toBeNull();
+  const watching = route.get({ query: { since: version, viewerCount: 2 } });
+  expect(
+    (await route.stream.side.put({ leftSide: 0 }, as("falsch"))).error?.status,
+  ).toBe(404);
+  await route.stream.side.put({ leftSide: 1 }, as(camera!.token));
+  expect((await watching).data?.live?.stream).toMatchObject({ leftSide: 1 });
+
   expect((await route.stream.delete({}, as("falsch"))).error?.status).toBe(404);
   await route.stream.delete({}, as(camera!.token));
   expect((await route.get({ query: {} })).data?.live?.stream).toBeNull();
@@ -388,6 +397,7 @@ it("zeigt, wer streamt: Profil vor Konto, sonst niemand", async () => {
     where: { name: "Anna Alt" },
   });
   await api.db.user.update({ where: { name: "Chef" }, data: { playerId: id } });
-  await signedIn.post({ hasAudio: true });
+  await signedIn.post({ hasAudio: true, leftSide: 1 });
   expect(await getStreamer()).toEqual({ name: "Anna Alt", imageId: null });
+  expect((await route.get({ query: {} })).data?.live?.stream?.leftSide).toBe(1);
 });

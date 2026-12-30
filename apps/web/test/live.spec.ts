@@ -60,7 +60,6 @@ const view = (state: Partial<LiveGame["state"]>) =>
 it("beschreibt den Stand eines laufenden Spiels", () => {
   expect(view({ startSide: null })).toMatchObject({
     phase: "Gleich geht es los",
-    standing: null,
     minute: null,
     lastThrow: null,
   });
@@ -68,7 +67,6 @@ it("beschreibt den Stand eines laufenden Spiels", () => {
     phase: "Anna & Ben werfen",
     minute: 5,
     lastThrow: "Anna: Treffer",
-    standing: [10, 9],
     isOver: false,
   });
   const next = view({ actions: [hit(0, 4), miss(1)] });

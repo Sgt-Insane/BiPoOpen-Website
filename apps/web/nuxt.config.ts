@@ -5,6 +5,10 @@ export default defineNuxtConfig({
   css: ["web", "winter"].map((name) =>
     fileURLToPath(new URL(`./app/assets/${name}.css`, import.meta.url)),
   ),
+  // Zwei erfundene Live-Spiele auf der Startseite, nie im fertigen Build
+  $development: {
+    plugins: [fileURLToPath(new URL("./dev/liveMock.ts", import.meta.url))],
+  },
   // Fuer die Vorschaubilder (server/utils/previewImage.ts)
   nitro: { experimental: { wasm: true } },
   app: {

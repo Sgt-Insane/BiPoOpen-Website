@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import type { LiveGame } from "@bipo/shared";
+import type { LiveGame, TeamIndex } from "@bipo/shared";
 import { ApiError } from "../errors";
 import { createWaiting } from "../waiting";
 
@@ -24,6 +24,7 @@ type Stream = {
   token: string;
   hasAudio: boolean;
   streamer: Streamer;
+  leftSide: TeamIndex | null; // Team links im Bild
   viewerCount: number; // meldet die Kamera, nur sie kennt die Verbindungen
   seenAt: number;
   viewers: Map<string, Viewer>;
@@ -55,11 +56,18 @@ export const createStreams = () => {
     get: (gameId: string): LiveGame["stream"] => {
       const stream = getAlive(gameId);
       if (!stream) return null;
-      const { id, hasAudio, streamer, viewerCount } = stream;
-      return { id, hasAudio, streamer, viewerCount };
+      const { id, hasAudio, streamer, leftSide, viewerCount } = stream;
+      return { id, hasAudio, streamer, leftSide, viewerCount };
     },
     // Loest ein anderes Kamera-Handy ab
-    start: (gameId: string, hasAudio: boolean, streamer: Streamer) => {
+    start: (
+      gameId: string,
+      {
+        hasAudio,
+        streamer,
+        leftSide,
+      }: Pick<Stream, "hasAudio" | "streamer" | "leftSide">,
+    ) => {
       for (const id of streams.keys()) if (!getAlive(id)) streams.delete(id);
       const old = streams.get(gameId);
       const stream: Stream = {
@@ -67,6 +75,7 @@ export const createStreams = () => {
         token: randomBytes(24).toString("base64url"),
         hasAudio,
         streamer,
+        leftSide,
         viewerCount: 0,
         seenAt: Date.now(),
         viewers: new Map(),
@@ -79,6 +88,13 @@ export const createStreams = () => {
       const { id } = getOwn(gameId, token);
       streams.delete(gameId);
       waiting.notify(id);
+    },
+    setLeftSide: (
+      gameId: string,
+      token: string,
+      leftSide: TeamIndex | null,
+    ) => {
+      getOwn(gameId, token).leftSide = leftSide;
     },
     setViewerCount: (gameId: string, token: string, viewerCount: number) => {
       getOwn(gameId, token).viewerCount = viewerCount;

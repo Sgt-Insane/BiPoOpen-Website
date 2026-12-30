@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import type { GameDetail, LiveGame } from "@bipo/shared";
+import {
+  getGameType,
+  type GameDetail,
+  type LiveGame,
+  type TeamIndex,
+} from "@bipo/shared";
 
 // Ein Spiel live verfolgen. Das eingetragene Spiel hat spaeter dieselbe Kennung: Geteilte Links zeigen dann das Ergebnis
 definePageMeta({ isGray: true, key: (route) => route.path });
@@ -118,6 +123,36 @@ onBeforeUnmount(() => {
 
 // Passt ein neuer Stand nicht zum angezeigten Feld, wird es neu aufgebaut
 const fieldKey = ref(0);
+// Spielfeld wie im Live-Video und direkt darunter. Endet das Video, bleibt es so stehen
+const leftSide = ref<TeamIndex>(0);
+const wasStreamed = ref(false);
+watch(
+  () => live.value?.stream,
+  (stream) => {
+    if (!stream) return;
+    leftSide.value = stream.leftSide ?? 0;
+    wasStreamed.value = true;
+  },
+  { immediate: true },
+);
+
+// Ab dem Anwurf zeigt das Spielfeld selbst, wer gegen wen spielt und wie es steht
+const hasField = computed(
+  () => isRunning.value && live.value!.state.startSide !== null,
+);
+const fieldStatus = computed(() => {
+  if (live.value!.status === "saving") return "Wird gerade eingetragen";
+  return view.value!.isOver || live.value!.state.isPaused
+    ? view.value!.phase
+    : null;
+});
+const subtitle = computed(() =>
+  hasField.value
+    ? [getGameType(game.value).label, game.value.location?.name]
+        .filter(Boolean)
+        .join(" · ")
+    : undefined,
+);
 
 const names = computed(() => game.value.sides.map(getSideName));
 const score = computed(() =>
@@ -145,7 +180,7 @@ usePageMeta(
 
 <template>
   <div class="live">
-    <PageHeader :title="title"
+    <PageHeader :title="title" :subtitle="subtitle"
       ><template #actions
         ><span v-if="view?.minute != null && isRunning" class="minute"
           >{{ view.minute }}'</span
@@ -153,6 +188,7 @@ usePageMeta(
       ></PageHeader
     >
     <MatchElement
+      v-if="!hasField"
       :match="{ ...game, hasEvents: false }"
       :is-live="isRunning && !view?.isOver"
       show-chip
@@ -160,18 +196,24 @@ usePageMeta(
     >
       <template v-if="isRunning" #bottom
         ><p class="phase">
-          <b>{{ view!.phase }}</b>{{
-            live!.status === "saving"
-              ? "wird gerade eingetragen"
-              : view!.lastThrow
-          }}
+          {{ view!.phase }}
         </p></template
       >
     </MatchElement>
-    <template v-if="isRunning && live!.state.startSide !== null">
+    <!-- Bleibt nach dem Ende noch kurz, die Kamera filmt den Jubel mit -->
+    <ClientOnly v-if="live"><LiveStream :live="live" /></ClientOnly>
+    <template v-if="hasField">
       <ClientOnly
-        ><LiveField :key="fieldKey" :live="live!" @reset="fieldKey++"
-      /></ClientOnly>
+        ><LiveField
+          :key="fieldKey"
+          :live="live!"
+          :left-side="leftSide"
+          :status="fieldStatus"
+          :last-throw="view!.lastThrow"
+          :is-table-first="wasStreamed"
+          @reset="fieldKey++" /><template #fallback
+          ><div class="bp-skeleton field" /></template
+      ></ClientOnly>
       <LiveWinChance
         v-if="game.events.length > 1 && !view!.isOver"
         :game="game"
@@ -184,8 +226,6 @@ usePageMeta(
       class="bp-btn bp-btn--wide next"
       >Zur Revanche <i class="pi pi-angle-right"
     /></NuxtLink>
-    <!-- Bleibt nach dem Ende noch kurz, die Kamera filmt den Jubel mit -->
-    <ClientOnly v-if="live"><LiveStream :live="live" /></ClientOnly>
     <!-- Dieses Handy als Kamera fuer genau dieses Spiel -->
     <NuxtLink
       v-if="isFilming && isRunning && !view!.isOver"
@@ -222,13 +262,13 @@ usePageMeta(
 }
 .phase {
   margin: 0;
-  color: var(--bp-text-muted);
-  font-size: 13px;
-}
-.phase b {
-  display: block;
   color: var(--bp-text-strong);
   font-size: 14px;
+  font-weight: 700;
+}
+.field {
+  height: 380px;
+  border-radius: 16px;
 }
 .bp-card {
   padding: 4px 14px 14px;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { TeamIndex } from "@bipo/shared";
 import { useToast } from "primevue/usetoast";
 
 // Filmt ein Knecht-Spiel und schreibt mit, was auf den anderen Handys eingetragen wird (Trainingsdaten fuer die automatische
@@ -18,7 +19,11 @@ const reportError = (summary: string) => (detail: string) =>
   toast.add({ severity: "error", summary, detail, life: 8000 });
 
 const isChosen = ref(false);
-const leftTeam = ref<0 | 1 | null>(null);
+// Wie die Kamera steht: welches Team links im Bild ist oder "end" vom Tischende. null: noch nicht angegeben
+const cameraSide = ref<TeamIndex | "end" | null>(null);
+const leftTeam = computed(() =>
+  cameraSide.value === "end" ? null : cameraSide.value,
+);
 const recordings = shallowRef<SavedRecording[]>([]);
 const freeMinutes = ref<number | null>(null);
 const now = ref(Date.now());
@@ -114,7 +119,7 @@ const start = () => {
 };
 
 // ─── Live-Video ───
-const broadcast = useStreamBroadcast(reportError("Live-Video"));
+const broadcast = useStreamBroadcast(leftTeam, reportError("Live-Video"));
 const { state: broadcastState, viewers, hasAudio, muted } = broadcast;
 const isLive = computed(() => broadcastState.value === "live");
 // Dann weder die Kamera wechseln noch die Seite aus Versehen verlassen
@@ -240,7 +245,7 @@ const chooseOther = () => {
   broadcast.stop();
   stopWatching();
   camera.closeCamera();
-  leftTeam.value = null;
+  cameraSide.value = null;
   isChosen.value = false;
 };
 
@@ -368,6 +373,42 @@ onBeforeUnmount(() => {
           {{ warning }}
         </p>
 
+        <div
+          v-if="game"
+          class="bp-field"
+          role="group"
+          aria-labelledby="camera-side"
+        >
+          <span id="camera-side" class="bp-label"
+            >Wer steht links im Bild?</span
+          >
+          <div class="sides">
+            <button
+              v-for="(name, side) in names"
+              :key="side"
+              type="button"
+              class="bp-btn"
+              :aria-pressed="cameraSide === side"
+              @click="cameraSide = side as TeamIndex"
+            >
+              {{ name }}
+            </button>
+            <button
+              type="button"
+              class="bp-btn"
+              :aria-pressed="cameraSide === 'end'"
+              @click="cameraSide = 'end'"
+            >
+              Keiner, ich filme vom Tischende
+            </button>
+          </div>
+          <span class="bp-help">{{
+            cameraSide === null
+              ? "Bitte vor dem Live-Video angeben."
+              : "So sehen die Zuschauer das Spielfeld passend zum Video. Du kannst es jederzeit ändern."
+          }}</span>
+        </div>
+
         <div class="fields">
           <label v-if="camera.cameras.value.length > 1" class="bp-field">
             <span class="bp-label">Kamera</span>
@@ -385,15 +426,6 @@ onBeforeUnmount(() => {
                 :value="id"
               >
                 {{ label }}
-              </option>
-            </select>
-          </label>
-          <label v-if="game" class="bp-field">
-            <span class="bp-label">Links im Bild</span>
-            <select v-model="leftTeam" class="bp-input">
-              <option :value="null">Bitte wählen</option>
-              <option v-for="(name, side) in names" :key="side" :value="side">
-                {{ name }}
               </option>
             </select>
           </label>
@@ -491,7 +523,9 @@ onBeforeUnmount(() => {
           v-if="!isLive"
           type="button"
           class="bp-btn bp-btn--wide"
-          :disabled="!canStart || broadcastState !== 'off'"
+          :disabled="
+            !canStart || cameraSide === null || broadcastState !== 'off'
+          "
           @click="startStream"
         >
           <i class="pi pi-video" />{{
@@ -656,6 +690,23 @@ video {
 }
 .badge .dot {
   background: #e5484d;
+}
+.sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.sides .bp-btn {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sides .bp-btn:last-child {
+  grid-column: 1 / -1;
+}
+.sides .bp-btn[aria-pressed="true"] {
+  background: var(--bp-primary-weak);
+  box-shadow: inset 0 0 0 2px var(--main-color);
+  color: var(--bp-text-strong);
 }
 .fields {
   display: grid;

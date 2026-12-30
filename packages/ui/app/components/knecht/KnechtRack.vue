@@ -722,18 +722,6 @@ onBeforeUnmount(() => {
 .kn-rack--target.kn-rack--right .kn-table {
   margin: 8px 0 8px 8px;
 }
-/* Nur zuschauen: ohne Airball-Bereich und Hinweis fuellt der Tisch die ganze Flaeche, die Becher stehen mittig */
-.KnechtRack.kn-rack--readonly.kn-rack--target .kn-table {
-  flex: 1 1 0;
-  margin: 8px;
-}
-.KnechtRack.kn-rack--readonly.kn-rack--target .kn-pyramid {
-  justify-content: center;
-  padding: 0;
-}
-.kn-rack--readonly {
-  pointer-events: none;
-}
 .kn-rack--waiting {
   background: var(--bp-fill-soft);
   filter: grayscale(0.85);
@@ -902,20 +890,21 @@ onBeforeUnmount(() => {
   --kn-cup: min(12cqw, 11.5cqh);
 }
 
-/* Nur zuschauen: ohne Eingabeflaechen darf das Dreieck den Tisch ausfuellen */
-.kn-rack--readonly .kn-pyramid {
-  --kn-cup: min(16.5cqw, 18cqh);
+/* Nur zuschauen (Live-Seite, immer von der Seite): Beide Dreiecke bleiben gleich gross und in Teamfarbe, den Tisch
+   zeichnet die Seite. Das Dreieck ist etwa 3,7 Becher breit und 4,1 hoch */
+.KnechtRack.kn-rack--readonly {
+  background: none;
+  filter: none;
+  opacity: 1;
+  pointer-events: none;
 }
-.kn-rack--readonly.kn-rack--waiting .kn-pyramid {
-  --kn-cup: min(14cqw, 17cqh);
+.KnechtRack.kn-rack--readonly .kn-table {
+  margin: 0;
+  background: none;
+  box-shadow: none;
 }
-.kn-rack--readonly.kn-rack--left .kn-pyramid,
-.kn-rack--readonly.kn-rack--right .kn-pyramid {
-  --kn-cup: min(17cqw, 18cqh);
-}
-.kn-rack--readonly.kn-rack--waiting.kn-rack--left .kn-pyramid,
-.kn-rack--readonly.kn-rack--waiting.kn-rack--right .kn-pyramid {
-  --kn-cup: min(15cqw, 13cqh);
+.KnechtRack.kn-rack--readonly .kn-pyramid {
+  --kn-cup: min(23cqw, 21cqh);
 }
 
 .kn-row {
