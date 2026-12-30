@@ -533,7 +533,7 @@ onBeforeUnmount(() => {
         <p v-if="!isBusy">
           Alle im Bild sollten einverstanden sein. Die Aufnahme ist ohne Ton und
           bleibt auf diesem Handy. Das Live-Video ist mit Ton für alle auf der
-          Webseite zu sehen.
+          Webseite zu sehen. Mit Profil oder Anmeldung steht dein Name dabei.
         </p>
       </section>
     </template>

@@ -18,10 +18,13 @@ type Viewer = {
   isTaken: boolean;
   answer?: string | null;
 }; // null: kein Platz mehr
+type Streamer = NonNullable<LiveGame["stream"]>["streamer"];
 type Stream = {
   id: string;
   token: string;
   hasAudio: boolean;
+  streamer: Streamer;
+  viewerCount: number; // meldet die Kamera, nur sie kennt die Verbindungen
   seenAt: number;
   viewers: Map<string, Viewer>;
 };
@@ -51,16 +54,20 @@ export const createStreams = () => {
   return {
     get: (gameId: string): LiveGame["stream"] => {
       const stream = getAlive(gameId);
-      return stream ? { id: stream.id, hasAudio: stream.hasAudio } : null;
+      if (!stream) return null;
+      const { id, hasAudio, streamer, viewerCount } = stream;
+      return { id, hasAudio, streamer, viewerCount };
     },
     // Loest ein anderes Kamera-Handy ab
-    start: (gameId: string, hasAudio: boolean) => {
+    start: (gameId: string, hasAudio: boolean, streamer: Streamer) => {
       for (const id of streams.keys()) if (!getAlive(id)) streams.delete(id);
       const old = streams.get(gameId);
       const stream: Stream = {
         id: crypto.randomUUID(),
         token: randomBytes(24).toString("base64url"),
         hasAudio,
+        streamer,
+        viewerCount: 0,
         seenAt: Date.now(),
         viewers: new Map(),
       };
@@ -72,6 +79,9 @@ export const createStreams = () => {
       const { id } = getOwn(gameId, token);
       streams.delete(gameId);
       waiting.notify(id);
+    },
+    setViewerCount: (gameId: string, token: string, viewerCount: number) => {
+      getOwn(gameId, token).viewerCount = viewerCount;
     },
     poll: async (gameId: string, token: string) => {
       const { id } = getOwn(gameId, token);

@@ -8,6 +8,8 @@ import {
   liveGameSchema,
   liveSyncSchema,
   streamDescriptionSchema,
+  streamStartSchema,
+  streamViewersSchema,
   type LiveGame,
 } from "@bipo/shared";
 import type { Db } from "@bipo/db";
@@ -71,12 +73,15 @@ export const liveRoutes = (db: Db, live: LiveService, push: LivePush) => {
       .get(
         "/:id",
         async ({ params, query }) => ({
-          live: await live.read(params.id, query.since),
+          live: await live.read(params.id, query.since, query.viewerCount),
         }),
         {
           permission: null,
           params,
-          query: z.object({ since: z.coerce.number().int().optional() }),
+          query: z.object({
+            since: z.coerce.number().int().optional(),
+            viewerCount: z.coerce.number().int().optional(),
+          }),
           response: z.object({ live: liveGameSchema.nullable() }),
         },
       )
@@ -169,16 +174,21 @@ export const liveRoutes = (db: Db, live: LiveService, push: LivePush) => {
       )
       .post(
         "/:id/stream",
-        async ({ params, body, headers }) => {
+        async ({ params, body, viewer, headers }) => {
           streamLimiter.take(getAddress(headers));
-          const started = await live.startStream(params.id, body.hasAudio);
+          const started = await live.startStream(
+            params.id,
+            body.hasAudio,
+            body.name,
+            viewer.user,
+          );
           notify("livestreams", started.live, headers);
           return { token: started.token };
         },
         {
           permission: "game.create",
           params,
-          body: z.object({ hasAudio: z.boolean() }),
+          body: streamStartSchema,
           response: z.object({ token: z.string() }),
         },
       )
@@ -192,6 +202,19 @@ export const liveRoutes = (db: Db, live: LiveService, push: LivePush) => {
           permission: null,
           params,
           response: z.object({ isStopped: z.boolean() }),
+        },
+      )
+      .put(
+        "/:id/stream",
+        ({ params, body, headers }) => {
+          live.setViewerCount(params.id, getToken(headers), body.viewerCount);
+          return { isSaved: true };
+        },
+        {
+          permission: null,
+          params,
+          body: streamViewersSchema,
+          response: z.object({ isSaved: z.boolean() }),
         },
       )
       // Kamera-Handy: neue Zuschauer abholen und ihnen antworten. null = kein Platz mehr

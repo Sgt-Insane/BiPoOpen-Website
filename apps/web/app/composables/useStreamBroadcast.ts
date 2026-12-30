@@ -15,6 +15,7 @@ type StreamKey = { gameId: string; token: string };
 
 export const useStreamBroadcast = (onError: (message: string) => void) => {
   const api = useApi();
+  const { name } = useProfile();
   const getRoute = ({ gameId }: Pick<StreamKey, "gameId">) =>
     api.live({ id: gameId }).stream;
   const getOptions = ({ token }: StreamKey) => ({
@@ -44,12 +45,33 @@ export const useStreamBroadcast = (onError: (message: string) => void) => {
   let video: MediaStream | null = null;
   let microphone: MediaStream | null = null;
   let run = 0;
+  let reportedCount = 0;
+  let reportingRun = 0;
   const connections = new Map<string, RTCPeerConnection>();
+
+  // Der Server zeigt die Zahl allen. Nacheinander, damit am Ende die neueste gilt
+  const reportViewers = async () => {
+    const current = run;
+    const target = key;
+    if (!target || reportingRun === current) return;
+    reportingRun = current;
+    while (current === run && reportedCount !== viewers.value) {
+      const viewerCount = viewers.value;
+      try {
+        await unwrap(getRoute(target).put({ viewerCount }, getOptions(target)));
+        if (current === run) reportedCount = viewerCount;
+      } catch {
+        await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+      }
+    }
+    if (reportingRun === current) reportingRun = 0;
+  };
 
   const updateViewers = () => {
     viewers.value = [...connections.values()].filter(
       (connection) => connection.connectionState === "connected",
     ).length;
+    void reportViewers();
   };
 
   const drop = (id: string) => {
@@ -161,7 +183,7 @@ export const useStreamBroadcast = (onError: (message: string) => void) => {
         gameId,
         ...(await unwrap(
           getRoute({ gameId }).post(
-            { hasAudio: hasAudio.value },
+            { hasAudio: hasAudio.value, name: name.value },
             { headers: getPushSenderHeaders() },
           ),
         )),
@@ -171,6 +193,7 @@ export const useStreamBroadcast = (onError: (message: string) => void) => {
         return false;
       }
       key = started;
+      reportedCount = 0;
       state.value = "live";
       loop(started, current);
       if (!hasAudio.value)

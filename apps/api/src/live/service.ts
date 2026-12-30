@@ -8,9 +8,11 @@ import {
   type LiveDeviceBinding,
   type LiveGame,
   type LiveState,
+  type Viewer,
 } from "@bipo/shared";
 import type { Db, Prisma } from "@bipo/db";
 import { ApiError } from "../errors";
+import { findPlayer } from "../players/service";
 import { createWaiting } from "../waiting";
 import { createLiveGameView } from "./game";
 import { getFreePin } from "./pin";
@@ -218,19 +220,50 @@ export const createLive = (db: Db) => {
     waiting.notify(id);
   };
 
+  // Wer filmt: zuerst das Profil des Handys, sonst das angemeldete Konto. Ohne beides bleibt es offen
+  const getStreamer = async (
+    name: string | null | undefined,
+    user: Viewer["user"],
+  ) => {
+    if (name) {
+      const player = await findPlayer(db, name);
+      return {
+        name: player?.name ?? name.replace(/\s+/g, " "),
+        imageId: player?.imageId ?? null,
+      };
+    }
+    if (!user) return null;
+    const player = await db.player.findFirst({
+      where: { user: { id: user.id } },
+      select: { name: true, imageId: true },
+    });
+    return player ?? { name: user.name, imageId: null };
+  };
+
   return {
     // Bewusst ohne PIN: Ein laufendes Spiel filmen darf jeder am Tisch
-    startStream: async (id: string, hasAudio: boolean) => {
+    startStream: async (
+      id: string,
+      hasAudio: boolean,
+      name: string | null | undefined,
+      user: Viewer["user"],
+    ) => {
       const row = await find(id);
       if (!isRunning(row))
         throw new ApiError(404, "Das Spiel läuft nicht mehr");
-      const { token } = streams.start(id, hasAudio);
+      const streamer = await getStreamer(name, user);
+      const { token } = streams.start(id, hasAudio, streamer);
       await announceStream(id);
       return { token, live: toLiveGame(row) };
     },
     stopStream: async (id: string, token: string) => {
       streams.stop(id, token);
       await announceStream(id);
+    },
+    // Ohne neue Version: Sonst muessten die Handys am Tisch ihre Wuerfe bei jedem Zuschauer neu einsortieren
+    setViewerCount: (id: string, token: string, viewerCount: number) => {
+      streams.setViewerCount(id, token, viewerCount);
+      waiting.notify(id);
     },
     streams,
     create: async (input: LiveCreate) => {
@@ -359,10 +392,14 @@ export const createLive = (db: Db) => {
         .filter(({ state }) => state.startSide !== null);
     },
     // since: wartet, bis es einen neueren Stand gibt. null = in der Zeit ist nichts passiert
-    read: (id: string, since?: number) =>
+    // viewerCount: wartet zusaetzlich auf eine andere Zahl an Zuschauern des Live-Videos
+    read: (id: string, since?: number, viewerCount?: number) =>
       waiting.waitFor(id, async () => {
         const row = await find(id);
-        if (row.version !== since) return toLiveGame(row);
+        const hasNewCount =
+          viewerCount !== undefined &&
+          viewerCount !== (streams.get(id)?.viewerCount ?? 0);
+        if (row.version !== since || hasNewCount) return toLiveGame(row);
         return isRunning(row) ? undefined : null;
       }),
     // Zur PIN: Teams und belegte Plaetze, bevor man beitritt

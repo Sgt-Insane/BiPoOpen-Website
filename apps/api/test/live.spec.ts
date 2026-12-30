@@ -354,7 +354,40 @@ it("bringt Kamera-Handy und Zuschauer fuer das Live-Video zusammen", async () =>
       ?.status,
   ).toBe(409);
 
+  // Zahl der Zuschauer: sofort beim Wartenden, ohne neue Version fuer die Handys am Tisch
+  const { version } = shown!.live!;
+  const waiting = route.get({ query: { since: version, viewerCount: 0 } });
+  expect(
+    (await route.stream.put({ viewerCount: 9 }, as("falsch"))).error?.status,
+  ).toBe(404);
+  await route.stream.put({ viewerCount: 2 }, as(camera!.token));
+  expect((await waiting).data?.live).toMatchObject({
+    version,
+    stream: { viewerCount: 2 },
+  });
+
   expect((await route.stream.delete({}, as("falsch"))).error?.status).toBe(404);
   await route.stream.delete({}, as(camera!.token));
   expect((await route.get({ query: {} })).data?.live?.stream).toBeNull();
+});
+
+it("zeigt, wer streamt: Profil vor Konto, sonst niemand", async () => {
+  const { live, route } = await create();
+  const getStreamer = async () =>
+    (await route.get({ query: {} })).data?.live?.stream?.streamer;
+  await route.stream.post({ hasAudio: true });
+  expect(await getStreamer()).toBeNull();
+  await route.stream.post({ hasAudio: true, name: " anna  alt " });
+  expect(await getStreamer()).toEqual({ name: "Anna Alt", imageId: null });
+  const signedIn = api.admin.live({ id: live.id }).stream;
+  await signedIn.post({ hasAudio: true });
+  expect(await getStreamer()).toEqual({ name: "Chef", imageId: null });
+  await signedIn.post({ hasAudio: true, name: "Neu Ling" });
+  expect(await getStreamer()).toEqual({ name: "Neu Ling", imageId: null });
+  const { id } = await api.db.player.findFirstOrThrow({
+    where: { name: "Anna Alt" },
+  });
+  await api.db.user.update({ where: { name: "Chef" }, data: { playerId: id } });
+  await signedIn.post({ hasAudio: true });
+  expect(await getStreamer()).toEqual({ name: "Anna Alt", imageId: null });
 });

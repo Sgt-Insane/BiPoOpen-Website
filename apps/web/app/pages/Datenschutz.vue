@@ -117,8 +117,10 @@ usePageMeta(
     <p>
       Kamera und Mikrofon laufen nur, wenn du sie startest und erlaubst.
       Aufgenommene Videos bleiben auf deinem Handy. Ein Live-Video geht direkt
-      von Handy zu Handy und wird nicht gespeichert. Dabei können die
-      beteiligten Geräte ihre IP-Adressen gegenseitig sehen. Für den
+      von Handy zu Handy und wird nicht gespeichert. Solange es läuft, zeigt die
+      Seite, wie viele zuschauen. Hast du auf dem filmenden Handy ein Profil
+      gewählt oder bist du angemeldet, steht auch dein Name dabei. Dabei können
+      die beteiligten Geräte ihre IP-Adressen gegenseitig sehen. Für den
       Verbindungsaufbau werden Server von Cloudflare und Google angefragt, die
       dabei die IP-Adresse erhalten (Art. 6 Abs. 1 lit. a DSGVO).
     </p>

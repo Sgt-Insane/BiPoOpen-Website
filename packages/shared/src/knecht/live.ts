@@ -178,10 +178,31 @@ export const liveGameSchema = z.object({
   savingDeviceId: z.uuid().nullable(),
   endedBy: z.string().nullable(),
   nextId: z.uuid().nullable(), // Revanche: In diesem Spiel geht es weiter
-  stream: z.object({ id: z.uuid(), hasAudio: z.boolean() }).nullable(), // Live-Video eines Kamera-Handys
+  // Live-Video eines Kamera-Handys
+  stream: z
+    .object({
+      id: z.uuid(),
+      hasAudio: z.boolean(),
+      viewerCount: z.number(),
+      // null: Das Kamera-Handy hat kein Profil und ist nicht angemeldet
+      streamer: z
+        .object({ name: z.string(), imageId: z.uuid().nullable() })
+        .nullable(),
+    })
+    .nullable(),
   updatedAt: z.date(),
 });
 export type LiveGame = z.infer<typeof liveGameSchema>;
+
+// name: wer laut Profil auf dem Kamera-Handy spielt
+export const streamStartSchema = z.object({
+  hasAudio: z.boolean(),
+  name: z.string().trim().min(1).max(60).nullish(),
+});
+// So viele Zuschauer sind gerade mit dem Kamera-Handy verbunden
+export const streamViewersSchema = z.object({
+  viewerCount: z.number().int().min(0).max(100),
+});
 
 // Verbindungsaufbau fuer das Live-Video (WebRTC)
 export const streamDescriptionSchema = z.string().startsWith("v=0").max(20_000);

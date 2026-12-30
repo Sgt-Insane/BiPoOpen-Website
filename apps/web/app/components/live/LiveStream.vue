@@ -64,6 +64,22 @@
         </button>
       </div>
     </div>
+
+    <div v-if="live.stream" class="ls-info">
+      <span v-if="live.stream.streamer" class="ls-streamer">
+        <PlayerAvatar
+          :name="live.stream.streamer.name"
+          :image-id="live.stream.streamer.imageId"
+        />
+        <span class="ls-name"
+          ><b>{{ live.stream.streamer.name }}</b> streamt</span
+        >
+      </span>
+      <span class="ls-count"
+        ><i class="pi pi-eye" aria-hidden="true"></i>
+        {{ live.stream.viewerCount }} Zuschauer</span
+      >
+    </div>
   </div>
 </template>
 
@@ -267,6 +283,38 @@ const toggleFullscreen = () => {
   bottom: 6px;
   display: flex;
   gap: 6px;
+}
+.ls-info {
+  --avatar-size: 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 24px;
+  margin-top: 8px;
+  color: var(--bp-text-muted);
+  font-size: 13px;
+}
+.ls-streamer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ls-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ls-name b {
+  color: var(--bp-text-strong);
+}
+.ls-count {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
 }
 .ls-sound:has(span) {
   padding: 0 14px;

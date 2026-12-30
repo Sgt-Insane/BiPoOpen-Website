@@ -76,7 +76,12 @@ const watchGame = async () => {
     }
     try {
       const { live: next } = await unwrap(
-        api.live({ id }).get({ query: { since: live.value!.version } }),
+        api.live({ id }).get({
+          query: {
+            since: live.value!.version,
+            viewerCount: live.value!.stream?.viewerCount ?? 0,
+          },
+        }),
       );
       if (next)
         data.value = {
