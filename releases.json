@@ -180,15 +180,17 @@
     "version": "3.1.0",
     "date": "2026-12-31",
     "push": [
-      "Du kannst jetzt dein eigenes Konto anlegen und verwalten. Einfach mit E-Mail und Passwort registrieren."
+      "Du kannst jetzt dein eigenes Konto anlegen. Und nach jedem Livestream gibt es automatisch ein Highlight-Video."
     ],
-    "title": "Dein eigenes Konto",
+    "title": "Dein eigenes Konto & Highlight-Videos",
     "notes": [
-      "Eigenes Konto: mit E-Mail und Passwort registrieren und deinen Spieler auswählen. Nach kurzer Bestätigung ist er fest mit dir verbunden"
+      "Eigenes Konto: mit E-Mail und Passwort registrieren und deinen Spieler auswählen. Nach kurzer Bestätigung ist er fest mit dir verbunden",
+      "Highlight-Videos: aus jedem Livestream werden automatisch die besten Szenen geschnitten, mit Becherstand und Knecht-Animationen. Zu finden in den Spieldetails"
     ],
     "details": [
       "Live-Seite: das Spielfeld liegt jetzt quer, beim Livestream steht es unter dem Video. Du siehst, wer streamt und wie viele zuschauen",
       "Benachrichtigungen: laufende Spiele und Livestreams sind von Anfang an eingeschaltet, je Spiel bleibt nur die neueste Nachricht stehen. Mit Konto bekommst du keine zu Spielen, bei denen du mitspielst oder vor Ort bist",
+      "Benachrichtigungen: neu für Highlight-Videos, von Anfang an eingeschaltet. Sie kommen auch zu Spielen, bei denen du dabei warst",
       "BiPo Knecht: Twin Towers und Merkel-Raute zählen jetzt an jedem Platz im Dreieck",
       "Winter-Theme: die Weihnachtsmützen sind weg"
     ]
