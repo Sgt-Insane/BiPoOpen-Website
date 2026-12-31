@@ -209,6 +209,10 @@ describe("KnechtRack: Tippen und Halten", () => {
     expect(game.actions.value).toHaveLength(0);
     await nextTick();
     expect(document.querySelector(".kbp-ring-time--running")).not.toBeNull();
+    // Ohne pathLength zerfaellt der Ring in Striche
+    expect(
+      document.querySelector(".kbp-ring-time")!.getAttribute("pathLength"),
+    ).toBe("1");
     tap(centerOf(8).x, centerOf(8).y);
     expect(game.actions.value).toMatchObject([
       { outcome: "hit", cup: 8, edge: { cup: 4, angle: 90 } },

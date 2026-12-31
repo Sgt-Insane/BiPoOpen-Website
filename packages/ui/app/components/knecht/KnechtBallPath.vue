@@ -59,7 +59,7 @@
           cx="20"
           cy="20"
           r="17"
-          path-length="1"
+          v-bind="RING_LENGTH"
           class="kbp-ring-time"
           :class="{ 'kbp-ring-time--running': countdown !== null }"
           :style="{ '--kbp-time': `${AFTER_HOLD_MS}ms` }"
@@ -109,6 +109,8 @@ const LOUPE_SIZE = Math.round(
   Math.min(window.innerWidth * 0.64, window.innerHeight * 0.55, 270),
 );
 const LOUPE_SMALL = 180; // ueber dem Tisch reicht eine kleine Lupe, am Becher waechst sie
+// Als Objekt, weil im Template path-length daraus wird. Das kennt SVG nicht, und der Ring zerfaellt in Striche
+const RING_LENGTH = { pathLength: 1 };
 const LOUPE_GAP = 40;
 const LOUPE_CUPS = 2.2; // so viele Becher passen nebeneinander hinein: man sieht, zwischen welchen der Ball liegt
 
