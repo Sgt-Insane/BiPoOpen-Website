@@ -13,7 +13,7 @@ import {
 import { defineNuxtPlugin } from "#imports";
 import { getCompleteDescription, RTC_CONFIG } from "../app/utils/webRtc";
 
-// Nur beim Entwickeln (siehe nuxt.config.ts): Auf der Startseite laufen immer zwei erfundene Live-Spiele, eins davon mit
+// Nur auf dem eigenen Rechner (siehe nuxt.config.ts): Auf der Startseite laufen immer zwei erfundene Live-Spiele, eins davon mit
 // Live-Video (schwarzes Bild). Alle Seiten sind die echten, nur die Antworten der API zu diesen Spielen kommen von hier.
 // Alle paar Sekunden faellt ein Wurf, am Ende beginnt das Spiel von vorn
 

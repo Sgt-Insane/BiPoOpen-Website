@@ -5,6 +5,8 @@ import { APPS, COMPOSE_FILE, ENV_FILE, pnpm, root, target } from "./paths.mjs";
 
 const run = (args) => new Promise((resolve) => pnpm(args).on("close", resolve));
 
+// Erfundene Live-Spiele auf der Startseite, siehe apps/web/nuxt.config.ts
+process.env.LIVE_MOCK = "1";
 const code = await run("-r run build");
 if (code) process.exit(code);
 
