@@ -120,17 +120,19 @@ self.addEventListener("notificationclick", (event) => {
   event.waitUntil(
     (async () => {
       await updateBadge();
-      // Offene Webseite: dort wechseln, ohne neu zu laden (composables/usePush.ts). Admin und Knecht bleiben ungestoert
-      const windows = await self.clients.matchAll({ type: "window" });
-      const open = windows.find(
-        (client) => !FOREIGN.test(new URL(client.url).pathname),
-      );
+      // Offene Webseite: dort wechseln, ohne neu zu laden (plugins/appUpdate.client.ts). Admin und Knecht bleiben ungestoert
+      const findOpen = async () =>
+        (await self.clients.matchAll({ type: "window" })).find(
+          (client) => !FOREIGN.test(new URL(client.url).pathname),
+        );
+      const open = await findOpen();
       if (!open) return self.clients.openWindow(target);
       // Zuerst nach vorne holen: Das geht nur direkt nach dem Tipp, und eine schlafende Seite wacht dadurch auf
       const client = await open.focus().catch(() => open);
       if (await askToNavigate(client, target)) return;
       // Sonst bliebe man auf der Seite, die gerade offen war (meist die Startseite)
-      await client
+      // Hat sie sich inzwischen fuer eine neue Version neu geladen, gilt sie als neues Fenster
+      await ((await findOpen()) ?? client)
         .navigate(target)
         .catch(() => self.clients.openWindow(target));
     })(),

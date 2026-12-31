@@ -119,21 +119,8 @@ const start = async (api: ReturnType<typeof useApi>) => {
 export const usePush = () => {
   const api = useApi();
   const { run } = useAction();
-  const router = useRouter();
   const { viewer } = useViewer();
   onMounted(() => {
-    // Tipp auf eine Nachricht bei offener Seite: Der Service Worker schickt das Ziel
-    if (!isStarted && "serviceWorker" in navigator)
-      navigator.serviceWorker.addEventListener("message", ({ data, ports }) => {
-        if (data?.type !== "push-navigate" || typeof data.url !== "string")
-          return;
-        // Ohne Antwort laedt der Service Worker das Ziel selbst
-        ports[0]?.postMessage("ok");
-        // Admin und Knecht sind eigene Apps
-        if (/^\/(admin|Knecht)(\/|$)/.test(data.url))
-          window.location.assign(data.url);
-        else void router.push(data.url);
-      });
     void start(api);
   });
   // Persoenliche Nachrichten (z.B. Anfragen an Admins) kommen auf die Geraete, auf denen man angemeldet ist
