@@ -58,6 +58,40 @@ describe("Formationen", () => {
     expect(findFormation(indices(1, 2, 3, 6, 9, 10))?.name).toBe("Nord Stream");
   });
 
+  it("erkennt Twin Towers und Merkel-Raute an jedem Platz im Dreieck", () => {
+    [
+      [2, 3],
+      [4, 5],
+      [5, 6],
+      [7, 8],
+      [8, 9],
+      [9, 10],
+    ].forEach((cups) =>
+      expect(findFormation(indices(...cups))).toMatchObject({
+        name: "Twin Towers",
+        cups,
+      }),
+    );
+    [
+      [1, 2, 3, 5],
+      [2, 4, 5, 8],
+      [3, 5, 6, 9],
+    ].forEach((cups) =>
+      expect(findFormation(indices(...cups))).toMatchObject({
+        name: "Merkel-Raute",
+        cups,
+        onlyByThrows: true,
+      }),
+    );
+    // Nicht nebeneinander in einer Reihe
+    [
+      [4, 6],
+      [7, 9],
+      [6, 7],
+      [1, 2],
+    ].forEach((cups) => expect(findFormation(indices(...cups))).toBeNull());
+  });
+
   it("erkennt den BH, wenn genau die Merkel-Raute fehlt", () => {
     expect(findFormation(indices(4, 6, 7, 8, 9, 10))?.name).toBe("BH");
   });

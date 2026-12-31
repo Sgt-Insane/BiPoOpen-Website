@@ -12,6 +12,13 @@ const noise = (seed: number) => {
 // Gespiegelte Stellung: Szene um die Mittelachse (x 92) klappen
 const MIRRORED = "matrix(-1 0 0 1 184 0)";
 
+// Twin Towers und Merkel-Raute gibt es an mehreren Plaetzen: So weit ist die Mitte der Becher von der gezeichneten weg
+const CUP_X = [92, 68, 116, 44, 92, 140, 20, 68, 116, 164];
+const shiftX = computed(() => {
+  const { cups } = props.formation;
+  return cups.reduce((sum, cup) => sum + CUP_X[cup - 1]!, 0) / cups.length - 92;
+});
+
 // ─── Mauer ───
 const BRICK_COLORS = ["#A0522D", "#8F4726", "#AE6038", "#97502E"];
 const ROW_HEIGHT = 13;
@@ -296,7 +303,10 @@ const CHEST_HAIR = Array.from({ length: 150 }, (_, i) => {
     </g>
 
     <!-- Twin Towers: zwei graue Hochhaeuser, dunkler Rauch zieht nach links -->
-    <g v-else-if="formation.effect === 'towers'">
+    <g
+      v-else-if="formation.effect === 'towers'"
+      :transform="`translate(${shiftX} 0)`"
+    >
       <g
         v-for="tower in TOWERS"
         :key="tower.x"
@@ -566,9 +576,9 @@ const CHEST_HAIR = Array.from({ length: 150 }, (_, i) => {
         />
       </g>
       <g
-        v-for="side in [undefined, MIRRORED]"
-        :key="side ?? 'links'"
-        :transform="side"
+        v-for="side in ['', MIRRORED]"
+        :key="side || 'links'"
+        :transform="`translate(${shiftX} ${shiftX ? -42 : 0}) ${side}`"
       >
         <g
           class="fi-hand"

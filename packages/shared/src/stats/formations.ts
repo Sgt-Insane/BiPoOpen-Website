@@ -35,6 +35,7 @@ export type FormationEffect =
 export type Formation = {
   name: string;
   cups: number[]; // stehende Becher (Nummern 1-10)
+  variants?: number[][]; // dieselbe Stellung an anderen Plaetzen im Dreieck, zaehlt genauso
   effect: FormationEffect; // Zeichnung und Animation
   onlyByThrows?: boolean; // zaehlt nur, wenn Wuerfe sie stehen lassen, nicht wenn ein Re-Rack sie aufstellt
 };
@@ -48,7 +49,18 @@ export const FORMATIONS: Formation[] = [
   { name: "Berliner Mauer", cups: [7, 8, 9, 10], effect: "wall" },
   { name: "Donut", cups: [2, 3, 4, 6, 8, 9], effect: "donut" },
   { name: "Arschlochbecher", cups: allExcept(5), effect: "hole" },
-  { name: "Twin Towers", cups: [2, 3], effect: "towers" },
+  {
+    name: "Twin Towers",
+    cups: [2, 3],
+    variants: [
+      [4, 5],
+      [5, 6],
+      [7, 8],
+      [8, 9],
+      [9, 10],
+    ],
+    effect: "towers",
+  }, // zwei Becher nebeneinander in einer Reihe
   { name: "Gazastreifen", cups: allExcept(3, 5, 8), effect: "stripe" },
   { name: "Friedrich", cups: allExcept(2, 3, 5), effect: "hair" },
   { name: "Sharingan", cups: [1, 3, 4, 7, 9, 10], effect: "eye" }, // gespiegelt: 1 2 6 7 8 10
@@ -56,6 +68,10 @@ export const FORMATIONS: Formation[] = [
   {
     name: "Merkel-Raute",
     cups: [1, 2, 3, 5],
+    variants: [
+      [2, 4, 5, 8],
+      [3, 5, 6, 9],
+    ],
     effect: "diamond",
     onlyByThrows: true,
   }, // so stellt der Re-Rack 4 Becher auf
@@ -78,9 +94,12 @@ const getKey = (cups: number[]) => [...cups].sort((a, b) => a - b).join();
 
 const byKey = new Map<string, Formation>();
 for (const formation of FORMATIONS) {
-  byKey.set(getKey(formation.cups), formation);
-  const cups = formation.cups.map((cup) => MIRROR[cup - 1]!);
-  if (!byKey.has(getKey(cups))) byKey.set(getKey(cups), { ...formation, cups });
+  for (const cups of [formation.cups, ...(formation.variants ?? [])]) {
+    byKey.set(getKey(cups), { ...formation, cups });
+    const mirrored = cups.map((cup) => MIRROR[cup - 1]!);
+    if (!byKey.has(getKey(mirrored)))
+      byKey.set(getKey(mirrored), { ...formation, cups: mirrored });
+  }
 }
 
 // Stehende Becher als Index (0-9) -> passende Formation
