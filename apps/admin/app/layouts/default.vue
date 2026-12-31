@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { PROFILE_PATH } from "@bipo/shared";
 
-const { isDark, toggleColorScheme } = useColorScheme();
+// Folgt der Wahl aus dem Profil, sonst dem System
+useColorScheme();
 const { data: requests } = usePlayerRequests();
 
 const { can } = useViewer();
@@ -45,14 +46,6 @@ const isActive = (to: string) =>
           }}</span>
         </NuxtLink>
       </nav>
-      <button
-        type="button"
-        class="round"
-        :aria-label="isDark ? 'Helles Design' : 'Dunkles Design'"
-        @click="toggleColorScheme"
-      >
-        <i class="pi" :class="isDark ? 'pi-sun' : 'pi-moon'" />
-      </button>
     </header>
     <main class="page"><slot /></main>
     <GameSheets />
@@ -119,20 +112,6 @@ const isActive = (to: string) =>
   border-color: var(--main-color);
   color: var(--main-color);
 }
-.round {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--bp-fill-soft);
-  color: var(--bp-text-strong);
-}
-.round:hover {
-  background: var(--bp-fill-strong);
-}
 .page {
   max-width: 860px;
   margin: 0 auto;
@@ -141,12 +120,6 @@ const isActive = (to: string) =>
 
 /* Handy: Navigation unten wie auf der Webseite */
 @media (width <= 900px) {
-  .head {
-    justify-content: flex-end;
-  }
-  .head > a {
-    margin-right: auto;
-  }
   .logo {
     height: 26px;
   }
