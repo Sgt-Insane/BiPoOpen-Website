@@ -8,7 +8,7 @@ import {
   type PushPreferences,
 } from "@bipo/shared";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
-import { announceWrapped } from "../src/push/announcements";
+import { announceRelease, announceWrapped } from "../src/push/announcements";
 import { createPush, type SendPush } from "../src/push/service";
 import { startApi, type Api } from "./server";
 
@@ -474,4 +474,34 @@ it("kuendigt das Wrapped einmal an und nur am Tag des Erscheinens", async () => 
   expect(sent.map(({ message }) => message.title)).toEqual([
     "🎁 Dein BiPo Wrapped 2026 ist da",
   ]);
+});
+
+it("kuendigt eine neue Version einmal an, mit einem Stichpunkt je Zeile", async () => {
+  const push = createPush(api.db, undefined, send);
+  await api.guest.push.subscription.put({ subscription: device("a") });
+  const release = {
+    version: "9.0.0",
+    date: "2027-01-01",
+    title: "Test",
+    notes: ["Eins", "Zwei", "Drei", "Vier", "Fünf"],
+  };
+  await announceRelease(push, [{ ...release, push: false }]);
+  await announceRelease(push, [
+    { ...release, version: "8.0.0", push: false },
+    { ...release, draft: true },
+  ]);
+  expect(sent).toHaveLength(0);
+  await announceRelease(push, [release]);
+  await announceRelease(push, [release]);
+  expect(sent.map(({ message }) => message)).toMatchObject([
+    {
+      title: "🎉 9.0.0 · Test",
+      body: "• Eins\n• Zwei\n• Drei\n• Vier",
+      url: "/Neuigkeiten",
+    },
+  ]);
+  await announceRelease(push, [
+    { ...release, version: "9.0.1", push: ["Kurz"] },
+  ]);
+  expect(sent.at(-1)!.message.body).toBe("• Kurz");
 });

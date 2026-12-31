@@ -1,4 +1,5 @@
-import { getWrappedStart, getWrappedYear } from "@bipo/shared";
+import { getWrappedStart, getWrappedYear, type Release } from "@bipo/shared";
+import releases from "../../../../releases.json";
 import type { Push } from "./service";
 
 const CHECK_MS = 5 * 60 * 1000;
@@ -17,8 +18,31 @@ export const announceWrapped = async (push: Push, now: number) => {
   });
 };
 
+// Jede neue Version einmal. Ein Stichpunkt je Zeile und ohne Bild: Mit Bild zeigt Android nur eine Zeile Text
+const MAX_POINTS = 4;
+export const announceRelease = async (push: Push, all: Release[]) => {
+  const release = all.filter(({ draft }) => !draft).at(-1);
+  if (!release || release.push === false) return;
+  const { version, title, notes, push: points = notes } = release;
+  await push.announce(`release-${version}`, {
+    title: `🎉 ${version} · ${title}`,
+    body: points
+      .slice(0, MAX_POINTS)
+      .map((point) => `• ${point}`)
+      .join("\n"),
+    url: "/Neuigkeiten",
+    tag: `release-${version}`,
+  });
+};
+
 export const startAnnouncements = (push: Push) => {
-  const check = () => announceWrapped(push, Date.now()).catch(console.error);
-  void check();
-  setInterval(check, CHECK_MS);
+  const checkWrapped = () =>
+    announceWrapped(push, Date.now()).catch(console.error);
+  void checkWrapped();
+  setInterval(checkWrapped, CHECK_MS);
+  // Erst nach ein paar Minuten: Dann laufen auch die Webseite und die neue Version ist nicht gleich wieder abgestuerzt
+  setTimeout(
+    () => announceRelease(push, releases as Release[]).catch(console.error),
+    CHECK_MS,
+  );
 };

@@ -15,6 +15,7 @@ export * from "./names";
 export * from "./permissions";
 export * from "./player";
 export * from "./push";
+export * from "./release";
 export * from "./registration";
 export * from "./shot";
 export * from "./stats";

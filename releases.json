@@ -179,6 +179,12 @@
   {
     "version": "3.1.0",
     "date": "2026-12-31",
+    "push": [
+      "Eigenes Konto anlegen",
+      "Livestream mit Spielfeld",
+      "Live-Spielfeld jetzt quer",
+      "Weniger doppelte Pushes"
+    ],
     "title": "Konten & Livestreams",
     "notes": [
       "Eigenes Konto: mit E-Mail und Passwort registrieren und deinen Spieler auswählen. Nach kurzer Bestätigung ist er fest mit dir verbunden. Eintragen und Mitspielen geht weiter ohne Konto",
