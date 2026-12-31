@@ -20,9 +20,10 @@ case ${1:-} in
     # Erst in eine Datei: Bricht der Abzug ab, entsteht keine halbe Sicherung
     compose exec -T db sh -c 'pg_dump --format custom --username "$POSTGRES_USER" "$POSTGRES_DB"' > "$folder/bipo.dump"
     restic cat config > /dev/null 2>&1 || restic init
-    restic backup /backup
+    # pieces: Szenen, die der Worker gerade zu einem Highlight-Video schneidet
+    restic backup --exclude /backup/media/pieces /backup
     restic forget --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --prune
-    echo "Gesichert: $(du -h "$folder/bipo.dump" | cut -f 1) Datenbank und alle Bilder"
+    echo "Gesichert: $(du -h "$folder/bipo.dump" | cut -f 1) Datenbank, alle Bilder und Highlight-Videos"
     # Optional: Ein Dienst wie healthchecks.io meldet sich, wenn dieser Aufruf ausbleibt
     ping_url=$(sed -n 's/^PING_URL=//p' .env.backup)
     [[ -z $ping_url ]] || curl --fail --silent --show-error --max-time 10 --output /dev/null "$ping_url"

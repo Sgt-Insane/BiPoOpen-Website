@@ -1,5 +1,5 @@
+import type { KnechtCelebrationKind } from "@bipo/shared";
 import type { KnechtIconName } from "./knechtIcons";
-import type { KnechtCelebrationKind } from "../composables/useKnechtGame";
 
 // Aussehen der grossen Animationen (KnechtCelebration.vue)
 

@@ -7,7 +7,7 @@ group "default" { targets = ["image"] }
 
 target "image" {
   name       = service
-  matrix     = { service = ["web", "knecht", "admin", "api", "proxy"] }
+  matrix     = { service = ["web", "knecht", "admin", "api", "worker", "proxy"] }
   context    = "."
   dockerfile = "infra/Dockerfile"
   target     = service

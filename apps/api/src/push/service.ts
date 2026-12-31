@@ -39,6 +39,8 @@ export type GameMessage = {
   ttlSeconds?: number;
   // Wer die Nachrichten dieser Art bekommt, hat zu diesem Spiel schon Besseres bekommen
   coveredBy?: PushCategory;
+  // Auch an alle, die mitspielen oder am Ort sind. Steht als eigene Nachricht neben dem Ergebnis
+  isForEveryone?: boolean;
 };
 
 // Laenger als einen Tag offline: Ein Ergebnis ist dann keine Neuigkeit mehr
@@ -172,6 +174,7 @@ export const createPush = (
         message,
         ttlSeconds,
         coveredBy,
+        isForEveryone = false,
       }: GameMessage,
       senderEndpoint?: string,
     ) => {
@@ -204,14 +207,24 @@ export const createPush = (
           };
           return (
             endpoint !== senderEndpoint &&
-            !isPresent(user) &&
+            (isForEveryone || !isPresent(user)) &&
             wants(category) &&
             !(coveredBy && wants(coveredBy))
           );
         }),
         // Je Spiel steht nur die neueste Nachricht auf dem Handy, am Ende das Ergebnis
-        { ...message, tag: `game-${game.id}` },
-        { isUrgent: true, ttlSeconds, topic: game.id.replaceAll("-", "") },
+        {
+          ...message,
+          tag: `${isForEveryone ? category : "game"}-${game.id}`,
+        },
+        {
+          isUrgent: true,
+          ttlSeconds,
+          // Hoechstens 32 Zeichen
+          topic: isForEveryone
+            ? `${category.slice(0, 4)}${game.id.replaceAll("-", "").slice(4)}`
+            : game.id.replaceAll("-", ""),
+        },
       );
     },
     // Persoenliche Nachricht an alle Geraete dieser Konten, unabhaengig von den Einstellungen

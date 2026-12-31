@@ -4,7 +4,9 @@ import { PrismaClient } from "./generated/client";
 export * from "./generated/client";
 export * from "./accounts";
 export * from "./image";
+export * from "./jobs";
 export * from "./snapshot";
+export * from "./videos";
 
 export const createDb = (connectionString: string, poolSize = 10) =>
   new PrismaClient({

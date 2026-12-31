@@ -23,7 +23,8 @@ const replaceFolder = (from, to) => {
 
 for (const app of Object.keys(APPS))
   replaceFolder(join(apps, app, ".output"), join(target, "apps", app));
-replaceFolder(join(apps, "api/dist"), join(target, "apps/api"));
+for (const service of ["api", "worker"])
+  replaceFolder(join(apps, service, "dist"), join(target, "apps", service));
 
 mkdirSync(join(target, "proxy"), { recursive: true });
 cpSync(

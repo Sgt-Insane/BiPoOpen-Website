@@ -1,0 +1,194 @@
+{
+  "bomb": {
+    "subtitle": {
+      "text": "{player} · beide Bälle im selben Becher",
+      "x": 640,
+      "y": 381,
+      "height": 33,
+      "background": "rgb(122, 20, 24)"
+    }
+  },
+  "on-fire": {
+    "subtitle": {
+      "text": "{player} darf werfen, bis es daneben geht",
+      "x": 640,
+      "y": 381,
+      "height": 33,
+      "background": "rgb(122, 36, 0)"
+    }
+  },
+  "heating-up": {
+    "subtitle": {
+      "text": "{player} · noch ein Treffer bis On Fire",
+      "x": 640,
+      "y": 381,
+      "height": 33,
+      "background": "rgb(138, 58, 0)"
+    }
+  },
+  "ballsback": {
+    "subtitle": null
+  },
+  "deathcup": {
+    "subtitle": {
+      "text": "{player} beendet das Spiel",
+      "x": 640,
+      "y": 381,
+      "height": 33,
+      "background": "rgb(0, 0, 0)"
+    }
+  },
+  "nachwurf": {
+    "subtitle": null
+  },
+  "overtime": {
+    "subtitle": null
+  },
+  "bouncer": {
+    "subtitle": {
+      "text": "{player} · über den Tisch",
+      "x": 640,
+      "y": 381,
+      "height": 33,
+      "background": "rgb(58, 18, 96)"
+    }
+  },
+  "rerack": {
+    "subtitle": null
+  },
+  "trickshot": {
+    "subtitle": {
+      "text": "{player} darf den Trickshot werfen",
+      "x": 640,
+      "y": 381,
+      "height": 33,
+      "background": "rgb(11, 74, 94)"
+    }
+  },
+  "owncup": {
+    "subtitle": {
+      "text": "{player} · zählt für die Gegner",
+      "x": 640,
+      "y": 381,
+      "height": 33,
+      "background": "rgb(74, 24, 4)"
+    }
+  },
+  "equalizer": {
+    "subtitle": {
+      "text": "{player}",
+      "x": 640,
+      "y": 381,
+      "height": 33,
+      "background": "rgb(20, 36, 94)"
+    }
+  },
+  "lastcup": {
+    "subtitle": {
+      "text": "{player} räumt ab",
+      "x": 640,
+      "y": 381,
+      "height": 33,
+      "background": "rgb(92, 67, 0)"
+    }
+  },
+  "mirror-match": {
+    "subtitle": null
+  },
+  "symmetry-match": {
+    "subtitle": null
+  },
+  "yellow-card": {
+    "subtitle": {
+      "text": "{player} · Ellenbogen-Call",
+      "x": 640,
+      "y": 381,
+      "height": 33,
+      "background": "rgb(92, 71, 0)"
+    }
+  },
+  "red-card": {
+    "subtitle": {
+      "text": "{player} · ein eigener Becher",
+      "x": 640,
+      "y": 381,
+      "height": 33,
+      "background": "rgb(94, 14, 18)"
+    }
+  },
+  "hit": {
+    "subtitle": {
+      "text": "{player}",
+      "x": 640,
+      "y": 368,
+      "height": 40,
+      "background": "rgb(20, 83, 45)"
+    }
+  },
+  "trickshot-hit": {
+    "subtitle": {
+      "text": "{player} verwandelt",
+      "x": 640,
+      "y": 381,
+      "height": 33,
+      "background": "rgb(107, 67, 0)"
+    }
+  },
+  "formation-berliner-mauer": {
+    "subtitle": null
+  },
+  "formation-donut": {
+    "subtitle": null
+  },
+  "formation-arschlochbecher": {
+    "subtitle": null
+  },
+  "formation-twin-towers": {
+    "subtitle": null
+  },
+  "formation-gazastreifen": {
+    "subtitle": null
+  },
+  "formation-friedrich": {
+    "subtitle": null
+  },
+  "formation-sharingan": {
+    "subtitle": null
+  },
+  "formation-bierpong-swastika": {
+    "subtitle": null
+  },
+  "formation-merkel-raute": {
+    "subtitle": null
+  },
+  "formation-mauerfall": {
+    "subtitle": null
+  },
+  "formation-checkpoint-charlie": {
+    "subtitle": null
+  },
+  "formation-borat": {
+    "subtitle": null
+  },
+  "formation-arbeitsamt": {
+    "subtitle": null
+  },
+  "formation-a-team": {
+    "subtitle": null
+  },
+  "formation-illuminati": {
+    "subtitle": null
+  },
+  "formation-bermudadreieck": {
+    "subtitle": null
+  },
+  "formation-buttplug": {
+    "subtitle": null
+  },
+  "formation-nord-stream": {
+    "subtitle": null
+  },
+  "formation-bh": {
+    "subtitle": null
+  }
+}

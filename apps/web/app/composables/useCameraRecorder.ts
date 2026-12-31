@@ -13,9 +13,17 @@ const MIME_TYPES = [
 ];
 
 const VIDEO_CONSTRAINTS = {
-  width: { ideal: 1920 },
-  height: { ideal: 1080 },
-  frameRate: { ideal: 60 },
+  recording: {
+    width: { ideal: 1920 },
+    height: { ideal: 1080 },
+    frameRate: { ideal: 60 },
+  },
+  // Mehr verschickt der Livestream nicht, und das Handy bleibt kuehler
+  stream: {
+    width: { ideal: 1280 },
+    height: { ideal: 720 },
+    frameRate: { ideal: 30 },
+  },
 };
 
 export type CameraSettings = {
@@ -25,6 +33,7 @@ export type CameraSettings = {
 };
 
 type Options = {
+  canRecord: () => boolean; // sonst reicht das kleinere Bild fuer den Livestream
   // Inhalt der JSON-Datei zum jetzigen Stand
   buildData: (endedAt: number | null) => string;
   onFinished: (recording: SavedRecording) => void;
@@ -85,7 +94,10 @@ export const useCameraRecorder = (options: Options) => {
     }
     try {
       const opened = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment", ...VIDEO_CONSTRAINTS },
+        video: {
+          facingMode: "environment",
+          ...VIDEO_CONSTRAINTS[options.canRecord() ? "recording" : "stream"],
+        },
         audio: false,
       });
       // Inzwischen verlassen oder geschlossen

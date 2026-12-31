@@ -10,7 +10,7 @@ import { ApiError } from "../errors";
 import { playerSelect } from "../players/service";
 import type { Stats, StatsData } from "../stats/store";
 
-const gameInclude = {
+export const gameInclude = {
   stage: {
     include: {
       competition: {
@@ -35,11 +35,12 @@ const gameInclude = {
   },
   // Fuer die Liste reicht, ob es Wuerfe gibt
   events: { take: 1, select: { seq: true } },
+  video: { select: { hiddenAt: true } },
 } satisfies Prisma.GameInclude;
 
-type GameRow = Prisma.GameGetPayload<{ include: typeof gameInclude }>;
+export type GameRow = Prisma.GameGetPayload<{ include: typeof gameInclude }>;
 
-const toGame = (row: GameRow, gameElo: StatsData["gameElo"]): Game => {
+export const toGame = (row: GameRow, gameElo: StatsData["gameElo"]): Game => {
   const competition = row.stage?.competition;
   const location = row.location ?? competition?.location ?? null;
   const [side1, side2] = row.sides.map(({ team, score, players }) => ({
@@ -89,6 +90,7 @@ const toGame = (row: GameRow, gameElo: StatsData["gameElo"]): Game => {
     cupColors: row.cupColors,
     sides: [side1, side2],
     hasEvents: row.events.length > 0,
+    hasVideo: !!row.video && !row.video.hiddenAt,
     elo: gameElo.get(row.id) ?? null,
     deletedAt: row.deletedAt,
   };

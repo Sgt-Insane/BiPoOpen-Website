@@ -131,11 +131,15 @@ usePageMeta(
     <p>
       Kamera und Mikrofon laufen nur, wenn du sie startest und erlaubst.
       Aufgenommene Videos bleiben auf deinem Handy. Ein Live-Video geht direkt
-      von Handy zu Handy und wird nicht gespeichert. Solange es läuft, zeigt die
-      Seite, wie viele zuschauen. Filmen geht nur mit Konto, dein Name steht
-      dabei. Dabei können die beteiligten Geräte ihre IP-Adressen gegenseitig
-      sehen. Für den Verbindungsaufbau werden Server von Cloudflare und Google
-      angefragt, die dabei die IP-Adresse erhalten (Art. 6 Abs. 1 lit. a DSGVO).
+      von Handy zu Handy. Kurze Szenen daraus, mit Bild und Ton, speichern wir
+      auf unserem Server und schneiden daraus ein Highlight-Video, das alle auf
+      der Webseite ansehen können. Nicht verwendete Szenen löschen wir danach.
+      Möchtest du in einem Video nicht zu sehen sein, melde dich, dann nehmen
+      wir es herunter. Solange es läuft, zeigt die Seite, wie viele zuschauen.
+      Filmen geht nur mit Konto, dein Name steht dabei. Dabei können die
+      beteiligten Geräte ihre IP-Adressen gegenseitig sehen. Für den
+      Verbindungsaufbau werden Server von Cloudflare und Google angefragt, die
+      dabei die IP-Adresse erhalten (Art. 6 Abs. 1 lit. a DSGVO).
     </p>
 
     <h2>Dienste, die dein Browser direkt anfragt</h2>

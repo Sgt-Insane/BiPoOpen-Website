@@ -125,6 +125,7 @@ export const gameSchema = z.object({
   cupColors: z.array(z.string()),
   sides: pair(gameSideSchema),
   hasEvents: z.boolean(),
+  hasVideo: z.boolean().optional(), // Highlight-Video, fehlt bei laufenden Spielen
   // Elo je Seite in der Reihenfolge der Spieler, Stand nach dem Spiel. null = nicht gewertet
   elo: pair(
     z.array(

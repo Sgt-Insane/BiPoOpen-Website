@@ -19,4 +19,5 @@ export * from "./release";
 export * from "./registration";
 export * from "./shot";
 export * from "./stats";
+export * from "./video";
 export * from "./winter";

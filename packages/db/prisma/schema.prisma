@@ -256,6 +256,7 @@ model Game {
   players   GamePlayer[]
   events    GameEvent[]
   recording GameRecording?
+  video     GameVideo?
   mileRuns  MileRun[]
 
   @@index([playedAt(sort: Desc)])
@@ -369,6 +370,50 @@ model Shot {
   @@index([playerId])
   @@index([gameId])
   @@map("shots")
+}
+
+// Fertiges Highlight-Video, die Dateien liegen im Ordner videos (packages/db/src/videos.ts)
+model GameVideo {
+  gameId    String    @id @map("game_id") @db.Uuid
+  seconds   Float
+  bytes     Int
+  hiddenAt  DateTime? @map("hidden_at") @db.Timestamptz(3) // im Admin-Bereich versteckt, die Datei bleibt
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@map("game_videos")
+}
+
+// Kurzes Stueck vom Kamera-Handy, bis daraus das Highlight-Video geschnitten ist
+model VideoPiece {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  gameId    String   @map("game_id") @db.Uuid // Live-Spiel, das eingetragene Spiel hat spaeter dieselbe Kennung
+  cameraId  String   @map("camera_id") @db.Uuid
+  leftSide  Int      @map("left_side") // Team links im Bild
+  startedAt DateTime @map("started_at") @db.Timestamptz(3)
+  endedAt   DateTime @map("ended_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([gameId])
+  @@map("video_pieces")
+}
+
+// Aufgaben fuer den Worker (packages/db/src/jobs.ts)
+model Job {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  type      String
+  key       String    @unique // dieselbe Aufgabe steht nur einmal an
+  payload   Json
+  runAt     DateTime  @map("run_at") @db.Timestamptz(3) // waehrend der Arbeit: bis dahin gilt sie als vergeben
+  claimId   String?   @map("claim_id") @db.Uuid // wer sie gerade bearbeitet
+  attempts  Int       @default(0)
+  error     String?
+  failedAt  DateTime? @map("failed_at") @db.Timestamptz(3) // aufgegeben
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([runAt])
+  @@map("jobs")
 }
 
 // Bild im Volume "media", die Datei heisst wie die id

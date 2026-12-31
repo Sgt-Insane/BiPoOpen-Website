@@ -99,6 +99,9 @@ const isWinner = (side: 0 | 1) =>
     />
 
     <div v-if="hasDetails" class="mt-footer">
+      <span v-if="match.hasVideo" class="mt-video"
+        ><i class="pi pi-video" />Highlights</span
+      >
       <button
         type="button"
         class="mt-details"
@@ -196,6 +199,16 @@ const isWinner = (side: 0 | 1) =>
   display: flex;
   align-items: center;
   gap: 10px;
+}
+.mt-video {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--bp-text-muted);
+  font-size: clamp(12px, 3.1vw, 13px);
+}
+.mt-video .pi {
+  font-size: 13px;
 }
 .mt-details {
   display: flex;

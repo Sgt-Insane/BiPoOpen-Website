@@ -10,7 +10,13 @@ export type MatchSide = {
 // Was MatchElement anzeigt: ein gespieltes Spiel oder eine Paarung ohne Ergebnis
 export type Match = Pick<
   Game,
-  "competition" | "playedAt" | "location" | "cupColors" | "hasEvents" | "elo"
+  | "competition"
+  | "playedAt"
+  | "location"
+  | "cupColors"
+  | "hasEvents"
+  | "hasVideo"
+  | "elo"
 > & { id?: string; sides: [MatchSide, MatchSide] };
 
 export const isTeamMatch = ({ sides }: Pick<Match, "sides">) =>

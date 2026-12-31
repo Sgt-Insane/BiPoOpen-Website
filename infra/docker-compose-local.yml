@@ -78,6 +78,26 @@ services:
       db:
         condition: service_healthy
 
+  worker:
+    <<: *node
+    # Wie im echten Image, hier braucht es dafuer einen eigenen kleinen Bau
+    image: bipoopen-local-worker
+    build:
+      dockerfile_inline: |
+        FROM node:26-alpine
+        RUN apk add --no-cache ffmpeg
+    command: node --enable-source-maps worker.mjs
+    environment:
+      DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/bipo
+      MEDIA_DIR: /media
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+    volumes: ["./apps/worker:/app:ro", "media:/media"]
+    depends_on:
+      api:
+        condition: service_healthy
+
   db:
     image: postgres:18-alpine
     restart: unless-stopped

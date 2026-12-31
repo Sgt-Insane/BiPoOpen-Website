@@ -24,6 +24,7 @@ import { shotRoutes } from "./shots/routes";
 import { snapshotRoutes } from "./snapshot/routes";
 import { statsRoutes } from "./stats/routes";
 import { createStats, type Stats } from "./stats/store";
+import { videoRoutes } from "./videos/routes";
 
 type Options = {
   db: Db;
@@ -87,6 +88,7 @@ export const createApp = ({
       .use(shotRoutes(db, stats))
       .use(snapshotRoutes(db))
       .use(mediaRoutes(db, stats, media))
+      .use(videoRoutes(db, stats, mediaFolder))
   );
 };
 

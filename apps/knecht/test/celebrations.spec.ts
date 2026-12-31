@@ -2,16 +2,14 @@ import { describe, it, expect } from "vitest";
 import {
   findFormation,
   getAllowedThrowers,
+  getCelebrations,
   getStandingCups,
   replay,
   type KnechtAction,
+  type KnechtCelebrationKind,
   type KnechtConfig,
 } from "@bipo/shared";
-import {
-  getCelebrations,
-  isCelebrationShown,
-  type KnechtCelebrationKind,
-} from "../../../packages/ui/app/composables/useKnechtGame";
+import { isCelebrationShown } from "../../../packages/ui/app/composables/useKnechtGame";
 import { CELEBRATION_LOOKS } from "../../../packages/ui/app/utils/knechtCelebrationLooks";
 import { KNECHT_ICONS } from "../../../packages/ui/app/utils/knechtIcons";
 

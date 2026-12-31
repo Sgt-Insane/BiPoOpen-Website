@@ -201,6 +201,8 @@ const KNECHT_PAGE = "/Knecht/";
 // Was vom Konto abhaengt oder nur gerade jetzt stimmt, wird nie gespeichert
 const isPrivate = ({ pathname, searchParams }) =>
   /^\/api\/(auth|health|live|lobbies|manage|push)(\/|$)/.test(pathname) ||
+  // Videos sind zu gross, und das iPhone holt sie in Teilen
+  /^\/api\/games\/[^/]+\/video(\/|$)/.test(pathname) ||
   searchParams.has("deleted");
 
 self.addEventListener("fetch", (event) => {

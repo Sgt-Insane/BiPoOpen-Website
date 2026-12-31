@@ -30,5 +30,14 @@ COPY --from=build /repo/apps/api/dist ./
 COPY --from=build --chown=node:node /data /data
 CMD ["node", "--enable-source-maps", "server.mjs"]
 
+# Eigener Dienst: Nur hier gibt es ffmpeg, und der Videoschnitt bremst die Webseite nicht
+FROM node:26-alpine AS worker
+RUN apk add --no-cache ffmpeg
+WORKDIR /app
+USER node
+COPY --from=build /repo/apps/worker/dist ./
+COPY --from=build --chown=node:node /data /data
+CMD ["node", "--enable-source-maps", "worker.mjs"]
+
 FROM nginx:stable-alpine AS proxy
 COPY infra/proxy/default.conf.template /etc/nginx/templates/default.conf.template

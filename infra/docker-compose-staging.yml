@@ -75,6 +75,25 @@ services:
       db:
         condition: service_healthy
 
+  # Arbeitet Aufgaben aus der Datenbank ab, z.B. Highlight-Videos schneiden. Bekommt nur Rechenzeit, die sonst niemand
+  # braucht, und wenig Speicher: Reicht der nicht, startet nur der Worker neu
+  worker:
+    <<: *service
+    image: ${REGISTRY}/worker:${TAG}
+    cpu_shares: 64
+    mem_limit: 900m
+    environment:
+      DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD:?fehlt in .env.staging}@db:5432/bipo
+      MEDIA_DIR: /data
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+    volumes: ["media:/data"]
+    # Die API spielt vorher die Migrationen ein
+    depends_on:
+      api:
+        condition: service_healthy
+
   # Kein Port nach aussen: Nur die anderen Dienste erreichen die Datenbank
   db:
     <<: *service

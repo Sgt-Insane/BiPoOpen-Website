@@ -1,0 +1,22 @@
+html,
+body {
+  margin: 0;
+  overflow: hidden;
+  background: transparent !important;
+  font-family: Roboto, "Segoe UI", system-ui, sans-serif;
+}
+/* Ohne Uebergang: Sonst waere die Animation am Anfang halb durchsichtig */
+.kc-enter-active,
+.kc-leave-active {
+  transition: none !important;
+}
+.kc-enter-from {
+  opacity: 1 !important;
+  transform: none !important;
+}
+.kc-leave-active {
+  display: none !important;
+}
+.has-hidden-subtitle .kc-subtitle {
+  visibility: hidden;
+}

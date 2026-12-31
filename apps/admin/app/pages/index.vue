@@ -9,6 +9,7 @@ const FILTERS = [
   { value: "cup", label: "Pokal" },
   { value: "tournament", label: "Turnier" },
   { value: "deleted", label: "Gelöscht" },
+  { value: "videos", label: "Videos" },
 ] as const;
 
 const api = useApi();
@@ -21,7 +22,9 @@ const total = ref(0);
 
 const load = async (offset: number, limit: number) => {
   const kind =
-    filter.value === "all" || filter.value === "deleted"
+    filter.value === "all" ||
+    filter.value === "deleted" ||
+    filter.value === "videos"
       ? undefined
       : filter.value;
   return unwrap(
@@ -62,7 +65,7 @@ watch(
   filter,
   () => {
     games.value = undefined;
-    void reload();
+    if (filter.value !== "videos") void reload();
   },
   { immediate: true },
 );
@@ -80,9 +83,11 @@ watch(search, () => {
         <h1 class="bp-title">Verwaltung</h1>
         <p class="bp-subtitle">
           {{
-            games
-              ? `${total.toLocaleString("de-DE")} Spiele · neueste zuerst`
-              : "Spiele werden geladen"
+            filter === "videos"
+              ? "Highlight-Videos"
+              : games
+                ? `${total.toLocaleString("de-DE")} Spiele · neueste zuerst`
+                : "Spiele werden geladen"
           }}
         </p>
       </div>
@@ -94,10 +99,15 @@ watch(search, () => {
         <i class="pi pi-plus" />Offenes Spiel
       </button>
     </header>
-    <SearchField v-model="search" placeholder="Spieler oder Team suchen" />
+    <SearchField
+      v-if="filter !== 'videos'"
+      v-model="search"
+      placeholder="Spieler oder Team suchen"
+    />
     <ChipTabs v-model="filter" :options="[...FILTERS]" label="Art der Spiele" />
 
-    <div v-if="!games" aria-busy="true">
+    <GameVideos v-if="filter === 'videos'" />
+    <div v-else-if="!games" aria-busy="true">
       <div
         v-for="index in 6"
         :key="index"

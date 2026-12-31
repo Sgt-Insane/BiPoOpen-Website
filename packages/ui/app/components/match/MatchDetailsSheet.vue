@@ -33,6 +33,7 @@ const nameGroup = createFitTextGroup();
       :is-detailed="!(hasTimeline && isTeamGame)"
       :name-group="nameGroup"
     />
+    <MatchVideo v-if="match.hasVideo && match.id" :game-id="match.id" />
     <MatchTimeline v-if="hasTimeline" :game-id="match.id!" />
   </BottomSheet>
 </template>

@@ -68,6 +68,14 @@ const CATEGORIES: {
     color: "var(--main-color)",
   },
   {
+    key: "highlights",
+    title: "Highlights",
+    text: "Wenn das Video zu einem gestreamten Spiel fertig ist, auch bei deinen eigenen Spielen",
+    icon: "pi-bolt",
+    background: "var(--bp-primary-weak)",
+    color: "var(--main-color)",
+  },
+  {
     key: "appUpdates",
     title: "Neuigkeiten",
     text: "Neue Funktionen und dein BiPo Wrapped",
@@ -173,9 +181,9 @@ const add = ({ id, name, slug, imageId }: Player) => {
     </div>
 
     <p class="hint">
-      Mit Konto bekommst du nichts zu Spielen, bei denen du selbst dabei bist:
-      wenn du mitspielst oder dein letztes Spiel höchstens 4 Stunden vorher am
-      selben Ort war.
+      Mit Konto bekommst du außer den Highlights nichts zu Spielen, bei denen du
+      selbst dabei bist: wenn du mitspielst oder dein letztes Spiel höchstens 4
+      Stunden vorher am selben Ort war.
     </p>
 
     <template v-if="usesFollowed || followedPlayers.length">

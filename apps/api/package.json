@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/app.ts"
+    ".": "./src/app.ts",
+    "./push": "./src/push/service.ts",
+    "./gameMessage": "./src/push/gameMessage.ts"
   },
   "scripts": {
     "build": "node build.mjs",

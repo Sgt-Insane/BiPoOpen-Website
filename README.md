@@ -4,7 +4,7 @@ More information: https://simonweck.de/Work/Weck-BiPo-Open-Website
 
 ## Entwicklung
 
-Die Seite besteht aus Nuxt, Elysia und PostgreSQL. Gestartet wird alles über Docker, der Code liegt in `apps/` (Webseite, Admin, Knecht, API), `packages/` (geteilter Code) und `infra/` (Compose, Proxy, Skripte).
+Die Seite besteht aus Nuxt, Elysia und PostgreSQL. Gestartet wird alles über Docker, der Code liegt in `apps/` (Webseite, Admin, Knecht, API, Worker), `packages/` (geteilter Code) und `infra/` (Compose, Proxy, Skripte).
 
 Voraussetzungen: [mise](https://mise.jdx.dev) und Docker.
 
@@ -14,6 +14,8 @@ pnpm install
 pnpm build:local    # baut alles nach dist/
 pnpm stack:up       # http://localhost:8080, holt bei jedem Start der API die Live-Daten
 ```
+
+Der Worker (`apps/worker`) arbeitet Aufgaben aus der Datenbank ab, die für eine Anfrage zu lange dauern. Bisher schneidet er Highlight-Videos. Eine neue Art von Aufgabe kommt in [jobs.ts](packages/db/src/jobs.ts) und als Funktion in [main.ts](apps/worker/src/main.ts) dazu. Nach Änderungen an den Knecht-Animationen: `pnpm --filter @bipo/worker animations`.
 
 Danach je nach Arbeit `pnpm build:watch:frontend`, `:knecht`, `:admin` oder `:api`.
 

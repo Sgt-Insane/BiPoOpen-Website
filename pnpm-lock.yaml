@@ -364,6 +364,52 @@ importers:
         specifier: 'catalog:'
         version: 3.4.5(typescript@5.9.3)
 
+  apps/worker:
+    dependencies:
+      '@bipo/api':
+        specifier: workspace:*
+        version: link:../api
+      '@bipo/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@bipo/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      '@resvg/resvg-wasm':
+        specifier: 2.6.2
+        version: 2.6.2
+      satori:
+        specifier: 0.67.1
+        version: 0.67.1
+    devDependencies:
+      '@bipo/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      '@vitejs/plugin-vue':
+        specifier: ^6.1.2
+        version: 6.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))(vue@3.5.48(typescript@5.9.3))
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+      unimport:
+        specifier: ^7.2.2
+        version: 7.2.2(acorn@8.19.2)(esbuild@0.28.2)(rolldown@1.6.0)(rollup@4.71.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
+      vite:
+        specifier: ^8.4.6
+        version: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.12)(happy-dom@21.0.4)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
+      vue:
+        specifier: 'catalog:'
+        version: 3.5.48(typescript@5.9.3)
+
   packages/db:
     dependencies:
       '@bipo/shared':

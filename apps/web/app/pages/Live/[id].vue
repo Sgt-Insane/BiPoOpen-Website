@@ -202,6 +202,7 @@ usePageMeta(
         </p></template
       >
     </MatchElement>
+    <MatchVideo v-if="game.hasVideo" :game-id="id" />
     <!-- Bleibt nach dem Ende noch kurz, die Kamera filmt den Jubel mit -->
     <ClientOnly v-if="live && !isFilming"
       ><LiveStream :live="live"

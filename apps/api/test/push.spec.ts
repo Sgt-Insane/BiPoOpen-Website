@@ -29,6 +29,7 @@ const ALL: PushPreferences = {
   tournamentResults: "all",
   liveGames: "all",
   livestreams: "all",
+  highlights: "all",
   appUpdates: "all",
 };
 const device = (name: string) => ({

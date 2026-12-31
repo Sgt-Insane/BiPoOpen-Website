@@ -46,6 +46,7 @@ const {
 } = useRecordedGame((next, seenAt) => {
   log.observe(next, seenAt);
   camera.saveData();
+  highlights.observe(next);
 });
 const names = computed(() => game.value?.game.sides.map(getSideName) ?? []);
 const isGameOver = computed(
@@ -56,6 +57,7 @@ const isGameOver = computed(
 
 // ─── Aufnahme ───
 const camera = useCameraRecorder({
+  canRecord: () => props.canRecord,
   buildData: (endedAt) =>
     JSON.stringify(
       log.build({
@@ -125,6 +127,18 @@ const isActive = computed(() => isBusy.value || broadcastState.value !== "off");
 const startStream = () => {
   if (canStart.value) void broadcast.start(game.value!.id, stream.value!);
 };
+// Nebenbei entstehen die Szenen fuer das Highlight-Video
+const highlights = useHighlights(leftTeam, reportError("Highlights"));
+const { status: highlightStatus } = highlights;
+const isUploading = computed(() => highlightStatus.value === "uploading");
+watch(isLive, (isSending) => {
+  if (isSending)
+    highlights.start(() => [
+      ...(stream.value?.getVideoTracks() ?? []),
+      ...broadcast.getMicrophone(),
+    ]);
+  else highlights.stop();
+});
 // Revanche: Das naechste Spiel hat eine eigene Seite, dort weitersenden
 watch(
   () => game.value?.id,
@@ -148,11 +162,12 @@ watch(
 );
 // Bildschirm bleibt an und die Seite laedt nicht neu. Die Aufnahme regelt das selbst, gibt es an ihrem Ende aber frei
 watch(
-  [isLive, state],
-  ([isSending, current]) => {
+  [isLive, state, isUploading],
+  ([isSending, current, isBusyUploading]) => {
     if (current !== "idle") return;
-    setRecording(isSending);
-    if (isSending) requestWakeLock();
+    const isNeeded = isSending || isBusyUploading;
+    setRecording(isNeeded);
+    if (isNeeded) requestWakeLock();
     else releaseWakeLock();
   },
   { flush: "sync" },
@@ -223,15 +238,24 @@ const close = () => {
 };
 
 const warnUnload = (event: BeforeUnloadEvent) => {
-  if (isActive.value) event.preventDefault();
+  if (isActive.value || isUploading.value) event.preventDefault();
 };
-const confirmLeave = () =>
-  !isActive.value ||
-  ask(
-    `${isBusy.value ? "Aufnahme" : "Livestream"} beenden?`,
-    "Beim Verlassen der Seite geht es nicht weiter.",
-    "Beenden",
+const confirmLeave = () => {
+  if (isUploading.value && !isActive.value)
+    return ask(
+      "Seite verlassen?",
+      "Die Highlights werden noch hochgeladen. Im Video fehlen sonst die letzten Szenen.",
+      "Verlassen",
+    );
+  return (
+    !isActive.value ||
+    ask(
+      `${isBusy.value ? "Aufnahme" : "Livestream"} beenden?`,
+      "Beim Verlassen der Seite geht es nicht weiter.",
+      "Beenden",
+    )
   );
+};
 onBeforeRouteLeave(confirmLeave);
 // Zur Revanche: gleiche Seite mit anderer Adresse
 onBeforeRouteUpdate((to, from) => to.path === from.path || confirmLeave());
@@ -252,6 +276,20 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <p
+    v-if="highlightStatus !== 'idle'"
+    class="bp-notice highlights"
+    aria-live="polite"
+  >
+    <template v-if="isUploading"
+      ><i class="pi pi-spin pi-spinner" /> Highlights werden hochgeladen, bitte
+      Seite offen lassen …</template
+    >
+    <template v-else
+      ><i class="pi pi-check" /> Highlights sind hochgeladen, du kannst die
+      Seite schließen. Das Video ist in ein paar Minuten fertig.</template
+    >
+  </p>
   <div v-if="!isOpen && isRunning" class="buttons">
     <button v-if="canStream" type="button" class="bp-btn" @click="open">
       <i class="pi pi-video" />Livestream starten
@@ -388,7 +426,7 @@ onBeforeUnmount(() => {
       Alle im Bild sollten einverstanden sein.
       <template v-if="canStream"
         >Den Livestream sehen und hören alle auf der Webseite, dein Name steht
-        dabei.
+        dabei. Aus den besten Szenen entsteht danach ein Highlight-Video.
       </template>
       <template v-if="canRecord"
         >Die Aufnahme ist ohne Ton und bleibt auf diesem Handy.</template
@@ -406,6 +444,9 @@ onBeforeUnmount(() => {
 }
 p {
   margin: 0;
+}
+.highlights + * {
+  margin-top: 12px;
 }
 p:not(.bp-notice) {
   color: var(--bp-text-muted);

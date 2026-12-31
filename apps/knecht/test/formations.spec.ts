@@ -1,14 +1,12 @@
 import { describe, it, expect } from "vitest";
 import {
+  getCelebrations,
   applyAction,
   createInitialState,
   findFormation,
   FORMATIONS,
-} from "@bipo/shared";
-import {
-  getCelebrations,
   getNewFormations,
-} from "../../../packages/ui/app/composables/useKnechtGame";
+} from "@bipo/shared";
 
 const indices = (...numbers: number[]) => numbers.map((number) => number - 1);
 

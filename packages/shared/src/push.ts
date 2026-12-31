@@ -14,6 +14,7 @@ export const pushPreferencesSchema = z.object({
   tournamentResults: gameMode,
   liveGames: gameMode,
   livestreams: gameMode,
+  highlights: gameMode,
   appUpdates: gameMode.exclude(["followed"]), // Neuigkeiten und Wrapped, ohne Bezug zu Spielern
 });
 export type PushPreferences = z.infer<typeof pushPreferencesSchema>;
@@ -24,6 +25,7 @@ export const PUSH_GAME_CATEGORIES = [
   "tournamentResults",
   "liveGames",
   "livestreams",
+  "highlights",
 ] as const;
 export const DEFAULT_PUSH_PREFERENCES: PushPreferences = {
   openGames: "all",
@@ -31,6 +33,7 @@ export const DEFAULT_PUSH_PREFERENCES: PushPreferences = {
   tournamentResults: "all",
   liveGames: "all",
   livestreams: "all",
+  highlights: "all",
   appUpdates: "all",
 };
 export const MAX_FOLLOWED_PLAYERS = 50;

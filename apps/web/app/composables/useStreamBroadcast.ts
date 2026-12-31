@@ -251,5 +251,14 @@ export const useStreamBroadcast = (
 
   onBeforeUnmount(stop);
 
-  return { state, viewers, hasAudio, muted, start, stop, setMuted };
+  return {
+    state,
+    viewers,
+    hasAudio,
+    muted,
+    start,
+    stop,
+    setMuted,
+    getMicrophone: () => microphone?.getAudioTracks() ?? [],
+  };
 };
