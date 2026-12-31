@@ -18,7 +18,7 @@ export const announceWrapped = async (push: Push, now: number) => {
   });
 };
 
-// Jede neue Version einmal. Ein Stichpunkt je Zeile und ohne Bild: Mit Bild zeigt Android nur eine Zeile Text
+// Jede neue Version einmal. Ein Stichpunkt je Zeile, ein einzelner Punkt steht als Fliesstext da. Ohne Bild: Mit Bild zeigt Android nur eine Zeile Text
 const MAX_POINTS = 4;
 export const announceRelease = async (push: Push, all: Release[]) => {
   const release = all.filter(({ draft }) => !draft).at(-1);
@@ -28,7 +28,7 @@ export const announceRelease = async (push: Push, all: Release[]) => {
     title: `🎉 ${version} · ${title}`,
     body: points
       .slice(0, MAX_POINTS)
-      .map((point) => `• ${point}`)
+      .map((point) => (points.length > 1 ? `• ${point}` : point))
       .join("\n"),
     url: "/Neuigkeiten",
     tag: `release-${version}`,

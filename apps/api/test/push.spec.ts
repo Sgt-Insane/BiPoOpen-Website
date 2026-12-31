@@ -503,5 +503,5 @@ it("kuendigt eine neue Version einmal an, mit einem Stichpunkt je Zeile", async 
   await announceRelease(push, [
     { ...release, version: "9.0.1", push: ["Kurz"] },
   ]);
-  expect(sent.at(-1)!.message.body).toBe("• Kurz");
+  expect(sent.at(-1)!.message.body).toBe("Kurz");
 });

@@ -180,24 +180,17 @@
     "version": "3.1.0",
     "date": "2026-12-31",
     "push": [
-      "Eigenes Konto anlegen",
-      "Livestream mit Spielfeld",
-      "Live-Spielfeld jetzt quer",
-      "Weniger doppelte Pushes"
+      "Du kannst jetzt dein eigenes Konto anlegen und verwalten. Einfach mit E-Mail und Passwort registrieren."
     ],
-    "title": "Konten & Livestreams",
+    "title": "Dein eigenes Konto",
     "notes": [
-      "Eigenes Konto: mit E-Mail und Passwort registrieren und deinen Spieler auswählen. Nach kurzer Bestätigung ist er fest mit dir verbunden. Eintragen und Mitspielen geht weiter ohne Konto",
-      "Livestream: das Video steht oben, darunter Spielfeld und Spieler. Du siehst, wer streamt und wie viele zuschauen",
-      "Live-Seite: das Spielfeld liegt jetzt quer, jedes Team auf seiner Seite, mit Spielstand, Werfer und letztem Wurf",
-      "Benachrichtigungen: laufende Spiele und Livestreams sind von Anfang an eingeschaltet. Je Spiel steht nur noch die neueste Nachricht auf dem Handy",
-      "Benachrichtigungen: mit Konto bekommst du nichts mehr zu Spielen, bei denen du selbst mitspielst oder schon vor Ort bist"
+      "Eigenes Konto: mit E-Mail und Passwort registrieren und deinen Spieler auswählen. Nach kurzer Bestätigung ist er fest mit dir verbunden"
     ],
     "details": [
-      "Profil: neu geordnet, mit deinem Spielerprofil ganz oben und eigenen Seiten für Darstellung und Einstellungen",
-      "Livestream: starten kann ihn die Crew direkt im laufenden Spiel. Wer filmt, gibt an, welches Team links im Bild steht",
-      "Winter-Theme: die Weihnachtsmützen sind weg",
-      "Verwaltung: neue Konten bestätigen, Rollen vergeben und Einmal-Passwörter erstellen"
+      "Live-Seite: das Spielfeld liegt jetzt quer, beim Livestream steht es unter dem Video. Du siehst, wer streamt und wie viele zuschauen",
+      "Benachrichtigungen: laufende Spiele und Livestreams sind von Anfang an eingeschaltet, je Spiel bleibt nur die neueste Nachricht stehen. Mit Konto bekommst du keine zu Spielen, bei denen du mitspielst oder vor Ort bist",
+      "BiPo Knecht: Twin Towers und Merkel-Raute zählen jetzt an jedem Platz im Dreieck",
+      "Winter-Theme: die Weihnachtsmützen sind weg"
     ]
   }
 ]
