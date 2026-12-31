@@ -793,6 +793,7 @@ const props = defineProps<{
   savingText?: string; // ein anderes Handy traegt gerade ein
   isFromLobby?: boolean; // aus der Lobby gestartet: Zurueck fuehrt dorthin
   initialMode?: KnechtModeSetting;
+  isInitiallySwapped?: boolean; // fortgesetztes Spiel: Seiten bleiben getauscht
   isInitiallyPaused?: boolean; // pausiert verlassen: beim Fortsetzen erst nach einem Tipp weiter
   initialClock?: TurnClock; // fortgesetztes Spiel: laufende Uhren der Werfer
 }>();
@@ -804,7 +805,13 @@ const emit = defineEmits<{
   change: [
     progress: Pick<
       StoredKnechtGame,
-      "startSide" | "actions" | "hasReferee" | "isPaused" | "mode" | "clock"
+      | "startSide"
+      | "actions"
+      | "hasReferee"
+      | "isPaused"
+      | "mode"
+      | "isSwapped"
+      | "clock"
     >,
   ];
   live: [action: LiveAction];
@@ -828,7 +835,7 @@ const MODE_OPTIONS: { label: string; value: KnechtModeSetting }[] = [
 
 // Gilt nur fuer dieses Spiel, jedes startet mit Auto
 const modeSetting = ref<KnechtModeSetting>(props.initialMode ?? "auto");
-const swapped = ref(false);
+const swapped = ref(!!props.isInitiallySwapped);
 // Mehrere Handys (siehe liveDevices.ts): jedes traegt fuer einen Spieler oder ein Tischende ein
 const devices = computed(() => props.live.devices);
 const myDevice = computed(
@@ -899,12 +906,14 @@ const emitChange = () =>
     hasReferee: hasReferee.value,
     isPaused: paused.value,
     mode: modeSetting.value,
+    isSwapped: swapped.value,
     clock: game.clock.value,
   });
 
 const swapSides = () => {
   swapped.value = !swapped.value;
   sheet.value = null;
+  emitChange();
 };
 
 const swapColors = () => {

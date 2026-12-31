@@ -26,6 +26,7 @@ export type StoredKnechtGame = {
   hasReferee: boolean; // Schiri-Modus benutzt: am Ende nach dem Namen fragen
   isPaused: boolean;
   mode?: KnechtModeSetting; // nur dieses Handy, jedes Spiel startet mit Auto
+  isSwapped?: boolean; // Seiten auf diesem Handy getauscht
   live: LiveBinding | null;
   lobby: string | null; // PIN der Lobby, aus der es gestartet wurde
   clock?: TurnClock; // laufende Uhren der Werfer (nur dieses Handy)
