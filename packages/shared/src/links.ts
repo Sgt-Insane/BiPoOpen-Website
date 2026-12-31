@@ -31,6 +31,7 @@ export const getLivePath = (id: string) => `/Live/${id}`;
 
 export const LOBBY_PATH = "/Mitspielen";
 export const PROFILE_PATH = "/Profil";
+export const ADMIN_PATH = "/admin/";
 export const KNECHT_PATH = "/Knecht/";
 // Einem laufenden Spiel beitreten. Ohne Seite fragt der Knecht, wofuer das Handy eintraegt. lobby: PIN fuer den Weg zurueck
 export const getKnechtJoinPath = ({

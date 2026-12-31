@@ -27,7 +27,8 @@ usePageMeta(
 const api = useApi();
 const toast = useToast();
 const { isBusy, run } = useAction();
-const { name } = useProfile();
+const { name, setLobbyName } = useProfile();
+const { ensureViewer } = useViewer();
 const {
   lobby,
   storedCode,
@@ -86,9 +87,8 @@ const {
 
 // ─── Beitreten ───
 const enter = async (pin: string) => {
-  if (!name.value) return;
   await run(async () => {
-    if (await resume(pin)) return;
+    if ((await resume(pin)) || !name.value) return;
     try {
       await join(pin);
     } catch (error) {
@@ -105,10 +105,12 @@ const enter = async (pin: string) => {
 const enterFromRoute = async () => {
   if (code.value) return enter(code.value);
   // Aus "Spiel eintragen": immer eine neue Runde, die alte Lobby steht dort extra
-  if (route.query.neu === undefined && storedCode.value)
-    await resume(storedCode.value).catch(() => {});
+  if (route.query.neu !== undefined) setLobbyName(null);
+  else if (storedCode.value) await resume(storedCode.value).catch(() => {});
 };
 onMounted(async () => {
+  // Ohne Netz geht es ohne Konto weiter
+  await ensureViewer().catch(() => {});
   await enterFromRoute();
   isLoading.value = false;
 });
@@ -189,13 +191,14 @@ watch(lobby, (current) => {
       style="height: 420px"
       aria-busy="true"
     />
-    <template v-else-if="!name">
+    <template v-else-if="!name && !lobby">
       <p v-if="code" class="invite">
         Du bist in die Lobby <b>{{ code }}</b> eingeladen.
       </p>
-      <ProfilePicker
+      <LobbyName
         @saved="
-          enterFromRoute();
+          setLobbyName($event);
+          if (code) enter(code);
           startSensor();
         "
       />

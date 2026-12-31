@@ -186,7 +186,7 @@ export const liveGameSchema = z.object({
       viewerCount: z.number(),
       // Team links im Bild, danach richtet sich das Spielfeld. null: vom Tischende gefilmt
       leftSide: teamIndex.nullable(),
-      // null: Das Kamera-Handy hat kein Profil und ist nicht angemeldet
+      // null: Das Konto auf dem Kamera-Handy hat noch keinen Spieler
       streamer: z
         .object({ name: z.string(), imageId: z.uuid().nullable() })
         .nullable(),
@@ -197,11 +197,9 @@ export const liveGameSchema = z.object({
 export type LiveGame = z.infer<typeof liveGameSchema>;
 
 export const streamSideSchema = z.object({ leftSide: teamIndex.nullable() });
-// name: wer laut Profil auf dem Kamera-Handy spielt
-export const streamStartSchema = streamSideSchema.partial().extend({
-  hasAudio: z.boolean(),
-  name: z.string().trim().min(1).max(60).nullish(),
-});
+export const streamStartSchema = streamSideSchema
+  .partial()
+  .extend({ hasAudio: z.boolean() });
 // So viele Zuschauer sind gerade mit dem Kamera-Handy verbunden
 export const streamViewersSchema = z.object({
   viewerCount: z.number().int().min(0).max(100),

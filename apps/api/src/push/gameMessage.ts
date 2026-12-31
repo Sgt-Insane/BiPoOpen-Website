@@ -17,10 +17,6 @@ export const getSideNames = ({ players }: Side) =>
 // In Liga, Cup und Turnier spielen Teams, in offenen Spielen nur Personen
 export const getSideTitle = (side: Side) =>
   side.team?.name ?? getSideNames(side);
-export const getPlayerIds = ({ sides }: Pick<Game, "sides">) =>
-  sides.flatMap(({ players }) =>
-    players.flatMap(({ player }) => player?.id ?? []),
-  );
 
 // Spielart und Ort: "BiPo League Cup · Halbfinale" und "Stammhaus"
 export const describeGame = async (
@@ -60,9 +56,9 @@ export const createGameMessage = async (
   const isDraw = winner.score === loser.score;
   const score = `${formatScore(winner.score)} : ${formatScore(loser.score)}`;
   const common = {
-    playerIds: getPlayerIds(game),
+    game,
+    startedAt: playedAt ?? new Date(),
     message: {
-      tag: `game-${id}`,
       image: `/vorschau/spiel/${id}.png`,
       url: getLivePath(id),
     },

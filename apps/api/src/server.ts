@@ -2,6 +2,7 @@ import { createDb } from "@bipo/db";
 import { createApp } from "./app";
 import { startAnnouncements } from "./push/announcements";
 import { createPush } from "./push/service";
+import { printOneTimePassword } from "./tasks/oneTimePassword";
 import { setup } from "./tasks/setup";
 
 const connectionString = process.env.DATABASE_URL;
@@ -28,7 +29,16 @@ for (const signal of ["SIGINT", "SIGTERM"] as const)
   process.on(signal, () => process.exit(0));
 
 const db = createDb(connectionString);
+// Notfall, wenn kein Super-Admin mehr hineinkommt: node server.mjs einmal-passwort <E-Mail>
+const [task, login] = process.argv.slice(2);
+if (task === "einmal-passwort") {
+  await printOneTimePassword(db, login);
+  process.exit();
+}
 await setup(db, connectionString, mediaFolder);
-createApp({ db, mediaFolder, vapid }).listen({ port, hostname: "0.0.0.0" });
+createApp({ db, mediaFolder, vapid }).listen({
+  port,
+  hostname: "0.0.0.0",
+});
 startAnnouncements(createPush(db, vapid));
 console.log(`API laeuft auf Port ${port}`);

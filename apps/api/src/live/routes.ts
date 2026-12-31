@@ -182,7 +182,7 @@ export const liveRoutes = (db: Db, live: LiveService, push: LivePush) => {
           return { token: started.token };
         },
         {
-          permission: "game.create",
+          permission: "stream.start",
           params,
           body: streamStartSchema,
           response: z.object({ token: z.string() }),

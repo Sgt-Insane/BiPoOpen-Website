@@ -303,7 +303,6 @@ onMounted(() => {
     now.value = Date.now();
   }, 500);
   void refresh();
-  enableFilming();
   if (typeof spiel === "string" && spiel) choose(spiel);
 });
 onBeforeUnmount(() => {
@@ -404,7 +403,7 @@ onBeforeUnmount(() => {
           </div>
           <span class="bp-help">{{
             cameraSide === null
-              ? "Bitte vor dem Live-Video angeben."
+              ? "Bitte vor dem Livestream angeben."
               : "So sehen die Zuschauer das Spielfeld passend zum Video. Du kannst es jederzeit ändern."
           }}</span>
         </div>
@@ -529,7 +528,7 @@ onBeforeUnmount(() => {
           @click="startStream"
         >
           <i class="pi pi-video" />{{
-            broadcastState === "starting" ? "Startet …" : "Live-Video starten"
+            broadcastState === "starting" ? "Startet …" : "Livestream starten"
           }}
         </button>
         <div v-else class="stream">

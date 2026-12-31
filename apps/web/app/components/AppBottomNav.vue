@@ -1,7 +1,8 @@
 <script setup lang="ts">
 const route = useRoute();
 const { isTournamentsOpen, isAddGameOpen } = useSheets();
-// Punkt am Plus: Ein Spiel im Knecht laeuft noch. Er fuehrt ueber "Spiel eintragen" zurueck
+const { storedCode } = useLobby();
+// Punkt am Plus: Ein Spiel im Knecht laeuft noch oder man ist in einer Lobby. Er fuehrt ueber "Spiel eintragen" zurueck
 const isKnechtRunning = ref(false);
 onMounted(() => {
   isKnechtRunning.value = !!loadKnechtGame();
@@ -18,7 +19,9 @@ onMounted(() => {
         aria-label="Spiel eintragen"
         @click="isAddGameOpen = true"
       >
-        <span class="plus" :class="{ 'is-running': isKnechtRunning }"
+        <span
+          class="plus"
+          :class="{ 'is-running': isKnechtRunning || storedCode }"
           ><i class="pi pi-plus" /></span
         >Spiel
       </button>

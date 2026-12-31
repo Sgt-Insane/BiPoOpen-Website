@@ -8,12 +8,13 @@ import { treaty } from "@elysiajs/eden";
 import { createApp, type App } from "../src/app";
 import type { SendPush } from "../src/push/service";
 
+export const ADMIN_EMAIL = "chef@example.com";
 export const PASSWORD = "geheim";
 
 // Echter Server mit eigener Datenbank, angesprochen wie aus dem Frontend
 export const startApi = async (data?: Snapshot, sendPush?: SendPush) => {
   const { db, close } = await createTestDb(data);
-  await createAdmin(db, "Chef", PASSWORD);
+  await createAdmin(db, ADMIN_EMAIL, PASSWORD);
   const mediaFolder = await mkdtemp(join(tmpdir(), "bipo-media-"));
   const app = createApp({
     db,
@@ -48,7 +49,7 @@ export const startApi = async (data?: Snapshot, sendPush?: SendPush) => {
         "x-real-ip": address,
         ...headers,
       },
-      body: JSON.stringify({ name: "Chef", password }),
+      body: JSON.stringify({ email: ADMIN_EMAIL, password }),
     });
   const sessionCookie = (await logIn(PASSWORD)).headers
     .get("set-cookie")!

@@ -15,7 +15,6 @@ import {
 import type { Db, Prisma } from "@bipo/db";
 import type { z } from "zod";
 import { ApiError } from "../errors";
-import { findPlayer } from "../players/service";
 import { createWaiting } from "../waiting";
 import { createLiveGameView } from "./game";
 import { getFreePin } from "./pin";
@@ -223,37 +222,23 @@ export const createLive = (db: Db) => {
     waiting.notify(id);
   };
 
-  // Wer filmt: zuerst das Profil des Handys, sonst das angemeldete Konto. Ohne beides bleibt es offen
-  const getStreamer = async (
-    name: string | null | undefined,
-    user: Viewer["user"],
-  ) => {
-    if (name) {
-      const player = await findPlayer(db, name);
-      return {
-        name: player?.name ?? name.replace(/\s+/g, " "),
-        imageId: player?.imageId ?? null,
-      };
-    }
-    if (!user) return null;
-    const player = await db.player.findFirst({
-      where: { user: { id: user.id } },
-      select: { name: true, imageId: true },
-    });
-    return player ?? { name: user.name, imageId: null };
-  };
+  // Wer filmt: der Spieler des Kontos. Eine E-Mail-Adresse steht hier nie
+  const getStreamer = (user: Viewer["user"]) =>
+    user?.name
+      ? { name: user.name, imageId: user.player?.imageId ?? null }
+      : null;
 
   return {
-    // Bewusst ohne PIN: Ein laufendes Spiel filmen darf jeder am Tisch
+    // Bewusst ohne PIN: Wer das Recht hat, darf jedes laufende Spiel filmen
     startStream: async (
       id: string,
-      { hasAudio, name, leftSide = null }: z.infer<typeof streamStartSchema>,
+      { hasAudio, leftSide = null }: z.infer<typeof streamStartSchema>,
       user: Viewer["user"],
     ) => {
       const row = await find(id);
       if (!isRunning(row))
         throw new ApiError(404, "Das Spiel läuft nicht mehr");
-      const streamer = await getStreamer(name, user);
+      const streamer = getStreamer(user);
       const { token } = streams.start(id, { hasAudio, streamer, leftSide });
       await announceStream(id);
       return { token, live: toLiveGame(row) };

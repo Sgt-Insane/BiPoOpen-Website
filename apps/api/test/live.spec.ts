@@ -313,15 +313,14 @@ it("traegt Drittel aus dem Knecht ein, von Hand aber nur halbe Treffer", async (
 
 it("bringt Kamera-Handy und Zuschauer fuer das Live-Video zusammen", async () => {
   const { live, route } = await create();
+  const filming = api.admin.live({ id: live.id }).stream;
   expect(
     (await route.stream.viewers.post({ offer: "v=0 a" })).error?.status,
   ).toBe(404);
-  expect(
-    (await route.stream.post({ hasAudio: true })).data?.token,
-  ).toBeTruthy();
+  expect((await filming.post({ hasAudio: true })).data?.token).toBeTruthy();
   // Ein zweites Handy loest das erste ab
-  const { data: first } = await route.stream.post({ hasAudio: true });
-  const { data: camera } = await route.stream.post({ hasAudio: false });
+  const { data: first } = await filming.post({ hasAudio: true });
+  const { data: camera } = await filming.post({ hasAudio: false });
   expect(
     (await route.stream.poll.post({}, as(first!.token))).error?.status,
   ).toBe(404);
@@ -380,23 +379,22 @@ it("bringt Kamera-Handy und Zuschauer fuer das Live-Video zusammen", async () =>
   expect((await route.get({ query: {} })).data?.live?.stream).toBeNull();
 });
 
-it("zeigt, wer streamt: Profil vor Konto, sonst niemand", async () => {
+it("laesst nur mit dem Recht streamen und zeigt den Spieler des Kontos", async () => {
   const { live, route } = await create();
   const getStreamer = async () =>
     (await route.get({ query: {} })).data?.live?.stream?.streamer;
-  await route.stream.post({ hasAudio: true });
-  expect(await getStreamer()).toBeNull();
-  await route.stream.post({ hasAudio: true, name: " anna  alt " });
-  expect(await getStreamer()).toEqual({ name: "Anna Alt", imageId: null });
+  const asGuest = api.guest.live({ id: live.id }).stream;
+  expect((await asGuest.post({ hasAudio: true })).error?.status).toBe(401);
   const signedIn = api.admin.live({ id: live.id }).stream;
   await signedIn.post({ hasAudio: true });
-  expect(await getStreamer()).toEqual({ name: "Chef", imageId: null });
-  await signedIn.post({ hasAudio: true, name: "Neu Ling" });
-  expect(await getStreamer()).toEqual({ name: "Neu Ling", imageId: null });
+  expect(await getStreamer()).toBeNull();
   const { id } = await api.db.player.findFirstOrThrow({
     where: { name: "Anna Alt" },
   });
-  await api.db.user.update({ where: { name: "Chef" }, data: { playerId: id } });
+  await api.db.user.update({
+    where: { email: "chef@example.com" },
+    data: { playerId: id },
+  });
   await signedIn.post({ hasAudio: true, leftSide: 1 });
   expect(await getStreamer()).toEqual({ name: "Anna Alt", imageId: null });
   expect((await route.get({ query: {} })).data?.live?.stream?.leftSide).toBe(1);

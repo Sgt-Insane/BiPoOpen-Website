@@ -67,6 +67,8 @@ const title = computed(() => {
     : "Live";
 });
 
+const { can } = useViewer();
+
 // ─── Neue Wuerfe: Jede Anfrage wartet beim Server, bis sich etwas aendert ───
 const { showFor } = useNewAchievements();
 let isActive = false;
@@ -104,10 +106,8 @@ const watchGame = async () => {
     }
   }
 };
-const isFilming = ref(false);
 onMounted(() => {
   isActive = true;
-  isFilming.value = isFilmingEnabled();
   now.value = serverNow();
   timer = setInterval(() => {
     now.value = serverNow();
@@ -226,12 +226,12 @@ usePageMeta(
       class="bp-btn bp-btn--wide next"
       >Zur Revanche <i class="pi pi-angle-right"
     /></NuxtLink>
-    <!-- Dieses Handy als Kamera fuer genau dieses Spiel -->
+    <!-- Dieses Handy als Kamera fuer genau dieses Spiel, nur mit der passenden Rolle -->
     <NuxtLink
-      v-if="isFilming && isRunning && !view!.isOver"
+      v-if="can('stream.start') && isRunning && !view!.isOver"
       :to="getFilmingPath(live!.id)"
       class="bp-btn bp-btn--wide"
-      ><i class="pi pi-video" /> Dieses Spiel filmen</NuxtLink
+      ><i class="pi pi-video" /> Livestream starten</NuxtLink
     >
     <section v-if="game.events.length" class="bp-card">
       <MatchProgress :game="game" :is-live="isRunning" />

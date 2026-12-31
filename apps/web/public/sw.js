@@ -49,6 +49,19 @@ const updateBadge = async () => {
     : self.navigator.clearAppBadge());
 };
 
+// Neuere Nachrichten zum selben Spiel ersetzen aeltere (gleiche tag). Apple macht das nicht von selbst: dort vorher schliessen
+const IS_APPLE =
+  /iPhone|iPad|Macintosh/.test(self.navigator.userAgent) &&
+  !/Chrome|Firefox/.test(self.navigator.userAgent);
+const closeOld = async (tag) => {
+  try {
+    for (const notification of await self.registration.getNotifications())
+      if (notification.tag === tag) notification.close();
+  } catch {
+    /* dann bleibt die alte stehen */
+  }
+};
+
 self.addEventListener("push", (event) => {
   const read = () => {
     try {
@@ -67,6 +80,7 @@ self.addEventListener("push", (event) => {
   } = read();
   event.waitUntil(
     (async () => {
+      if (tag && IS_APPLE) await closeOld(tag);
       await self.registration.showNotification(title, {
         body,
         image,

@@ -22,6 +22,7 @@ const status = ref<PushStatus>("loading");
 const settings = ref<PushSettings | null>(null);
 let subscription: PushSubscription | null = null;
 let isStarted = false;
+let linkedUserId: string | null | undefined; // zuletzt gemeldet, je Seitenaufruf einmal
 
 const setSubscription = (value: PushSubscription | null) => {
   subscription = value;
@@ -119,6 +120,7 @@ export const usePush = () => {
   const api = useApi();
   const { run } = useAction();
   const router = useRouter();
+  const { viewer } = useViewer();
   onMounted(() => {
     // Tipp auf eine Nachricht bei offener Seite: Der Service Worker schickt das Ziel
     if (!isStarted && "serviceWorker" in navigator)
@@ -127,10 +129,29 @@ export const usePush = () => {
           return;
         // Ohne Antwort laedt der Service Worker das Ziel selbst
         ports[0]?.postMessage("ok");
-        void router.push(data.url);
+        // Admin und Knecht sind eigene Apps
+        if (/^\/(admin|Knecht)(\/|$)/.test(data.url))
+          window.location.assign(data.url);
+        else void router.push(data.url);
       });
     void start(api);
   });
+  // Persoenliche Nachrichten (z.B. Anfragen an Admins) kommen auf die Geraete, auf denen man angemeldet ist
+  watch(
+    [status, viewer],
+    async () => {
+      if (status.value !== "active" || !viewer.value) return;
+      const userId = viewer.value.user?.id ?? null;
+      if (linkedUserId === userId) return;
+      linkedUserId = userId;
+      await unwrap(
+        api.push.subscription.put({ subscription: getDevice(subscription!) }),
+      ).catch(() => {
+        linkedUserId = undefined; // beim naechsten Mal nochmal
+      });
+    },
+    { immediate: import.meta.client },
+  );
 
   // Meldet das Geraet dabei wieder an, falls der Server es vergessen hat
   const save = async (changed?: PushSettings) => {

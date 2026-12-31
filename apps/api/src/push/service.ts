@@ -11,6 +11,11 @@ import type { Db } from "@bipo/db";
 import webpush from "web-push";
 import { ApiError } from "../errors";
 import { playerSelect } from "../players/service";
+import {
+  findPresentPlayerIds,
+  getPlayerIds,
+  type PushedGame,
+} from "./attendance";
 
 export type PushConfig = {
   publicKey: string;
@@ -18,7 +23,8 @@ export type PushConfig = {
   subject: string;
 };
 type Target = { endpoint: string; p256dh: string; auth: string };
-type SendOptions = { isUrgent: boolean; ttlSeconds?: number };
+// topic: Eine neuere Nachricht mit demselben Namen ersetzt eine, die noch auf ein ausgeschaltetes Handy wartet
+type SendOptions = { isUrgent: boolean; ttlSeconds?: number; topic?: string };
 // Gibt false zurueck, wenn es das Geraet nicht mehr gibt
 export type SendPush = (
   target: Target,
@@ -27,9 +33,12 @@ export type SendPush = (
 ) => Promise<boolean>;
 export type GameMessage = {
   category: PushCategory;
-  playerIds: string[];
-  message: PushMessage;
+  game: PushedGame;
+  startedAt: Date;
+  message: Omit<PushMessage, "tag">;
   ttlSeconds?: number;
+  // Wer die Nachrichten dieser Art bekommt, hat zu diesem Spiel schon Besseres bekommen
+  coveredBy?: PushCategory;
 };
 
 // Laenger als einen Tag offline: Ein Ergebnis ist dann keine Neuigkeit mehr
@@ -42,7 +51,7 @@ const createSender =
   async (
     { endpoint, p256dh, auth },
     message,
-    { isUrgent, ttlSeconds = TTL_SECONDS },
+    { isUrgent, ttlSeconds = TTL_SECONDS, topic },
   ) => {
     try {
       // "high" weckt Android auch im Stromsparmodus, sonst kaeme die Nachricht teils Stunden spaeter
@@ -54,6 +63,7 @@ const createSender =
           TTL: ttlSeconds,
           urgency: isUrgent ? "high" : "normal",
           timeout: TIMEOUT_MS,
+          topic,
         },
       );
     } catch (error) {
@@ -108,21 +118,23 @@ export const createPush = (
 
   return {
     publicKey: config?.publicKey ?? null,
-    // Meldet ein Geraet an oder aendert seine Einstellungen
-    save: async ({
-      subscription: { endpoint, keys },
-      settings,
-    }: PushSubscribe) => {
+    // Meldet ein Geraet an oder aendert seine Einstellungen. userId: wer darauf gerade angemeldet ist
+    save: async (
+      { subscription: { endpoint, keys }, settings }: PushSubscribe,
+      userId: string | null = null,
+    ) => {
       await db.$transaction(async (tx) => {
         const { id } = await tx.pushSubscription.upsert({
           where: { endpoint },
           create: {
             endpoint,
             ...keys,
+            userId,
             preferences: settings?.preferences ?? DEFAULT_PUSH_PREFERENCES,
           },
           update: {
             ...keys,
+            userId,
             ...(settings && { preferences: settings.preferences }),
           },
           select: { id: true },
@@ -153,25 +165,64 @@ export const createPush = (
       await sendTo([target], message, { isUrgent: true });
     },
     notifyGame: async (
-      { category, playerIds, message, ttlSeconds }: GameMessage,
+      {
+        category,
+        game,
+        startedAt,
+        message,
+        ttlSeconds,
+        coveredBy,
+      }: GameMessage,
       senderEndpoint?: string,
     ) => {
       if (!send) return;
       const subscriptions = await db.pushSubscription.findMany({
-        include: { follows: true },
+        include: {
+          follows: true,
+          user: { select: { playerId: true, playerRequest: true } },
+        },
       });
+      const playerIds = getPlayerIds(game);
+      // Wer selbst mitspielt oder schon am Ort ist, weiss Bescheid. Gilt fuer alle Geraete des Kontos, auch vor der Bestaetigung
+      const presentIds = new Set([
+        ...playerIds,
+        ...(await findPresentPlayerIds(db, game, startedAt)),
+      ]);
+      const isPresent = (user: (typeof subscriptions)[number]["user"]) => {
+        const playerId = user?.playerId ?? user?.playerRequest?.playerId;
+        return !!playerId && presentIds.has(playerId);
+      };
       await sendTo(
-        subscriptions.filter(({ endpoint, preferences, follows }) => {
-          const mode = parsePreferences(preferences)[category];
+        subscriptions.filter(({ endpoint, preferences, follows, user }) => {
+          const wants = (kind: PushCategory) => {
+            const mode = parsePreferences(preferences)[kind];
+            return (
+              mode === "all" ||
+              (mode === "followed" &&
+                follows.some(({ playerId }) => playerIds.includes(playerId)))
+            );
+          };
           return (
             endpoint !== senderEndpoint &&
-            mode !== "off" &&
-            (mode === "all" ||
-              follows.some(({ playerId }) => playerIds.includes(playerId)))
+            !isPresent(user) &&
+            wants(category) &&
+            !(coveredBy && wants(coveredBy))
           );
         }),
+        // Je Spiel steht nur die neueste Nachricht auf dem Handy, am Ende das Ergebnis
+        { ...message, tag: `game-${game.id}` },
+        { isUrgent: true, ttlSeconds, topic: game.id.replaceAll("-", "") },
+      );
+    },
+    // Persoenliche Nachricht an alle Geraete dieser Konten, unabhaengig von den Einstellungen
+    notifyUsers: async (userIds: string[], message: PushMessage) => {
+      if (!send || !userIds.length) return;
+      await sendTo(
+        await db.pushSubscription.findMany({
+          where: { userId: { in: userIds } },
+        }),
         message,
-        { isUrgent: true, ttlSeconds },
+        { isUrgent: true },
       );
     },
     // Einmalige Nachricht an alle. Der Eintrag zuerst: Ein zweiter Versuch mit demselben key scheitert daran

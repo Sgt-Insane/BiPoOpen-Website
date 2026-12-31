@@ -2,6 +2,8 @@ import { healthSchema } from "@bipo/shared";
 import type { Db } from "@bipo/db";
 import { node } from "@elysiajs/node";
 import { Elysia } from "elysia";
+import { accountRoutes } from "./accounts/routes";
+import { createAccounts } from "./accounts/service";
 import { authRoutes } from "./auth/routes";
 import { competitionRoutes } from "./competitions/routes";
 import { ApiError } from "./errors";
@@ -40,6 +42,7 @@ export const createApp = ({
   const push = createPush(db, vapid, sendPush);
   const media = createMedia(db, mediaFolder);
   const live = createLive(db);
+  const accounts = createAccounts(db, push);
   return (
     new Elysia({ adapter: node(), prefix: "/api" })
       // Jeder Fehler hat dieselbe Form: { message }
@@ -69,7 +72,8 @@ export const createApp = ({
         },
         { response: healthSchema },
       )
-      .use(authRoutes(db))
+      .use(authRoutes(db, stats, accounts))
+      .use(accountRoutes(db, stats, accounts))
       .use(playerRoutes(db, stats, media))
       .use(statsRoutes(stats))
       .use(competitionRoutes(db, stats, media))

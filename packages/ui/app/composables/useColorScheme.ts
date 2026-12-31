@@ -1,4 +1,5 @@
 export type ColorScheme = "light" | "dark";
+export type ColorSchemeChoice = ColorScheme | "system";
 
 // Muss zum Vorab-Skript in nuxt.config.ts passen
 const STORAGE_KEY = "colorScheme";
@@ -16,12 +17,15 @@ const readStoredScheme = (): ColorScheme | null => {
 
 export const useColorScheme = () => {
   const isDark = useState("isDark", () => false);
+  const choice = useState<ColorSchemeChoice>("colorScheme", () => "system");
 
   const apply = () => {
     const system = window.matchMedia("(prefers-color-scheme: dark)").matches
       ? "dark"
       : "light";
-    const scheme = readStoredScheme() ?? system;
+    const stored = readStoredScheme();
+    const scheme = stored ?? system;
+    choice.value = stored ?? "system";
     isDark.value = scheme === "dark";
     document.documentElement.classList.toggle("bp-dark", isDark.value);
     document.documentElement.style.colorScheme = scheme;
@@ -37,13 +41,14 @@ export const useColorScheme = () => {
     onScopeDispose(() => query.removeEventListener("change", apply));
   });
 
-  const toggleColorScheme = () => {
-    try {
-      localStorage.setItem(STORAGE_KEY, isDark.value ? "light" : "dark");
-    } catch {
-      /* z.B. privater Modus */
-    }
+  const setColorScheme = (value: ColorSchemeChoice) => {
+    writeSetting(STORAGE_KEY, value === "system" ? null : value);
     apply();
   };
-  return { isDark, toggleColorScheme };
+  return {
+    isDark,
+    choice,
+    setColorScheme,
+    toggleColorScheme: () => setColorScheme(isDark.value ? "light" : "dark"),
+  };
 };

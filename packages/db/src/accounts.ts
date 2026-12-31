@@ -52,13 +52,13 @@ export const verifyPassword = async (password: string, hash: string) => {
   );
 };
 
-export const createAdmin = async (db: Db, name: string, password: string) =>
+export const createAdmin = async (db: Db, email: string, password: string) =>
   db.user.create({
     data: {
-      name,
+      email,
       credentials: {
         create: { type: "password", secretHash: await hashPassword(password) },
       },
-      roles: { create: { role: "admin" } },
+      roles: { create: { role: "superadmin" } },
     },
   });

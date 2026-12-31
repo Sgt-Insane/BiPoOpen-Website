@@ -1,25 +1,27 @@
 <script setup lang="ts">
-definePageMeta({ layout: false });
-useColorScheme();
-const { can, login } = useViewer();
-const name = ref("");
+const props = defineProps<{ target?: string }>();
+const api = useApi();
+const { user, updateViewer } = useViewer();
+const email = ref("");
 const password = ref("");
 const message = ref("");
 const isBusy = ref(false);
-const route = useRoute();
+
+const query = computed(() =>
+  props.target ? { ziel: props.target } : undefined,
+);
 
 const submit = async () => {
   isBusy.value = true;
   message.value = "";
   try {
-    await login(name.value, password.value);
-    if (!can("competition.manage"))
-      message.value = "Dieses Konto darf nichts verwalten";
-    else {
-      // Nur Adressen innerhalb des Admins
-      const target = String(route.query.ziel ?? "/");
-      await navigateTo(/^\/(?!\/)/.test(target) ? target : "/");
-    }
+    await updateViewer(
+      unwrap(
+        api.auth.login.post({ email: email.value, password: password.value }),
+      ),
+    );
+    if (props.target && !user.value?.hasOneTimePassword)
+      await openPath(props.target);
   } catch (error) {
     message.value =
       error instanceof ApiRequestError
@@ -32,20 +34,22 @@ const submit = async () => {
 </script>
 
 <template>
-  <main class="login">
-    <AppLogo class="logo" />
-    <form class="bp-card form" @submit.prevent="submit">
-      <h1 class="bp-title">Verwaltung</h1>
+  <div class="AccountLogin">
+    <h1 class="bp-title">Anmelden</h1>
+
+    <form class="bp-card" @submit.prevent="submit">
+      <p v-if="message" class="message" role="alert">{{ message }}</p>
       <label class="bp-field">
-        <span class="bp-label">Name</span>
+        <span class="bp-label">E-Mail</span>
         <input
-          v-model="name"
+          v-model="email"
           class="bp-input"
+          type="email"
           name="username"
           autocomplete="username"
           autocapitalize="none"
+          spellcheck="false"
           required
-          autofocus
         />
       </label>
       <label class="bp-field">
@@ -59,40 +63,47 @@ const submit = async () => {
           required
         />
       </label>
-      <p v-if="message" class="message" role="alert">{{ message }}</p>
       <button class="bp-btn bp-btn--primary bp-btn--wide" :disabled="isBusy">
         Anmelden
       </button>
+      <p class="new">
+        Neu hier?
+        <NuxtLink :to="{ path: '/Profil/Registrieren', query }" class="link"
+          >Konto erstellen</NuxtLink
+        >
+      </p>
     </form>
-    <a href="/" class="back">Zur Webseite</a>
-  </main>
+  </div>
 </template>
 
 <style scoped>
-.login {
+.AccountLogin {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 24px;
-  padding: 14vh 16px 40px;
+  gap: 18px;
+  padding-top: 12px;
 }
-.logo {
-  height: 44px;
-}
-.form {
+form {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  width: min(100%, 380px);
-  padding: 22px;
+  padding: 18px 16px;
 }
 .message {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bp-danger-weak);
   color: var(--bp-danger-strong);
   font-size: 14px;
   font-weight: 600;
 }
-.back {
-  color: var(--bp-text-muted);
+.link {
+  color: var(--main-color);
+  font-weight: 700;
+  text-decoration: none;
+}
+.new {
   font-size: 14px;
+  text-align: center;
 }
 </style>

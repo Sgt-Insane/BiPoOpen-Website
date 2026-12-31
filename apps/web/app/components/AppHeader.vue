@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { LOBBY_PATH, PROFILE_PATH, PUSH_SETTINGS_PATH } from "@bipo/shared";
+import { PROFILE_PATH, PUSH_SETTINGS_PATH } from "@bipo/shared";
 import logoDark from "../assets/logo-dark.svg";
 
 const route = useRoute();
@@ -8,8 +8,7 @@ const { isDark, toggleColorScheme } = useColorScheme();
 const { canInstall, install } = usePwaInstall();
 const { isWinter } = useWinter();
 const { status: pushStatus } = usePush();
-const { name: profileName, player } = useProfile();
-const { storedCode } = useLobby();
+const { viewer, user } = useViewer();
 </script>
 
 <template>
@@ -63,20 +62,23 @@ const { storedCode } = useLobby();
       >
         <i class="pi pi-download" /><span>App</span>
       </button>
-      <button
-        type="button"
-        class="bp-round-btn"
-        :aria-label="isDark ? 'Helles Design' : 'Dunkles Design'"
-        @click="toggleColorScheme"
-      >
-        <i class="pi" :class="isDark ? 'pi-sun' : 'pi-moon'" />
-      </button>
-      <NuxtLink
-        :to="PUSH_SETTINGS_PATH"
-        class="bp-round-btn"
-        aria-label="Benachrichtigungen"
-        ><BellIcon :is-filled="pushStatus === 'active'"
-      /></NuxtLink>
+      <!-- Mit Konto steht beides im Profil. Erst wenn feststeht, dass niemand angemeldet ist, sonst blitzt es kurz auf -->
+      <template v-if="viewer && !user">
+        <button
+          type="button"
+          class="bp-round-btn"
+          :aria-label="isDark ? 'Helles Design' : 'Dunkles Design'"
+          @click="toggleColorScheme"
+        >
+          <i class="pi" :class="isDark ? 'pi-sun' : 'pi-moon'" />
+        </button>
+        <NuxtLink
+          :to="PUSH_SETTINGS_PATH"
+          class="bp-round-btn"
+          aria-label="Benachrichtigungen"
+          ><BellIcon :is-filled="pushStatus === 'active'"
+        /></NuxtLink>
+      </template>
       <button
         type="button"
         class="bp-round-btn"
@@ -86,22 +88,17 @@ const { storedCode } = useLobby();
         <i class="pi pi-search" />
       </button>
       <NuxtLink
-        :to="storedCode ? `${LOBBY_PATH}/${storedCode}` : PROFILE_PATH"
+        :to="PROFILE_PATH"
         class="bp-round-btn profile"
-        :aria-label="
-          storedCode
-            ? 'Zurück in die Lobby'
-            : profileName
-              ? `Profil von ${profileName}`
-              : 'Profil'
-        "
+        :class="{ 'is-signed-in': user }"
+        :aria-label="user ? 'Mein Bereich' : 'Anmelden'"
+        :title="user ? undefined : 'Anmelden'"
       >
         <PlayerAvatar
-          v-if="profileName"
-          :name="profileName"
-          :image-id="player?.imageId"
+          v-if="user?.player"
+          :name="user.player.name"
+          :image-id="user.player.imageId"
         /><i v-else class="pi pi-user" />
-        <span v-if="storedCode" class="dot" />
       </NuxtLink>
     </div>
     <LazyWinterLights v-if="isWinter" />
@@ -217,15 +214,9 @@ const { storedCode } = useLobby();
 .profile .PlayerAvatar {
   font-size: 13px;
 }
-.dot {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 11px;
-  height: 11px;
-  border: 2px solid var(--bp-surface);
-  border-radius: 50%;
-  background: var(--main-color);
+.is-signed-in {
+  box-shadow: 0 0 0 2px var(--main-color);
+  color: var(--main-color);
 }
 
 /* App-Button nur als Symbol, wo der Platz fuer die Beschriftung fehlt */

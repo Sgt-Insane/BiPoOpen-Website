@@ -1,6 +1,6 @@
 import { getLivePath, type LiveGame } from "@bipo/shared";
 import { Prisma, type Db } from "@bipo/db";
-import { describeGame, getPlayerIds, getSideTitle } from "../push/gameMessage";
+import { describeGame, getSideTitle } from "../push/gameMessage";
 import type { Push } from "../push/service";
 
 // "Spiel ist live" kommt mit dem ersten Wurf (angelegt und abgebrochen wird oft), "Livestream", sobald ein Handy sendet
@@ -26,29 +26,34 @@ export const createLivePush =
   (db: Db, push: Push) =>
   async (
     category: keyof typeof KINDS,
-    { id, game }: Pick<LiveGame, "id" | "game">,
+    { id, game, state }: Pick<LiveGame, "id" | "game" | "state">,
     senderEndpoint?: string,
   ) => {
     const { column, icon, status, action } = KINDS[category];
     // Erst vermerken, dann senden: Tragen zwei Handys gleichzeitig ein, verschickt nur eines
-    const count =
-      await db.$executeRaw`UPDATE live_games SET ${column} = now() WHERE id = ${id}::uuid AND ${column} IS NULL`;
-    if (!count) return;
+    const [marked] = await db.$queryRaw<{ has_stream: boolean }[]>`
+      UPDATE live_games SET ${column} = now() WHERE id = ${id}::uuid AND ${column} IS NULL
+      RETURNING stream_pushed_at IS NOT NULL AS has_stream`;
+    if (!marked) return;
     const { kind, place } = await describeGame(db, game);
     const url = getLivePath(id);
     await push.notifyGame(
       {
         category,
         ttlSeconds: TTL_SECONDS,
-        playerIds: getPlayerIds(game),
+        game,
+        startedAt: state.startedAt ?? new Date(),
+        // Der Livestream lief schon vor dem ersten Wurf
+        coveredBy:
+          category === "liveGames" && marked.has_stream
+            ? "livestreams"
+            : undefined,
         message: {
           title: `${icon} ${game.sides.map(getSideTitle).join(" gegen ")}`,
           // Der Ort in eigener Zeile, sonst schneidet Android ihn ab
           body: `${status} · ${kind}${place ? `\n📍 ${place}` : ""}`,
           url,
           actions: [{ action: "live", title: action, url }],
-          // Der Livestream ersetzt "Spiel läuft", statt sich zu stapeln
-          tag: `live-${id}`,
         },
       },
       senderEndpoint,

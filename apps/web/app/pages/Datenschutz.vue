@@ -73,12 +73,25 @@ usePageMeta(
       Grundlage weg, gelten die Standardvertragsklauseln der EU (Art. 46 DSGVO).
     </p>
 
+    <h2>Konto</h2>
+    <p>
+      Ein Konto ist freiwillig. Dafür speichern wir deine E-Mail-Adresse, dein
+      Passwort (nur verschlüsselt, wir können es nicht lesen), deine Rollen und
+      welcher Spieler du bist. Deine Adresse brauchen wir nur zum Anmelden, wir
+      schicken dir keine Mails. Sie steht nirgends auf der Seite, nur
+      Super-Admins können sie sehen. Damit niemand sich für dich ausgibt, prüft
+      ein Super-Admin, ob du dieser Spieler bist. Lehnt er oder sie ab, wird das
+      Konto gelöscht. Rechtsgrundlage ist die Nutzung des Kontos (Art. 6 Abs. 1
+      lit. b DSGVO). Unter „Konto &amp; Einstellungen“ kannst du es jederzeit
+      löschen, dann sind diese Daten weg.
+    </p>
+
     <h2>Schutz vor Spam</h2>
     <p>
-      Eintragen geht ohne Konto. Damit niemand massenhaft Unsinn einträgt, merkt
-      sich der Server für höchstens eine Stunde, wie oft von einer IP-Adresse
-      etwas eingetragen wurde. Das steht nur im Arbeitsspeicher und nicht beim
-      Spiel (Art. 6 Abs. 1 lit. f DSGVO).
+      Eintragen geht ohne Konto. Damit niemand massenhaft Unsinn einträgt oder
+      Passwörter ausprobiert, merkt sich der Server für höchstens einen Tag, wie
+      oft das von einer IP-Adresse aus geschah. Das steht nur im Arbeitsspeicher
+      und nicht beim Spiel (Art. 6 Abs. 1 lit. f DSGVO).
     </p>
 
     <h2>Speicher auf deinem Gerät</h2>
@@ -96,10 +109,11 @@ usePageMeta(
     <p>
       Wenn du sie einschaltest, speichern wir die Adresse, unter der dein
       Browser Nachrichten empfängt, und welche Themen und Spieler dich
-      interessieren. Zugestellt wird über den Dienst deines Browsers, etwa von
-      Google, Apple, Mozilla oder Microsoft. Die Nachrichten sind dabei
-      verschlüsselt. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit.
-      a DSGVO). Beim Abschalten löschen wir die Daten.
+      interessieren. Bist du angemeldet, auch zu welchem Konto das Gerät gehört.
+      Zugestellt wird über den Dienst deines Browsers, etwa von Google, Apple,
+      Mozilla oder Microsoft. Die Nachrichten sind dabei verschlüsselt.
+      Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Beim
+      Abschalten löschen wir die Daten.
     </p>
 
     <h2>Standort</h2>
@@ -118,11 +132,10 @@ usePageMeta(
       Kamera und Mikrofon laufen nur, wenn du sie startest und erlaubst.
       Aufgenommene Videos bleiben auf deinem Handy. Ein Live-Video geht direkt
       von Handy zu Handy und wird nicht gespeichert. Solange es läuft, zeigt die
-      Seite, wie viele zuschauen. Hast du auf dem filmenden Handy ein Profil
-      gewählt oder bist du angemeldet, steht auch dein Name dabei. Dabei können
-      die beteiligten Geräte ihre IP-Adressen gegenseitig sehen. Für den
-      Verbindungsaufbau werden Server von Cloudflare und Google angefragt, die
-      dabei die IP-Adresse erhalten (Art. 6 Abs. 1 lit. a DSGVO).
+      Seite, wie viele zuschauen. Filmen geht nur mit Konto, dein Name steht
+      dabei. Dabei können die beteiligten Geräte ihre IP-Adressen gegenseitig
+      sehen. Für den Verbindungsaufbau werden Server von Cloudflare und Google
+      angefragt, die dabei die IP-Adresse erhalten (Art. 6 Abs. 1 lit. a DSGVO).
     </p>
 
     <h2>Dienste, die dein Browser direkt anfragt</h2>

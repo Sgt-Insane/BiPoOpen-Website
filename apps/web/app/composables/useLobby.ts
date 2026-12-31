@@ -17,7 +17,7 @@ let watchedCode = "";
 
 export const useLobby = () => {
   const api = useApi();
-  const { name, getDeviceId } = useProfile();
+  const { name, setLobbyName, getDeviceId } = useProfile();
   onMounted(() => {
     storedCode.value ??= readSetting(CODE_KEY);
   });
@@ -63,7 +63,10 @@ export const useLobby = () => {
         if (next) adopt(next);
       } catch (error) {
         if (watchedCode !== code) return;
-        if (isGone(error)) return forget();
+        if (isGone(error)) {
+          setLobbyName(null);
+          return forget();
+        }
         isOffline.value = true;
         await pause(RETRY_MS);
       }
@@ -73,6 +76,11 @@ export const useLobby = () => {
     adopt(next);
     // Nur zum Weiterleiten: Dieses Handy ist selbst nicht dabei
     if (!next.myId) return;
+    // Zurueck in die Lobby in einem neuen Fenster: Der Name steht noch dort
+    if (!name.value)
+      setLobbyName(
+        next.players.find(({ id }) => id === next.myId)?.name ?? null,
+      );
     store(next.code);
     void watchLobby(next.code);
   };
@@ -120,6 +128,7 @@ export const useLobby = () => {
     leave: async () => {
       const code = lobby.value!.code;
       forget();
+      setLobbyName(null);
       await unwrap(api.lobbies({ code }).leave.post({}, getOptions()));
     },
     // Seite verlassen: Die Lobby bleibt, nur die Abfrage endet

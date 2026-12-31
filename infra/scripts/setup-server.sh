@@ -51,7 +51,7 @@ for stage in staging prod; do
   [[ $stage == staging ]] || port=8081
   sed -e "s/^TAG=.*/TAG=$stage/" -e "s/^HTTP_PORT=.*/HTTP_PORT=$port/" \
     -e "s/^DB_PASSWORD=.*/DB_PASSWORD=$(openssl rand -hex 24)/" \
-    -e "s/^ADMIN_NAME=.*/ADMIN_NAME=admin/" -e "s/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=$(openssl rand -hex 10)/" \
+    -e "s/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=$(openssl rand -hex 10)/" \
     .env.example > ".env.$stage"
 done
 [[ -f .env.backup ]] || cat > .env.backup << END
@@ -116,7 +116,8 @@ systemctl daemon-reload
 
 cat << END
 
-Fertig. Die Zugangsdaten (auch fuer /admin/) stehen in $folder/.env.staging und .env.prod.
+Fertig. Zuerst in $folder/.env.staging und .env.prod bei ADMIN_EMAIL deine Adresse eintragen.
+Damit und mit ADMIN_PASSWORD meldest du dich auf der Seite als Super-Admin an.
 
 Staging einschalten, danach laeuft es auf http://127.0.0.1:8080:
   sudo systemctl enable --now bipo-update@staging.timer

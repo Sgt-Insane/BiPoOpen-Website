@@ -1,8 +1,8 @@
 <script setup lang="ts">
 const route = useRoute();
-const { loadViewer } = useViewer();
+const { ensureViewer } = useViewer();
 // Erst im Browser: Das HTML vom Server ist fuer alle gleich. Wer Rechte hat, sieht danach die Aktionen an den Spielen
-onMounted(() => loadViewer().catch(() => {}));
+onMounted(() => ensureViewer().catch(() => {}));
 const { isWinter } = useWinter();
 useHead({
   htmlAttrs: { class: () => (isWinter.value ? "bp-winter" : "") },

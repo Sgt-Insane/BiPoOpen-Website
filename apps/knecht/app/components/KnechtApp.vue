@@ -22,6 +22,14 @@ const api = useApi();
 const ask = useAsk();
 useServerClock();
 const { name, getDeviceId } = useProfile();
+const { ensureViewer } = useViewer();
+// Der Name des Kontos soll auf den anderen Handys stehen, ohne Netz haelt er aber nichts auf
+const VIEWER_WAIT_MS = 3000;
+const waitForViewer = () =>
+  Promise.race([
+    ensureViewer().catch(() => {}),
+    new Promise((resolve) => setTimeout(resolve, VIEWER_WAIT_MS)),
+  ]);
 
 type ActiveGame = StoredKnechtGame & { key: number };
 const game = ref<ActiveGame | null>(null);
@@ -133,6 +141,7 @@ let isHosting = false;
 const startLive = async () => {
   if (!game.value || live.binding.value || isHosting) return;
   isHosting = true;
+  await waitForViewer();
   await nextTick();
   const { match, key } = game.value;
   try {
@@ -260,6 +269,7 @@ const join = async (
   isConnecting.value = true;
   try {
     await dropStoredGame();
+    await waitForViewer();
     openLiveGame(await live.join(code, name.value, binding), lobby);
     return true;
   } catch (error) {
@@ -486,6 +496,7 @@ const onPageShow = ({ persisted }: PageTransitionEvent) => {
 onMounted(() => {
   window.addEventListener("pageshow", onPageShow);
   void loadPushSender();
+  void waitForViewer();
   // Derselbe wie auf der Webseite. Beim Entwickeln wuerde sein Speicher nur stoeren
   if (!import.meta.dev)
     navigator.serviceWorker?.register("/sw.js").catch(() => {});

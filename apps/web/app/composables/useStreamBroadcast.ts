@@ -19,7 +19,6 @@ export const useStreamBroadcast = (
   onError: (message: string) => void,
 ) => {
   const api = useApi();
-  const { name } = useProfile();
   const getRoute = ({ gameId }: Pick<StreamKey, "gameId">) =>
     api.live({ id: gameId }).stream;
   const getOptions = ({ token }: StreamKey) => ({
@@ -204,11 +203,7 @@ export const useStreamBroadcast = (
         gameId,
         ...(await unwrap(
           getRoute({ gameId }).post(
-            {
-              hasAudio: hasAudio.value,
-              name: name.value,
-              leftSide: startSide,
-            },
+            { hasAudio: hasAudio.value, leftSide: startSide },
             { headers: getPushSenderHeaders() },
           ),
         )),

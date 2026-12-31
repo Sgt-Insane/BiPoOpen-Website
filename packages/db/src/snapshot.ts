@@ -81,6 +81,9 @@ export const loadSnapshot = (db: Db, snapshot: Snapshot) =>
         select: { id: true, playerId: true },
       });
       const follows = await tx.pushFollow.findMany();
+      const requests = await tx.playerRequest.findMany({
+        where: { playerId: { not: null } },
+      });
 
       // Reihenfolge nach Fremdschluesseln, der Rest haengt per Cascade daran
       await tx.game.deleteMany();
@@ -111,6 +114,9 @@ export const loadSnapshot = (db: Db, snapshot: Snapshot) =>
       for (const { id, playerId } of users)
         if (playerId && playerIds.has(playerId))
           await tx.user.update({ where: { id }, data: { playerId } });
+      await tx.playerRequest.createMany({
+        data: requests.filter(({ playerId }) => playerIds.has(playerId!)),
+      });
       await tx.pushFollow.createMany({
         data: follows.filter(({ playerId }) => playerIds.has(playerId)),
       });

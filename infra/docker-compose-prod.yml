@@ -47,8 +47,8 @@ services:
     environment:
       DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD:?fehlt in .env.prod}@db:5432/bipo
       MEDIA_DIR: /data
-      # Erstes Admin-Konto, wirkt nur bei leerer Datenbank
-      ADMIN_NAME: ${ADMIN_NAME}
+      # Erstes Konto (Super-Admin), wirkt nur, solange es keines gibt
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?fehlt in .env.prod}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?fehlt in .env.prod}
       # Leer: Es gibt keine Benachrichtigungen
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}

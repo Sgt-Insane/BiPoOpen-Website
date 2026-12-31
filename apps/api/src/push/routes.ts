@@ -49,7 +49,9 @@ export const pushRoutes = (db: Db, push: Push) => {
             503,
             "Benachrichtigungen sind gerade nicht möglich",
           );
-        return saveLimit.run({ viewer, headers }, () => push.save(body));
+        return saveLimit.run({ viewer, headers }, () =>
+          push.save(body, viewer.user?.id),
+        );
       },
       {
         permission: null,

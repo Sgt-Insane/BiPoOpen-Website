@@ -133,6 +133,7 @@ export const mergePlayers = (db: Db, fromId: string, intoId: string) =>
       await tx.shot.updateMany(move);
       await tx.mileRun.updateMany(move);
       await tx.user.updateMany(move);
+      await tx.playerRequest.updateMany(move);
       await tx.playerAlias.updateMany(move);
       await tx.game.updateMany({
         where: { refereeId: fromId },

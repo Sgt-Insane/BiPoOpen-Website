@@ -1,27 +1,35 @@
 <script setup lang="ts">
-const { viewer, logout } = useViewer();
-const { isDark, toggleColorScheme } = useColorScheme();
-const { run } = useAction();
+import { PROFILE_PATH } from "@bipo/shared";
 
+const { isDark, toggleColorScheme } = useColorScheme();
+const { data: requests } = usePlayerRequests();
+
+const { can } = useViewer();
 const LINKS = [
   { to: "/", label: "Spiele", icon: "pi-list" },
   { to: "/wettbewerbe", label: "Wettbewerbe", icon: "pi-trophy" },
   { to: "/spieler", label: "Spieler", icon: "pi-users" },
   { to: "/orte", label: "Orte", icon: "pi-map-marker" },
   { to: "/meilen", label: "Meilen", icon: "pi-flag" },
+  ...(can("account.manage")
+    ? [{ to: "/konten", label: "Konten", icon: "pi-id-card" }]
+    : []),
 ];
 const route = useRoute();
 const isActive = (to: string) =>
   to === "/" ? route.path === "/" : route.path.startsWith(to);
-const leave = async () => {
-  if (await run(logout)) await navigateTo("/login");
-};
 </script>
 
 <template>
   <div class="layout">
     <header class="head">
-      <a href="/" aria-label="Zur Webseite"><AppLogo class="logo" /></a>
+      <a
+        :href="PROFILE_PATH"
+        class="back"
+        aria-label="Zurück zur Webseite"
+        title="Zurück zur Webseite"
+        ><i class="pi pi-chevron-left" /><AppLogo class="logo"
+      /></a>
       <nav class="nav" aria-label="Verwaltung">
         <NuxtLink
           v-for="{ to, label, icon } in LINKS"
@@ -32,6 +40,9 @@ const leave = async () => {
           :aria-current="isActive(to) ? 'page' : undefined"
         >
           <i class="pi" :class="icon" />{{ label }}
+          <span v-if="to === '/konten' && requests.length" class="badge">{{
+            requests.length
+          }}</span>
         </NuxtLink>
       </nav>
       <button
@@ -41,15 +52,6 @@ const leave = async () => {
         @click="toggleColorScheme"
       >
         <i class="pi" :class="isDark ? 'pi-sun' : 'pi-moon'" />
-      </button>
-      <button
-        type="button"
-        class="round"
-        :aria-label="`${viewer?.user?.name} abmelden`"
-        title="Abmelden"
-        @click="leave"
-      >
-        <i class="pi pi-sign-out" />
       </button>
     </header>
     <main class="page"><slot /></main>
@@ -70,6 +72,24 @@ const leave = async () => {
   padding: 0 max(16px, calc((100vw - 860px) / 2));
   border-bottom: 1px solid var(--bp-border);
   background: var(--bp-surface);
+}
+.back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--bp-text-strong);
+  text-decoration: none;
+}
+.badge {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--main-color);
+  color: white;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
 }
 .logo {
   display: block;
@@ -144,13 +164,21 @@ const leave = async () => {
     background: var(--bp-surface);
   }
   .nav-link {
-    flex: 1;
     flex-direction: column;
     justify-content: center;
     gap: 4px;
     height: auto;
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
     border: 0;
-    font-size: 12px;
+    font-size: 11px;
+    letter-spacing: -0.02em;
+  }
+  .badge {
+    position: absolute;
+    top: 4px;
+    left: 55%;
   }
   .nav-link .pi {
     font-size: 18px;

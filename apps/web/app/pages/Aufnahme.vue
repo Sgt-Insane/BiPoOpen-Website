@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Kamera-Handy fuer ein Knecht-Spiel. Noch in Arbeit: Verlinkt ist die Seite nur auf Handys, die sie schon einmal offen hatten
+// Kamera-Handy fuer ein Knecht-Spiel. Der Weg hierher ist der Knopf auf der Live-Seite, live senden darf nur, wer das Recht hat
 definePageMeta({ isGray: true });
 usePageMeta(
   "Spiel filmen",

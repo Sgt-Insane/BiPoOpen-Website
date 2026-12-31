@@ -53,7 +53,7 @@ describe("Anmeldung", () => {
       ],
     });
     const { data: me } = await admin.auth.me.get();
-    expect(me?.user?.name).toBe("Chef");
+    expect(me?.user?.email).toBe("chef@example.com");
     expect(me?.permissions).toContain("competition.manage");
   });
 
@@ -76,7 +76,8 @@ describe("Anmeldung", () => {
       statuses.push((await logIn("falsch", "2.2.2.2")).status);
     expect(statuses).toEqual([...Array(10).fill(401), 429]);
     expect((await logIn("geheim", "3.3.3.3")).status).toBe(200);
-  });
+    // Elf Passwortpruefungen sind absichtlich langsam
+  }, 20_000);
 
   it("beendet die Sitzung beim Abmelden, nach Ablauf und bei gesperrtem Konto", async () => {
     const getMe = async (cookie: string) =>

@@ -172,6 +172,12 @@ const add = ({ id, name, slug, imageId }: Player) => {
       </div>
     </div>
 
+    <p class="hint">
+      Mit Konto bekommst du nichts zu Spielen, bei denen du selbst dabei bist:
+      wenn du mitspielst oder dein letztes Spiel höchstens 4 Stunden vorher am
+      selben Ort war.
+    </p>
+
     <template v-if="usesFollowed || followedPlayers.length">
       <h2 class="bp-section-title">Gefolgte Spieler</h2>
       <p v-if="!usesFollowed" class="hint">
@@ -351,6 +357,9 @@ b {
   margin: -4px 0 8px;
   color: var(--bp-text-muted);
   font-size: 13px;
+}
+.bp-card + .hint {
+  margin-top: 10px;
 }
 .hint button {
   padding: 0;

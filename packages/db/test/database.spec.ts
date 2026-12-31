@@ -75,7 +75,7 @@ describe("Datenbank", () => {
       },
     });
     const user = await db.user.create({
-      data: { name: "Sync", playerId: player.id },
+      data: { email: "sync@example.com", playerId: player.id },
     });
     await db.pushSubscription.create({
       data: {
@@ -106,7 +106,7 @@ describe("Datenbank", () => {
 
   it("gibt nichts heraus, was nicht auf der Seite steht", async () => {
     const [user, player] = [
-      await db.user.create({ data: { name: "Eintrager" } }),
+      await db.user.create({ data: { email: "eintrager@example.com" } }),
       await db.player.findFirstOrThrow(),
     ];
     const location = { name: "Geheimer Ort", lat: 1, lng: 2 };

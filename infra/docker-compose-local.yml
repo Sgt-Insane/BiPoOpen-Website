@@ -54,8 +54,8 @@ services:
       MEDIA_DIR: /media
       # Ersetzt bei jedem Start alle Spieldaten durch den Stand der Live-Seite. Gibt es in prod absichtlich nicht
       SYNC_FROM_LIVE: https://bipoopen.de
-      # Erstes Admin-Konto, wirkt nur bei leerer Datenbank
-      ADMIN_NAME: ${ADMIN_NAME}
+      # Erstes Konto (Super-Admin), wirkt nur, solange es keines gibt
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
       # Leer: Es gibt keine Benachrichtigungen
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
