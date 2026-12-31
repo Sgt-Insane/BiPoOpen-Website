@@ -68,6 +68,8 @@ const title = computed(() => {
 });
 
 const { can } = useViewer();
+// Dieses Handy filmt selbst: Dann nicht auch noch das eigene Live-Video ansehen
+const isFilming = ref(false);
 
 // ─── Neue Wuerfe: Jede Anfrage wartet beim Server, bis sich etwas aendert ───
 const { showFor } = useNewAchievements();
@@ -201,7 +203,9 @@ usePageMeta(
       >
     </MatchElement>
     <!-- Bleibt nach dem Ende noch kurz, die Kamera filmt den Jubel mit -->
-    <ClientOnly v-if="live"><LiveStream :live="live" /></ClientOnly>
+    <ClientOnly v-if="live && !isFilming"
+      ><LiveStream :live="live"
+    /></ClientOnly>
     <template v-if="hasField">
       <ClientOnly
         ><LiveField
@@ -226,13 +230,15 @@ usePageMeta(
       class="bp-btn bp-btn--wide next"
       >Zur Revanche <i class="pi pi-angle-right"
     /></NuxtLink>
-    <!-- Dieses Handy als Kamera fuer genau dieses Spiel, nur mit der passenden Rolle -->
-    <NuxtLink
-      v-if="can('stream.start') && isRunning && !view!.isOver"
-      :to="getFilmingPath(live!.id)"
-      class="bp-btn bp-btn--wide"
-      ><i class="pi pi-video" /> Livestream starten</NuxtLink
-    >
+    <!-- Dieses Handy als Kamera. Aufnehmen laeuft ganz im Browser und ist nur fuer Super-Admins -->
+    <ClientOnly v-if="can('stream.start') || can('account.manage')"
+      ><LiveCamera
+        :id="id"
+        v-model:open="isFilming"
+        :is-running="isRunning && !view!.isOver"
+        :can-stream="can('stream.start')"
+        :can-record="can('account.manage')"
+    /></ClientOnly>
     <section v-if="game.events.length" class="bp-card">
       <MatchProgress :game="game" :is-live="isRunning" />
     </section>

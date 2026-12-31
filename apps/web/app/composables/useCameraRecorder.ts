@@ -17,12 +17,6 @@ const VIDEO_CONSTRAINTS = {
   height: { ideal: 1080 },
   frameRate: { ideal: 60 },
 };
-const NO_VALUES: ControlValues = {
-  zoom: null,
-  exposureTime: null,
-  iso: null,
-  focusLocked: false,
-};
 
 export type CameraSettings = {
   width: number;
@@ -51,11 +45,8 @@ const cameraError = (error: unknown) => {
 export const useCameraRecorder = (options: Options) => {
   const stream = shallowRef<MediaStream | null>(null);
   const settings = ref<CameraSettings | null>(null);
-  const cameras = ref<{ id: string; label: string }[]>([]);
-  const cameraId = ref("");
+  const cameraLabel = ref("");
   const cameraMessage = ref("");
-  const controls = ref<CameraControls | null>(null);
-  const controlValues = ref<ControlValues>({ ...NO_VALUES });
   const state = ref<"idle" | "starting" | "recording" | "saving">("idle");
   const startedAt = ref<number | null>(null);
   const startEventAt = ref<number | null>(null);
@@ -78,11 +69,9 @@ export const useCameraRecorder = (options: Options) => {
     stream.value?.getTracks().forEach((track) => track.stop());
     stream.value = null;
     settings.value = null;
-    controls.value = null;
-    controlValues.value = { ...NO_VALUES };
   };
 
-  const openCamera = async (id = "") => {
+  const openCamera = async () => {
     if (state.value !== "idle") return;
     closeCamera();
     const run = cameraRun;
@@ -95,17 +84,11 @@ export const useCameraRecorder = (options: Options) => {
       return;
     }
     try {
-      // zoom: Chrome gibt den Zoom nur frei, wenn man ihn gleich mit anfragt (fehlt in den DOM-Typen)
-      const withZoom: object = { zoom: true };
       const opened = await navigator.mediaDevices.getUserMedia({
-        video: {
-          ...(id ? { deviceId: { exact: id } } : { facingMode: "environment" }),
-          ...VIDEO_CONSTRAINTS,
-          ...withZoom,
-        },
+        video: { facingMode: "environment", ...VIDEO_CONSTRAINTS },
         audio: false,
       });
-      // Inzwischen verlassen oder andere Kamera gewaehlt
+      // Inzwischen verlassen oder geschlossen
       if (!alive || run !== cameraRun) {
         opened.getTracks().forEach((track) => track.stop());
         return;
@@ -118,10 +101,7 @@ export const useCameraRecorder = (options: Options) => {
         height: current.height ?? 0,
         frameRate: Math.round(current.frameRate ?? 0),
       };
-      cameraId.value = current.deviceId ?? id;
-      const available = readControls(track);
-      controls.value = available.controls;
-      controlValues.value = available.values;
+      cameraLabel.value = track.label;
       // Anruf oder andere App: die Kamera liefert solange keine Bilder
       track.addEventListener("mute", interrupt);
       track.addEventListener("unmute", resume);
@@ -130,54 +110,9 @@ export const useCameraRecorder = (options: Options) => {
         cameraMessage.value = "Die Kamera wurde beendet.";
         stop();
       });
-      const devices = await navigator.mediaDevices.enumerateDevices();
-      cameras.value = devices
-        .filter((device) => device.kind === "videoinput")
-        .map((device, index) => ({
-          id: device.deviceId,
-          label: device.label || `Kamera ${index + 1}`,
-        }));
     } catch (error) {
       if (run === cameraRun) cameraMessage.value = cameraError(error);
     }
-  };
-
-  // Zoom, Belichtung, Fokus. Nur vor der Aufnahme: danach muss das Bild gleich bleiben.
-  // Beim Ziehen am Regler kommen viele Werte: es zaehlt immer der letzte.
-  let applying = false;
-  let applyAgain = false;
-  const setControls = async (change: Partial<ControlValues>) => {
-    if (state.value !== "idle" || !controls.value) return;
-    controlValues.value = { ...controlValues.value, ...change };
-    if (applying) {
-      applyAgain = true;
-      return;
-    }
-    applying = true;
-    do {
-      applyAgain = false;
-      const track = stream.value?.getVideoTracks()[0];
-      if (!track || !controls.value) break;
-      try {
-        await applyControls(
-          track,
-          controls.value,
-          controlValues.value,
-          VIDEO_CONSTRAINTS,
-        );
-        const current = track.getSettings();
-        if (settings.value)
-          settings.value = {
-            ...settings.value,
-            frameRate: Math.round(
-              current.frameRate ?? settings.value.frameRate,
-            ),
-          };
-      } catch {
-        options.onError("Die Kamera hat diese Einstellung nicht übernommen.");
-      }
-    } while (applyAgain);
-    applying = false;
   };
 
   const interrupt = () => {
@@ -331,12 +266,8 @@ export const useCameraRecorder = (options: Options) => {
   return {
     stream,
     settings,
-    cameras,
-    cameraId,
+    cameraLabel,
     cameraMessage,
-    controls,
-    controlValues,
-    setControls,
     state,
     startedAt,
     startEventAt,

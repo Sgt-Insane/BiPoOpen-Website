@@ -10,7 +10,6 @@ import {
 } from "@bipo/shared";
 import { getSideName } from "../../../../packages/ui/app/utils/match";
 import type { ServerClock } from "../../../../packages/ui/app/utils/serverClock";
-import type { ControlValues } from "./cameraControls";
 
 // Daten zu einer Videoaufnahme: welcher Wurf aus dem Knecht wann im Video zu sehen ist (Trainingsdaten fuer die
 // automatische Wurferkennung). Ohne Vue und DOM.
@@ -41,7 +40,7 @@ export type RecordingInfo = {
     height: number;
     frameRate: number;
   };
-  camera: { label: string } & ControlValues; // Einstellungen beim Filmen, die Kamera steht immer seitlich am Tisch
+  camera: { label: string }; // die Kamera steht immer seitlich am Tisch
   leftTeam: 0 | 1 | null; // Team links im Bild
   interruptions: Interruption[]; // App im Hintergrund oder Kamera unterbrochen: Zeiten danach koennen verschoben sein
 };

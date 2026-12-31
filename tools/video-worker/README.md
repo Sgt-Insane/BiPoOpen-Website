@@ -1,6 +1,6 @@
 # Video-Worker
 
-Schneidet Aufnahmen von `/Aufnahme` auf dem PC in kurze Clips je Wurf und legt die Beschriftung aus dem Knecht dazu. Das sind die Trainingsdaten für die spätere Wurferkennung. Alles bleibt auf dem PC, es wird nichts hochgeladen.
+Schneidet Aufnahmen von der Live-Seite (herunterladen unter Profil → Aufnahmen) auf dem PC in kurze Clips je Wurf und legt die Beschriftung aus dem Knecht dazu. Das sind die Trainingsdaten für die spätere Wurferkennung. Alles bleibt auf dem PC, es wird nichts hochgeladen.
 
 **Das Originalvideo wird nie verändert oder gelöscht.** Der Worker zeigt nur an, wie viel Platz frei würde.
 

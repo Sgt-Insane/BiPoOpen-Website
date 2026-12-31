@@ -180,5 +180,7 @@ export const downloadFile = (file: File) => {
   setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
 };
 
-export const getFilmingPath = (liveId: string) =>
-  `/Aufnahme?spiel=${encodeURIComponent(liveId)}`;
+export const formatFileSize = (bytes: number) =>
+  bytes >= 1e9
+    ? `${(bytes / 1e9).toLocaleString("de-DE", { maximumFractionDigits: 1 })} GB`
+    : `${Math.round(bytes / 1e6)} MB`;

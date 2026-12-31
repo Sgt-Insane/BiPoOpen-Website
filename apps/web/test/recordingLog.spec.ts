@@ -56,13 +56,7 @@ const info: RecordingInfo = {
     height: 1080,
     frameRate: 60,
   },
-  camera: {
-    label: "Rückkamera",
-    zoom: 1,
-    exposureTime: null,
-    iso: null,
-    focusLocked: false,
-  },
+  camera: { label: "Rückkamera" },
   leftTeam: 0,
   interruptions: [],
 };

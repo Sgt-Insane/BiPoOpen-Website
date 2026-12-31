@@ -101,7 +101,6 @@ const leave = () =>
         tone="violet"
         title="Darstellung"
       />
-      <AccountRecordings />
     </div>
 
     <section v-if="can('competition.manage') || can('developer.use')">
@@ -121,6 +120,13 @@ const leave = () =>
           icon="pi-code"
           tone="violet"
           title="Entwickler"
+        />
+        <AccountRow
+          v-if="can('account.manage')"
+          to="/Profil/Aufnahmen"
+          icon="pi-video"
+          tone="red"
+          title="Aufnahmen"
         />
       </div>
     </section>
