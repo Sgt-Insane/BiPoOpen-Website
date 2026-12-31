@@ -51,7 +51,8 @@ services:
       # Ersetzt bei jedem Start alle Spieldaten durch den Stand der Live-Seite. Gibt es in prod absichtlich nicht
       SYNC_FROM_LIVE: https://bipoopen.de
       # Erstes Konto (Super-Admin), wirkt nur, solange es keines gibt
-      ADMIN_EMAIL: ${ADMIN_EMAIL:?fehlt in .env.staging}
+      # Leer: admin@example.com, eine spaeter eingetragene Adresse ersetzt das
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?fehlt in .env.staging}
       # Leer: Es gibt keine Benachrichtigungen
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}

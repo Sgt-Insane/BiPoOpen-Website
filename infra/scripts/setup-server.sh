@@ -116,7 +116,7 @@ systemctl daemon-reload
 
 cat << END
 
-Fertig. Zuerst in $folder/.env.staging und .env.prod bei ADMIN_EMAIL deine Adresse eintragen.
+Fertig. Zuerst in $folder/.env.staging und .env.prod bei ADMIN_EMAIL deine Adresse eintragen (leer: admin@example.com).
 Damit und mit ADMIN_PASSWORD meldest du dich auf der Seite als Super-Admin an.
 
 Staging einschalten, danach laeuft es auf http://127.0.0.1:8080:

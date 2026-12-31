@@ -3,7 +3,7 @@ import type { PlayerChoice, PushMessage } from "@bipo/shared";
 import { treaty } from "@elysiajs/eden";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import type { App } from "../src/app";
-import { setupAdmin } from "../src/tasks/setup";
+import { DEFAULT_ADMIN_EMAIL, setupAdmin } from "../src/tasks/setup";
 import {
   ADMIN_EMAIL,
   PASSWORD as ADMIN_PASSWORD,
@@ -299,4 +299,19 @@ it("traegt dem alten Admin-Konto die E-Mail nach und laesst sonst alles", async 
   await setupAdmin(api.db, ADMIN_EMAIL, "egal");
   expect((await getUser(api.admin))?.email).toBe("boss@example.com");
   expect(await api.db.user.count()).toBe(count);
+});
+
+it("ersetzt den Platzhalter, sobald eine ADMIN_EMAIL eingetragen ist", async () => {
+  const chef = (await getUser(api.admin))!;
+  await api.db.user.update({
+    where: { id: chef.id },
+    data: { email: DEFAULT_ADMIN_EMAIL },
+  });
+  await setupAdmin(api.db, DEFAULT_ADMIN_EMAIL, "egal");
+  expect((await getUser(api.admin))?.email).toBe(DEFAULT_ADMIN_EMAIL);
+  await setupAdmin(api.db, "eingetragen@example.com", "egal");
+  expect((await getUser(api.admin))?.email).toBe("eingetragen@example.com");
+  expect((await login("eingetragen@example.com", ADMIN_PASSWORD)).status).toBe(
+    200,
+  );
 });

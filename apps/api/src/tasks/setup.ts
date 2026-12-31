@@ -8,8 +8,11 @@ const migrationsFolder = fileURLToPath(
   new URL("./migrations", import.meta.url),
 );
 
-// Erster Zugang, danach aendern die Angaben nichts mehr. Bis Dezember 2026 hatte das Konto einen Namen statt einer E-Mail,
-// es bekommt sie hier nachgetragen und behaelt sein Passwort
+// Gilt, solange ADMIN_EMAIL leer ist. Nur ein Platzhalter, an example.com kann niemand Mails empfangen
+export const DEFAULT_ADMIN_EMAIL = "admin@example.com";
+
+// Erster Zugang. Bis Dezember 2026 hatte das Konto einen Namen statt einer E-Mail, es bekommt sie hier nachgetragen.
+// Den Platzhalter ersetzt eine spaeter eingetragene ADMIN_EMAIL, sonst aendern die Angaben nichts mehr. Das Passwort bleibt immer
 export const setupAdmin = async (db: Db, login: string, password: string) => {
   const email = login.trim().toLowerCase();
   if (!(await db.user.count())) {
@@ -17,7 +20,14 @@ export const setupAdmin = async (db: Db, login: string, password: string) => {
     console.log("Super-Admin angelegt");
     return;
   }
-  const old = await db.user.findFirst({ where: { email: null } });
+  const old =
+    (await db.user.findFirst({ where: { email: null } })) ??
+    (await db.user.findFirst({
+      where: {
+        email: DEFAULT_ADMIN_EMAIL,
+        roles: { some: { role: "superadmin" } },
+      },
+    }));
   if (!old || (await db.user.count({ where: { email } }))) return;
   await db.user.update({ where: { id: old.id }, data: { email } });
   console.log("Das Admin-Konto meldet sich jetzt mit seiner E-Mail an");
@@ -40,6 +50,6 @@ export const setup = async (
   const { SYNC_FROM_LIVE, ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
   if (SYNC_FROM_LIVE) await syncFromLive(db, mediaFolder, SYNC_FROM_LIVE);
 
-  if (ADMIN_EMAIL && ADMIN_PASSWORD)
-    await setupAdmin(db, ADMIN_EMAIL, ADMIN_PASSWORD);
+  if (ADMIN_PASSWORD)
+    await setupAdmin(db, ADMIN_EMAIL || DEFAULT_ADMIN_EMAIL, ADMIN_PASSWORD);
 };
