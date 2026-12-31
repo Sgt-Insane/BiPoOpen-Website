@@ -27,6 +27,7 @@ const describe = ({ seconds, bytes, isHidden }: GameVideo) =>
 </script>
 
 <template>
+  <VideoUpload @uploaded="run(load)" />
   <div v-if="!videos" aria-busy="true">
     <div v-for="index in 3" :key="index" class="bp-skeleton video" />
   </div>
