@@ -145,5 +145,52 @@
       "Unterseiten wie Karte, Nackte Meilen und Hall of Fame haben jetzt den gleichen Kopf wie die Ergebnisse",
       "DEV · Spiel filmen: nur im Entwicklermodus. Ein zweites Handy filmt das Knecht-Spiel, speichert Video und Würfe als Grundlage für die automatische Wurferkennung und kann einen Livestream für bis zu 5 Zuschauer senden"
     ]
+  },
+  {
+    "version": "3.0.0",
+    "date": "2026-12-29",
+    "title": "Neue Technik, neues Spielfeld & Trefferkarte",
+    "notes": [
+      "Neuer Unterbau: Webseite, BiPo Knecht und Verwaltung sind komplett neu gebaut und laufen auf einem eigenen Server",
+      "BiPo Knecht: neues Spielfeld mit größeren Bechern. Ball halten zeigt eine Lupe, am Becherrand rastet er ein",
+      "BiPo Knecht: neue Wurfreihenfolge. Erst werfen beide, dann wird abgeräumt, dann kommen On Fire, Balls Back und der Nachwurf",
+      "Spielerprofil: die neue Trefferkarte zeigt, welche Becher du triffst und wo deine Fehlwürfe landen, mit Filtern",
+      "Story-Overlay: eigenes Foto aufnehmen und mit großem Endstand, Profilbildern oder Trefferbild teilen"
+    ],
+    "details": [
+      "Benachrichtigungen: Geräte melden sich beim ersten Öffnen neu an. Einstellungen und gefolgte Spieler bitte einmal neu wählen",
+      "Benachrichtigungen: neu für laufende Spiele und Livestreams. Alle zeigen jetzt Spielart und Ort, ein Tipp führt direkt zum Spiel",
+      "BiPo Knecht: Mirror Match und Symmetry Match werden mit einer eigenen Animation gefeiert",
+      "BiPo Knecht: „Vom Tisch“ ist ein Nullwurf und kein Airball. Für einen gefangenen Trickshot reicht ein Tipp auf den Spieler",
+      "BiPo Knecht: Becher halten für die Kante, Tisch halten für den Bouncer",
+      "BiPo Knecht: im Pro-Modus erst den Werfer antippen, dann den Ball eintragen. Die Zugzeit läuft je Spieler",
+      "BiPo Knecht: der letzte Becher löst kein On Fire mehr aus",
+      "BiPo Knecht: wer anfängt, lässt sich bis zum ersten Wurf ändern",
+      "Mit mehreren Handys: eine 4-stellige PIN für Lobby und laufendes Spiel, sie bleibt auch bei der Revanche",
+      "Spiel eintragen: ein Knopf zum Tracken und Eintragen, darunter „Mit anderen spielen“. Zuletzt eingetragene Spieler stehen oben",
+      "Eine Bombe zählt überall 1,5 Treffer je Werfer, auch im Spielverlauf",
+      "Der Spielverlauf öffnet sich überall in einem eigenen Fenster",
+      "BiPo League: am Glücksrad werden Teams mit weniger Spielen eher gezogen",
+      "Die Hall of Fame macht Pause und kommt später neu",
+      "Die Verwaltung ist umgezogen, von /Manage nach /admin"
+    ]
+  },
+  {
+    "version": "3.1.0",
+    "date": "2026-12-31",
+    "title": "Konten & Livestreams",
+    "notes": [
+      "Eigenes Konto: mit E-Mail und Passwort registrieren und deinen Spieler auswählen. Nach kurzer Bestätigung ist er fest mit dir verbunden. Eintragen und Mitspielen geht weiter ohne Konto",
+      "Livestream: das Video steht oben, darunter Spielfeld und Spieler. Du siehst, wer streamt und wie viele zuschauen",
+      "Live-Seite: das Spielfeld liegt jetzt quer, jedes Team auf seiner Seite, mit Spielstand, Werfer und letztem Wurf",
+      "Benachrichtigungen: laufende Spiele und Livestreams sind von Anfang an eingeschaltet. Je Spiel steht nur noch die neueste Nachricht auf dem Handy",
+      "Benachrichtigungen: mit Konto bekommst du nichts mehr zu Spielen, bei denen du selbst mitspielst oder schon vor Ort bist"
+    ],
+    "details": [
+      "Profil: neu geordnet, mit deinem Spielerprofil ganz oben und eigenen Seiten für Darstellung und Einstellungen",
+      "Livestream: starten kann ihn die Crew direkt im laufenden Spiel. Wer filmt, gibt an, welches Team links im Bild steht",
+      "Winter-Theme: die Weihnachtsmützen sind weg",
+      "Verwaltung: neue Konten bestätigen, Rollen vergeben und Einmal-Passwörter erstellen"
+    ]
   }
 ]
