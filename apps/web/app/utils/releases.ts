@@ -1,4 +1,4 @@
-import releases from "../assets/releases.json";
+import releases from "../../../../releases.json";
 
 // notes: das Wichtige, details: Kleinigkeiten zum Aufklappen, draft: noch nicht veroeffentlicht
 export type Release = {
