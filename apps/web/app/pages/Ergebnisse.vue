@@ -35,11 +35,9 @@ const loadGames = (offset: number) =>
       },
     }),
   );
-const { data, status, refresh } = await useAsyncData(
-  "results",
-  () => loadGames(0),
-  { watch: [filter, query] },
-);
+const { data, status } = await useAsyncData("results", () => loadGames(0), {
+  watch: [filter, query],
+});
 
 // Weitere Seiten haengen an der ersten. Aendert sich die, geht es wieder oben los
 const more = shallowRef<NonNullable<typeof data.value>["games"]>([]);
@@ -86,12 +84,7 @@ const entries = computed(() => {
       }}
     </p>
     <div v-else :class="{ 'is-loading': status === 'pending' }">
-      <GameTimeline
-        class="timeline"
-        :entries="entries"
-        show-chip
-        @changed="refresh()"
-      >
+      <GameTimeline class="timeline" :entries="entries" show-chip>
         <template #session="{ entry, expanded, setExpanded }">
           <GameSessionCard
             :session="entry"
@@ -100,7 +93,6 @@ const entries = computed(() => {
             show-chip
             :expanded="expanded"
             @update:expanded="setExpanded"
-            @changed="refresh()"
           />
         </template>
       </GameTimeline>

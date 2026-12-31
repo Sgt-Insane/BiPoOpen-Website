@@ -2,7 +2,7 @@
 // Karte aller Spielorte im Vollbild. Die Liste unten (breit: links) zeigt alle Orte oder den gewaehlten
 definePageMeta({ isGray: true });
 
-const { data: places, error, refresh } = await usePlaces();
+const { data: places, error } = await usePlaces();
 const played = computed(() => places.value.filter(({ games }) => games));
 const gameCount = computed(() =>
   played.value.reduce((sum, { games }) => sum + games, 0),
@@ -157,12 +157,7 @@ const locate = () =>
       </div>
 
       <div v-show="!isCollapsed" ref="content" class="content">
-        <MapPlaceDetails
-          v-if="selected"
-          :key="selected.id"
-          :place="selected"
-          @changed="refresh()"
-        />
+        <MapPlaceDetails v-if="selected" :key="selected.id" :place="selected" />
         <p v-else-if="error" class="bp-empty">
           Die Orte konnten nicht geladen werden.
         </p>

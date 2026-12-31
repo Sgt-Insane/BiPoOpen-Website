@@ -2,7 +2,6 @@
 import type { LeagueSettings } from "@bipo/shared";
 
 const props = defineProps<{ data: CompetitionData }>();
-const emit = defineEmits<{ changed: [] }>();
 const slots = computed(
   () => props.data.detail.competition.settings as LeagueSettings,
 );
@@ -19,5 +18,5 @@ usePageMeta(
 </script>
 
 <template>
-  <LeagueMatchdays :data="data" :slots="slots" @changed="emit('changed')" />
+  <LeagueMatchdays :data="data" :slots="slots" />
 </template>

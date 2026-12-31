@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import type { Game } from "@bipo/shared";
 
-// Ein gespieltes Spiel mit den Aktionen, die der Angemeldete darf
+// Ein gespieltes Spiel. editable: mit den Aktionen, die der Angemeldete darf, nur in der Verwaltung
 const props = withDefaults(
   defineProps<{
     game: Game;
     showChip?: boolean;
     timestamp?: "date" | "clock" | "none";
     showElo?: boolean;
+    editable?: boolean;
   }>(),
   { timestamp: "date" },
 );
@@ -16,7 +17,9 @@ const { can } = useViewer();
 const { openEntry, openTransfer, hideGame, restoreGame } = useGameSheets();
 const isOpen = ref(false);
 const slots = defineSlots<{ meta?: () => unknown }>();
-const hasActions = computed(() => can("game.edit") || can("game.delete"));
+const hasActions = computed(
+  () => props.editable && (can("game.edit") || can("game.delete")),
+);
 // Gruppe oder K.o.-Runde nur bei Turnieren, in Liga und Cup steht sie nicht dabei
 const stageName = computed(() =>
   props.showChip && props.game.competition?.type === "tournament"

@@ -53,10 +53,10 @@ const debtsRequest = useAsyncData(`player-debts-${segment}`, () =>
   unwrap(api.players({ slug: player.value.slug }).debts.get()),
 );
 const [
-  { data: stats, status, refresh: refreshStats },
-  { data: achievements, refresh: refreshAchievements },
-  { data: places, refresh: refreshPlaces },
-  { data: debts, refresh: refreshDebts },
+  { data: stats, status },
+  { data: achievements },
+  { data: places },
+  { data: debts },
 ] = await Promise.all([
   statsRequest,
   achievementsRequest,
@@ -76,14 +76,6 @@ const hasThrowMap = computed(() =>
 );
 
 const isImageOpen = ref(false);
-const reload = () =>
-  Promise.all([
-    refresh(),
-    refreshStats(),
-    refreshAchievements(),
-    refreshPlaces(),
-    refreshDebts(),
-  ]);
 const onImageChanged = () =>
   Promise.all([refresh(), refreshNuxtData("players")]);
 
@@ -190,7 +182,7 @@ usePageMeta(
       <PlayerThrowMap v-if="hasThrowMap" :throws="profile.throwMap" />
       <PlayerPeers v-if="stats" :stats="stats" :is-double="isDouble" />
       <PlayerPlaces v-if="places" :places="places" />
-      <PlayerGames :player-id="player.id" @changed="reload" />
+      <PlayerGames :player-id="player.id" />
       <NuxtLink
         :to="{ path: '/Vergleich', query: { a: player.slug } }"
         class="compare"

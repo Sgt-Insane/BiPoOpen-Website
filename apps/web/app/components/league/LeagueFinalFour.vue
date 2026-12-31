@@ -1,6 +1,5 @@
 <script setup lang="ts">
 const props = defineProps<{ data: CompetitionData }>();
-const emit = defineEmits<{ changed: [] }>();
 
 const finalFour = computed(() => getFinalFour(props.data));
 const openId = ref<string>();
@@ -52,11 +51,7 @@ const open = ({ id }: Series) => {
         />
       </div>
     </div>
-    <LeagueSeriesSheet
-      v-model:visible="isOpen"
-      :series="openSeries"
-      @changed="emit('changed')"
-    />
+    <LeagueSeriesSheet v-model:visible="isOpen" :series="openSeries" />
   </div>
 </template>
 

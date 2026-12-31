@@ -3,7 +3,6 @@ import type { Game } from "@bipo/shared";
 
 const visible = defineModel<boolean>("visible", { required: true });
 const props = defineProps<{ data: CompetitionData; teamId?: string }>();
-const emit = defineEmits<{ changed: [] }>();
 
 const team = computed(() =>
   props.data.detail.teams.find(({ id }) => id === props.teamId),
@@ -129,7 +128,7 @@ watch(
             <p class="bp-help">
               {{ LEG_LABELS[index] }}{{ leg ? "" : " · noch offen" }}
             </p>
-            <GameCard v-if="leg" :game="leg.game" @changed="emit('changed')" />
+            <GameCard v-if="leg" :game="leg.game" />
           </div>
         </div>
       </template>

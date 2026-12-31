@@ -48,9 +48,7 @@ const competition = computed(() =>
 );
 if (seasons.value.includes(season.value) && !competition.value)
   throw createError({ statusCode: 404, fatal: true });
-const { data, status, refresh } = await useCompetition(
-  () => competition.value?.slug,
-);
+const { data, status } = await useCompetition(() => competition.value?.slug);
 
 watch(
   competition,
@@ -148,7 +146,7 @@ usePageMeta(
       <p v-if="!isCup && !shownData.detail.teams.length" class="bp-empty">
         Für diese Liga sind noch keine Teams eingetragen.
       </p>
-      <NuxtPage v-else :data="shownData" @changed="refresh()" />
+      <NuxtPage v-else :data="shownData" />
       <template v-if="!isCup && shownData.detail.teams.length">
         <FloatingButton
           label="Spiele auslosen"

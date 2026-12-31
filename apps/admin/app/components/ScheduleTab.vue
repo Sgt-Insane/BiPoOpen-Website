@@ -139,6 +139,7 @@ const save = async () => {
           v-for="game in seasonGames(stage)"
           :key="game.id"
           :game="game"
+          editable
           @changed="emit('changed')"
         />
         <p v-if="!seasonGames(stage).length" class="bp-empty">

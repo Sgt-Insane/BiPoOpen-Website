@@ -5,7 +5,6 @@ const props = defineProps<{
   matchup: Matchup;
   placeholders?: [string, string];
 }>();
-const emit = defineEmits<{ changed: [] }>();
 const games = computed(() =>
   props.data.games
     .filter(({ matchupId }) => matchupId === props.matchup.id)
@@ -21,7 +20,6 @@ const games = computed(() =>
       :key="game.id"
       :game="game"
       timestamp="none"
-      @changed="emit('changed')"
     />
     <MatchElement
       v-if="!games.length"

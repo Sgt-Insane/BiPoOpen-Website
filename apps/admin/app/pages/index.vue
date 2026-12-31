@@ -124,6 +124,7 @@ watch(search, () => {
         v-for="game in games"
         :key="game.id"
         :game="game"
+        editable
         show-chip
         @changed="refresh"
       />

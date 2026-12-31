@@ -2,7 +2,6 @@
 import type { TournamentSettings } from "@bipo/shared";
 
 const props = defineProps<{ data: CompetitionData }>();
-const emit = defineEmits<{ changed: [] }>();
 
 const groups = computed(() => getGroups(props.data));
 const settings = computed(
@@ -85,14 +84,12 @@ const openTeam = (id: string) => {
         :key="matchup.id"
         :data="data"
         :matchup="matchup"
-        @changed="emit('changed')"
       />
     </div>
     <TournamentTeamSheet
       v-model:visible="isTeamOpen"
       :data="data"
       :team-id="teamId"
-      @changed="emit('changed')"
     />
   </div>
 </template>

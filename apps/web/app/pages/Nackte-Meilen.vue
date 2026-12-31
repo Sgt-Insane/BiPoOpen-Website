@@ -4,7 +4,7 @@ definePageMeta({ isGray: true });
 const RECENT_COUNT = 3;
 
 const api = useApi();
-const { data: miles, refresh } = await useAsyncData("miles", () =>
+const { data: miles } = await useAsyncData("miles", () =>
   unwrap(api.miles.get()),
 );
 if (!miles.value) throw createError({ statusCode: 500, fatal: true });
@@ -58,7 +58,6 @@ usePageMeta(
             <DebtGames
               :name="`miles-${debtor.player.id}`"
               :entries="debtor.entries"
-              @changed="refresh()"
             />
             <template #fallback
               ><div aria-busy="true" class="bp-skeleton bp-skeleton-match"
@@ -80,7 +79,7 @@ usePageMeta(
         </button>
       </div>
       <div class="bp-card done">
-        <DebtGames name="runs" :entries="visibleRuns" @changed="refresh()">
+        <DebtGames name="runs" :entries="visibleRuns">
           <template #default="{ entry }"
             ><DebtDone
               :player="entry.player"

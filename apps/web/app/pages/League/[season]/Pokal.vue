@@ -1,6 +1,5 @@
 <script setup lang="ts">
 const props = defineProps<{ data: CompetitionData }>();
-const emit = defineEmits<{ changed: [] }>();
 usePageMeta(
   () => `League Cup ${formatSeason(props.data.detail.competition.season!)}`,
   () => {
@@ -22,5 +21,5 @@ usePageMeta(
 </script>
 
 <template>
-  <LeagueCup :data="data" @changed="emit('changed')" />
+  <LeagueCup :data="data" />
 </template>

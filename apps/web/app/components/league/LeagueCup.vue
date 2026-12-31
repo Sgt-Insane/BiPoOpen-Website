@@ -1,6 +1,5 @@
 <script setup lang="ts">
 const props = defineProps<{ data: CompetitionData }>();
-const emit = defineEmits<{ changed: [] }>();
 
 const stages = computed(() => props.data.detail.stages);
 const rounds = computed(() =>
@@ -167,15 +166,11 @@ const show = (id: string) => {
         />
       </div>
       <template v-for="{ id, games, match } in series" v-else :key="id">
-        <GameCard v-if="games[0]" :game="games[0]" @changed="emit('changed')" />
+        <GameCard v-if="games[0]" :game="games[0]" />
         <MatchElement v-else :match="match" compact />
       </template>
     </section>
-    <LeagueSeriesSheet
-      v-model:visible="isSheetOpen"
-      :series="openSeries"
-      @changed="emit('changed')"
-    />
+    <LeagueSeriesSheet v-model:visible="isSheetOpen" :series="openSeries" />
   </div>
 </template>
 

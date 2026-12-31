@@ -72,7 +72,7 @@ onBeforeUnmount(() => clearInterval(timer));
       <div class="bar bp-white-band">
         <UnderlineTabs :tabs="tabs" label="Turnier" />
       </div>
-      <NuxtPage :data="data" @changed="refresh()" />
+      <NuxtPage :data="data" />
     </template>
     <TournamentUpcoming v-else :data="data" />
   </div>

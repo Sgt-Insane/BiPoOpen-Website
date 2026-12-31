@@ -1,7 +1,6 @@
 <script setup lang="ts">
 const visible = defineModel<boolean>("visible", { required: true });
 const props = defineProps<{ data: CompetitionData; teamId?: string }>();
-const emit = defineEmits<{ changed: [] }>();
 
 const team = computed(() =>
   props.data.detail.teams.find(({ id }) => id === props.teamId),
@@ -37,11 +36,7 @@ const matchups = computed(() =>
     <p v-if="!matchups.length" class="bp-empty">Noch keine Spiele.</p>
     <div v-for="{ stage, matchup } in matchups" :key="matchup.id">
       <p class="bp-label">{{ stage.name }}</p>
-      <TournamentMatch
-        :data="data"
-        :matchup="matchup"
-        @changed="emit('changed')"
-      />
+      <TournamentMatch :data="data" :matchup="matchup" />
     </div>
   </BottomSheet>
 </template>

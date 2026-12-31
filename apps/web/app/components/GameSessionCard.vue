@@ -11,7 +11,6 @@ const props = withDefaults(
   { extraTabs: () => [] },
 );
 const expanded = defineModel<boolean>("expanded", { required: true });
-const emit = defineEmits<{ changed: [] }>();
 defineSlots<{ tab(props: { tab: string }): unknown }>();
 
 const activeTab = ref("overview");
@@ -145,7 +144,6 @@ const RESULTS = {
           :game="game"
           :show-chip="showChip"
           timestamp="clock"
-          @changed="emit('changed')"
         />
       </div>
       <slot v-else name="tab" :tab="activeTab" />

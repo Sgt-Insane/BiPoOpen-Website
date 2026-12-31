@@ -8,7 +8,6 @@ const props = defineProps<{
   seasonGames: Game[];
   slots: LeagueSlots;
 }>();
-const emit = defineEmits<{ changed: [] }>();
 
 // Final-4-Spiele aendern die Tabelle nicht
 const table = computed(() =>
@@ -40,7 +39,6 @@ const rows = computed(() =>
     noun="Teams"
     :highlights="highlights"
     :extra-tabs="table.length ? [{ value: 'table', label: 'Tabelle' }] : []"
-    @changed="emit('changed')"
   >
     <!-- Tabelle nach dem Spieltag mit gewonnenen und verlorenen Plaetzen -->
     <template #tab>

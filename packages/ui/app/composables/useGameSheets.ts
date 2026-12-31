@@ -1,6 +1,6 @@
 import type { Game } from "@bipo/shared";
 
-// Eintragen, Bearbeiten, Uebertragen und Ausblenden von jeder Seite aus. Die Masken stehen einmal im Layout (GameSheets.vue)
+// Eintragen, Bearbeiten, Uebertragen und Ausblenden in der Verwaltung. Die Masken stehen einmal in deren Layout (GameSheets.vue)
 type Done = () => unknown;
 const entry = shallowRef<{ value: GameEntry; done: Done }>();
 const transfer = shallowRef<{ game: Game; done: Done }>();

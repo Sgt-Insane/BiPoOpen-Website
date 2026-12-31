@@ -3,18 +3,13 @@ import type { Game } from "@bipo/shared";
 
 // Letzte Spiele, neueste zuerst. Weitere kommen seitenweise nach
 const props = defineProps<{ playerId: string }>();
-const emit = defineEmits<{ changed: [] }>();
-const { request, games, total, remaining, hasMore, isBusy, loadMore, reload } =
+const { request, games, total, remaining, hasMore, isBusy, loadMore } =
   useGamePages(
     `player-games-${props.playerId}`,
     { playerId: props.playerId, onlyRanked: true },
     { previewCount: 5 },
   );
 await request;
-const onChanged = async () => {
-  await reload();
-  emit("changed");
-};
 const hasWon = ({ sides: [side1, side2] }: Game) =>
   side1.players.some(({ player }) => player?.id === props.playerId)
     ? side1.score > side2.score
@@ -41,7 +36,6 @@ const hasWon = ({ sides: [side1, side2] }: Game) =>
       :game="game"
       show-chip
       show-elo
-      @changed="onChanged"
     >
       <template #meta
         ><span class="result" :class="hasWon(game) ? 'is-win' : 'is-loss'">{{

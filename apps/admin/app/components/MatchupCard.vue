@@ -41,6 +41,7 @@ const series = computed(() => {
       v-for="game in games"
       :key="game.id"
       :game="game"
+      editable
       @changed="emit('changed')"
     />
     <MatchElement

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 const props = defineProps<{ data: CompetitionData; slots: LeagueSlots }>();
-const emit = defineEmits<{ changed: [] }>();
 
 type Round = "all" | "first" | "second";
 const ROUNDS: { value: Round; label: string }[] = [
@@ -94,7 +93,6 @@ const openTeam = (id: string) => {
       v-model:visible="isTeamOpen"
       :data="data"
       :team-id="teamId"
-      @changed="emit('changed')"
     />
   </div>
 </template>

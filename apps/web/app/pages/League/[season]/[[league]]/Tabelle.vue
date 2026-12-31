@@ -4,7 +4,6 @@ import type { LeagueSettings } from "@bipo/shared";
 // Auch unter /League/2026-27/2 und, fuer die 1. Liga, /League/2026-27
 definePageMeta({ alias: ["", ":league?"] });
 const props = defineProps<{ data: CompetitionData }>();
-const emit = defineEmits<{ changed: [] }>();
 const slots = computed(
   () => props.data.detail.competition.settings as LeagueSettings,
 );
@@ -27,5 +26,5 @@ usePageMeta(
 </script>
 
 <template>
-  <LeagueStandings :data="data" :slots="slots" @changed="emit('changed')" />
+  <LeagueStandings :data="data" :slots="slots" />
 </template>

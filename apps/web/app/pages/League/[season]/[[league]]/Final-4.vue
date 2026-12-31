@@ -1,6 +1,5 @@
 <script setup lang="ts">
 const props = defineProps<{ data: CompetitionData }>();
-const emit = defineEmits<{ changed: [] }>();
 // Vorher gibt es diese Seite noch nicht, dann geht es zur Tabelle
 if (!hasFinalFour(props.data))
   await navigateTo(
@@ -20,5 +19,5 @@ usePageMeta(
 </script>
 
 <template>
-  <LeagueFinalFour :data="data" @changed="emit('changed')" />
+  <LeagueFinalFour :data="data" />
 </template>

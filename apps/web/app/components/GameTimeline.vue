@@ -12,7 +12,6 @@ const props = withDefaults(
     emptyText: "Noch keine Spiele gespielt.",
   },
 );
-const emit = defineEmits<{ changed: [] }>();
 
 // Block mit dem Typ der Seite, z.B. Liga-Spieltag mit Nummer
 type SessionEntry = Extract<Entry, { kind: "session" }>;
@@ -119,7 +118,6 @@ const setExpanded = (key: string, value: boolean) => {
               :game="game"
               :show-chip="showChip"
               timestamp="clock"
-              @changed="emit('changed')"
             />
           </div>
         </div>

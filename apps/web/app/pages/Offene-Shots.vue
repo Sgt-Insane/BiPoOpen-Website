@@ -80,7 +80,6 @@ usePageMeta(
             <DebtGames
               :name="`shots-${debtor.player.id}`"
               :entries="debtor.entries"
-              @changed="refresh()"
             >
               <template #default="{ entry }">
                 <div class="shot">
@@ -116,7 +115,7 @@ usePageMeta(
         </button>
       </div>
       <div class="bp-card done">
-        <DebtGames name="drunk" :entries="visibleDrunk" @changed="refresh()">
+        <DebtGames name="drunk" :entries="visibleDrunk">
           <template #default="{ entry }">
             <DebtDone
               :player="entry.player"

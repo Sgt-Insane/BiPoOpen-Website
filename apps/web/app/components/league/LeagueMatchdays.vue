@@ -1,6 +1,5 @@
 <script setup lang="ts">
 const props = defineProps<{ data: CompetitionData; slots: LeagueSlots }>();
-const emit = defineEmits<{ changed: [] }>();
 const matchdays = computed(() => getMatchdays(props.data.games));
 const seasonGames = computed(() => getSeasonGames(props.data.games));
 const formatSingles = (count: number) =>
@@ -12,7 +11,6 @@ const formatSingles = (count: number) =>
     :entries="matchdays"
     :format-singles-count="formatSingles"
     class="matchdays"
-    @changed="emit('changed')"
   >
     <template #session="{ entry, expanded, setExpanded }">
       <LeagueMatchdayCard
@@ -22,7 +20,6 @@ const formatSingles = (count: number) =>
         :slots="slots"
         :expanded="expanded"
         @update:expanded="setExpanded"
-        @changed="emit('changed')"
       />
     </template>
   </GameTimeline>

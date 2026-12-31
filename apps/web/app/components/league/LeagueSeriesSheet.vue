@@ -1,7 +1,6 @@
 <script setup lang="ts">
 const visible = defineModel<boolean>("visible", { required: true });
 const props = defineProps<{ series?: Series }>();
-const emit = defineEmits<{ changed: [] }>();
 
 const headline = computed(() => {
   if (!props.series) return "";
@@ -23,7 +22,7 @@ const headline = computed(() => {
     <template v-if="series">
       <div v-for="(game, index) in series.games" :key="game.id">
         <div class="bp-label">Spiel {{ index + 1 }}</div>
-        <GameCard :game="game" @changed="emit('changed')" />
+        <GameCard :game="game" />
       </div>
       <MatchElement v-if="!series.games.length" :match="series.match" compact />
       <p class="bp-help">Best of {{ series.bestOf }}</p>

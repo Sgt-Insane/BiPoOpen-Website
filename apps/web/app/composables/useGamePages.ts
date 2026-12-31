@@ -10,7 +10,7 @@ export const useGamePages = (
   const load = (limit: number, offset = 0) =>
     unwrap(api.games.get({ query: { ...query, limit, offset } }));
   const request = useAsyncData(key, () => load(previewCount));
-  const { data, refresh } = request;
+  const { data } = request;
   const more = shallowRef<Game[]>([]);
   const games = computed(() => [...(data.value?.games ?? []), ...more.value]);
   const { isBusy, run } = useAction();
@@ -32,9 +32,5 @@ export const useGamePages = (
           ),
         ];
       }),
-    reload: async () => {
-      more.value = [];
-      await refresh();
-    },
   };
 };

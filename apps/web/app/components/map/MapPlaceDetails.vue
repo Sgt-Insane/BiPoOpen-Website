@@ -3,12 +3,11 @@ import type { Place } from "@bipo/shared";
 
 // Zahlen, beste Spieler und letzte Spiele an einem Ort
 const props = defineProps<{ place: Place }>();
-const emit = defineEmits<{ changed: [] }>();
 const api = useApi();
-const { data: detail, refresh } = useAsyncData(`place-${props.place.id}`, () =>
+const { data: detail } = useAsyncData(`place-${props.place.id}`, () =>
   unwrap(api.places({ id: props.place.id }).get()),
 );
-const { games, remaining, isBusy, loadMore, reload } = useGamePages(
+const { games, remaining, isBusy, loadMore } = useGamePages(
   `place-games-${props.place.id}`,
   { locationId: props.place.id },
   { previewCount: 3 },
@@ -17,10 +16,6 @@ const { games: allLiveGames } = useLiveGames();
 const liveGames = computed(() =>
   allLiveGames.value.filter(({ game }) => game.location?.id === props.place.id),
 );
-const onChanged = async () => {
-  await Promise.all([refresh(), reload()]);
-  emit("changed");
-};
 const formatTally = ({ games, wins }: { games: number; wins: number }) =>
   `${Math.round((wins / games) * 100)} % · ${wins} von ${games} gewonnen`;
 </script>
@@ -74,7 +69,6 @@ const formatTally = ({ games, wins }: { games: number; wins: number }) =>
       :game="game"
       show-chip
       show-elo
-      @changed="onChanged"
     />
     <button
       v-if="remaining > 0"

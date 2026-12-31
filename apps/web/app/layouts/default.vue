@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const route = useRoute();
 const { ensureViewer } = useViewer();
-// Erst im Browser: Das HTML vom Server ist fuer alle gleich. Wer Rechte hat, sieht danach die Aktionen an den Spielen
+// Erst im Browser: Das HTML vom Server ist fuer alle gleich. Wer angemeldet ist, kommt danach dazu
 onMounted(() => ensureViewer().catch(() => {}));
 const { isWinter } = useWinter();
 useHead({
@@ -21,7 +21,6 @@ useHead({
     <TournamentSheet />
     <AddGameSheet />
     <NewAchievementsSheet />
-    <GameSheets />
     <InfoBubble />
   </div>
 </template>

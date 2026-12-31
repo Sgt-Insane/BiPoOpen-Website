@@ -97,6 +97,7 @@ const addWithoutGame = async () => {
             <DebtGames
               :name="`miles-${debtor.player.id}`"
               :entries="debtor.entries"
+              editable
               @changed="refresh()"
             >
               <template #default="{ entry }">

@@ -3,8 +3,12 @@
   lang="ts"
   generic="T extends { id: string; gameId: string | null }"
 >
-// Schulden mit ihrem Spiel: Zeilen zum selben Spiel stehen zusammen ueber dem Spiel. name: eindeutig je Liste
-const props = defineProps<{ name: string; entries: T[] }>();
+// Schulden mit ihrem Spiel: Zeilen zum selben Spiel stehen zusammen ueber dem Spiel. name: eindeutig je Liste, editable: siehe GameCard
+const props = defineProps<{
+  name: string;
+  entries: T[];
+  editable?: boolean;
+}>();
 const emit = defineEmits<{ changed: [] }>();
 defineSlots<{ default: (props: { entry: T }) => unknown }>();
 
@@ -27,7 +31,13 @@ const groups = computed(() =>
       class="group"
     >
       <slot v-for="entry in rows" :key="entry.id" :entry="entry" />
-      <GameCard v-if="game" :game="game" show-chip @changed="emit('changed')" />
+      <GameCard
+        v-if="game"
+        :game="game"
+        show-chip
+        :editable="editable"
+        @changed="emit('changed')"
+      />
     </div>
   </div>
 </template>

@@ -2,7 +2,7 @@
 const GAME_COUNT = 6;
 const filter = ref<GameFilter>("all");
 const api = useApi();
-const { data, status, refresh } = await useAsyncData(
+const { data, status } = await useAsyncData(
   "home-games",
   () =>
     unwrap(
@@ -33,7 +33,6 @@ const { data, status, refresh } = await useAsyncData(
         :game="game"
         show-chip
         show-elo
-        @changed="refresh()"
       />
     </div>
     <NuxtLink

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 const props = defineProps<{ data: CompetitionData }>();
-const emit = defineEmits<{ changed: [] }>();
 
 const ko = computed(() => getKoRounds(props.data.detail));
 // Je zwei Paarungen fuehren in dieselbe der naechsten Runde
@@ -37,7 +36,6 @@ const getPairs = (matches: KoMatch[]) =>
               :data="data"
               :matchup="matchup"
               :placeholders="placeholders"
-              @changed="emit('changed')"
             />
           </div>
         </div>
@@ -53,7 +51,6 @@ const getPairs = (matches: KoMatch[]) =>
             :data="data"
             :matchup="matchup"
             :placeholders="placeholders"
-            @changed="emit('changed')"
           />
         </div>
         <!-- Unter dem Finale, das genau zwischen den Halbfinals bleibt -->
@@ -65,7 +62,6 @@ const getPairs = (matches: KoMatch[]) =>
             :data="data"
             :matchup="matchup"
             :placeholders="placeholders"
-            @changed="emit('changed')"
           />
         </div>
       </div>
