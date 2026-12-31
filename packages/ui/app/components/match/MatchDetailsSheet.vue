@@ -17,6 +17,7 @@ const nameGroup = createFitTextGroup();
           {{ formatGameTime(match.playedAt) }}
         </div>
       </div>
+      <MatchShare v-if="match.id" :match="match" :game-id="match.id" />
     </template>
     <!-- Knecht-Spiele zeigen die Spieler im Verlauf, sonst stehen sie unter ihrem Team -->
     <MatchElementSide
